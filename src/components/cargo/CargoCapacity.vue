@@ -52,20 +52,20 @@ const warning = computed(() => percent.value >= 90);
 }
 .cargo-capacity__label {
   color: #a6a6ad;
-  font-size: 9px;
+  font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 .cargo-capacity__value {
   color: #efb34f;
-  font-size: 17px;
+  font-size: var(--fs-value);
   font-weight: 600;
   white-space: nowrap;
 }
 .cargo-capacity__max {
   color: #a6a6ad;
-  font-size: 12px;
+  font-size: var(--fs-note);
   font-weight: 400;
 }
 .cargo-capacity__track {
@@ -86,7 +86,7 @@ const warning = computed(() => percent.value >= 90);
 .cargo-capacity__foot {
   margin-top: 8px;
   color: #929299;
-  font-size: 10px;
+  font-size: var(--fs-caption);
   line-height: 1.3;
 }
 .cargo-capacity__status {

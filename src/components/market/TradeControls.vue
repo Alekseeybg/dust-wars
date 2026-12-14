@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import type { TradeDirection } from 'types';
+import { tradeQuote } from 'domain/pricing';
+import { useGameStore } from 'stores/game';
+import type { DrugId, TradeDirection } from 'types';
 import { clamp } from 'utils/math';
 import QtyStepper from './QtyStepper.vue';
 
 const props = defineProps<{
   direction: TradeDirection;
   drugName: string;
-  price: number;
+  drugId: DrugId;
   max: number;
   resetSignal: number;
 }>();
@@ -16,10 +18,11 @@ const emit = defineEmits<{ trade: [qty: number] }>();
 const quantity = ref(1);
 const effectiveQuantity = computed(() => clamp(quantity.value, 1, Math.max(props.max, 1)));
 const canTrade = computed(() => props.max >= 1);
-const total = computed(() => props.price * effectiveQuantity.value);
+const game = useGameStore();
+const total = computed(
+  () => tradeQuote(game, props.drugId, props.direction, effectiveQuantity.value).total,
+);
 const isMaxActive = computed(() => canTrade.value && effectiveQuantity.value === props.max);
-const isPresetActive = (preset: number) =>
-  canTrade.value && !isMaxActive.value && effectiveQuantity.value === Math.min(props.max, preset);
 const label = computed(() => (props.direction === 'buy' ? 'Buy' : 'Sell'));
 
 watch(
@@ -29,9 +32,12 @@ watch(
   },
 );
 
-function setQuantity(preset: number) {
-  quantity.value = Math.min(Math.max(1, props.max), preset);
-}
+watch(
+  () => props.max,
+  () => {
+    quantity.value = effectiveQuantity.value;
+  },
+);
 
 function trade() {
   if (canTrade.value) emit('trade', effectiveQuantity.value);
@@ -51,27 +57,28 @@ function trade() {
       <button
         type="button"
         class="chip"
-        :class="{ 'is-active': isPresetActive(1) }"
+        :aria-label="`Reset ${drugName} ${direction} quantity to 1g`"
         :disabled="!canTrade"
-        @click="setQuantity(1)"
+        :class="{ 'is-active': canTrade && effectiveQuantity === 1 && !isMaxActive }"
+        @click="quantity = 1"
       >
         1
       </button>
       <button
         type="button"
         class="chip"
-        :class="{ 'is-active': isPresetActive(10) }"
-        :disabled="!canTrade"
-        @click="setQuantity(10)"
+        :aria-label="`Add 10g to ${drugName} ${direction} quantity`"
+        :disabled="!canTrade || isMaxActive"
+        @click="quantity = Math.min(max, effectiveQuantity + 10)"
       >
-        10
+        +10
       </button>
       <button
         type="button"
         class="chip chip--wide"
         :class="{ 'is-active': isMaxActive }"
         :disabled="!canTrade"
-        @click="setQuantity(max)"
+        @click="quantity = max"
       >
         MAX
       </button>
@@ -95,7 +102,7 @@ function trade() {
   grid-template-columns: max-content max-content minmax(0, 1fr);
   justify-content: start;
   align-items: center;
-  gap: 6px;
+  gap: calc(6px + var(--desktop-step));
   padding: 9px 8px;
   height: 100%;
   transition:
@@ -128,13 +135,13 @@ function trade() {
 }
 
 .trade .chip {
-  min-width: 28px;
+  min-width: calc(28px + 2 * var(--desktop-step));
   padding-inline: 6px;
 }
 
 .trade .chip--wide {
   min-width: 34px;
-  font-size: 11px;
+  font-size: var(--fs-label);
 }
 
 @container market (width < 1110px) {

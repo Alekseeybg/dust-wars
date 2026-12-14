@@ -7,6 +7,13 @@ import { hashSeed, makeRng } from 'utils/rng';
 import { clamp } from 'utils/math';
 import { calculateMarket, effectiveFactors } from './pricing';
 
+export function typicalDemand(city: City) {
+  const multiplier = (id: DrugId) => city.demand[id] ?? 1;
+  return DRUGS.filter((d) => multiplier(d.id) > 1)
+    .sort((a, b) => multiplier(b.id) - multiplier(a.id))
+    .slice(0, 2);
+}
+
 function interval(seed: number, city: City, cycle: number) {
   const random = makeRng(hashSeed('interval', seed, city.id, cycle));
   return (
@@ -16,17 +23,19 @@ function interval(seed: number, city: City, cycle: number) {
 }
 
 function baseline(city: City, id: DrugId) {
-  return getDrug(id).basePrice * (city.demand[id] ?? 1);
+  return getDrug(id).basePrice * (1 + ((city.demand[id] ?? 1) - 1) * CONFIG.DEMAND_WEIGHT);
 }
 
-// Reproduce the old snapshot on upgrade. New runs start at epoch zero.
+// Use the saved epoch to seed districts when upgrading legacy saves.
 export function createDistricts(seed: number, day: number, legacyEpoch = 0) {
   const districts = {} as GameState['districts'];
   for (const city of CITIES) {
     const factors = {} as DistrictMarket['factors'];
     for (const drug of DRUGS) {
       const random = makeRng(hashSeed(seed, legacyEpoch, city.id, drug.id));
-      factors[drug.id] = baseline(city, drug.id) * (1 + (random() * 2 - 1) * drug.volatility);
+      factors[drug.id] =
+        baseline(city, drug.id) *
+        (1 + (random() * 2 - 1) * drug.volatility * CONFIG.VOLATILITY_SCALE);
     }
     districts[city.id] = {
       cycle: 0,
@@ -41,8 +50,10 @@ export function createDistricts(seed: number, day: number, legacyEpoch = 0) {
   return districts;
 }
 
-function rollStory(random: () => number): MarketEvent | null {
-  if (random() >= CONFIG.MARKET_EVENT_CHANCE) return null;
+function rollStory(random: () => number, city: City): MarketEvent | null {
+  const outer = ['longisland', 'staten', 'jersey', 'coney'].includes(city.id);
+  if (random() >= (outer ? CONFIG.OUTER_MARKET_EVENT_CHANCE : CONFIG.MARKET_EVENT_CHANCE))
+    return null;
   const ids = Object.keys(MARKET_STORIES) as MarketStoryId[];
   const id = ids[Math.floor(random() * ids.length)]!;
   const story: MarketStory = MARKET_STORIES[id];
@@ -67,7 +78,7 @@ function refreshPrices(city: City, market: DistrictMarket, random: () => number)
     const old = market.factors[drug.id];
     const direction = random() < 0.5 + (base - old) / base ? 1 : -1;
     const step = CONFIG.MARKET_MAX_STEP * (0.5 + random() / 2);
-    const limit = base * drug.volatility;
+    const limit = base * drug.volatility * CONFIG.VOLATILITY_SCALE;
     market.factors[drug.id] = clamp(old * (1 + direction * step), base - limit, base + limit);
   }
 }
@@ -79,7 +90,8 @@ export function advanceMarkets(state: GameState) {
   for (const city of CITIES) {
     const market = state.districts[city.id];
     const due = market.nextRefresh <= state.day;
-    if (!due && !market.event) continue;
+    const stock = state.supply[city.id];
+    if (!due && !market.event && !stock) continue;
     const before = calculateMarket(city.id, market, state.supply);
     const previous = { ...effectiveFactors(market) };
     const active = market.event;
@@ -88,9 +100,18 @@ export function advanceMarkets(state: GameState) {
       market.cycle++;
       market.nextRefresh = state.day + interval(state.seed, city, market.cycle);
       const random = makeRng(hashSeed('market', state.seed, city.id, market.cycle));
-      if (!active) market.event = rollStory(random);
+      if (!active) market.event = rollStory(random, city);
       refreshPrices(city, market, random);
-      if (market.cycle % CONFIG.SUPPLY_RESET_CYCLES === 0) delete state.supply[city.id];
+    }
+    if (stock) {
+      for (const { id } of DRUGS) {
+        const level = stock[id];
+        if (level === undefined) continue;
+        const remaining = (level - 1) * (1 - CONFIG.SUPPLY_RECOVERY);
+        if (Math.abs(remaining) < 0.002) delete stock[id];
+        else stock[id] = 1 + remaining;
+      }
+      if (!Object.keys(stock).length) delete state.supply[city.id];
     }
     const after = calculateMarket(city.id, market, state.supply);
     if (!DRUGS.some(({ id }) => before.prices[id] !== after.prices[id])) continue;
@@ -102,7 +123,7 @@ export function advanceMarkets(state: GameState) {
         city: city.name,
         text: 'The disruption has ended. Trading is back to normal.',
       });
-    else changed.push(city.name);
+    else if (due) changed.push(city.name);
   }
   return { changed, stories };
 }

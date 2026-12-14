@@ -33,7 +33,7 @@ const filter = ref<LogFilter>('all');
         </template>
       </SectionHeading>
     </template>
-    <LogFeed v-model:filter="filter" :entries="log" :limit="5" />
+    <LogFeed v-model:filter="filter" :entries="log" compact />
     <LogDialog v-model="showDialog" v-model:filter="filter" />
   </Panel>
 </template>

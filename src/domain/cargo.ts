@@ -1,4 +1,4 @@
-import type { CargoLot, CargoLots, CargoGroup, DrugId } from 'types';
+import type { CargoLot, CargoLots, CargoGroup, DrugId, CityId } from 'types';
 import { getDrug } from 'data/drugs';
 
 /**
@@ -24,7 +24,7 @@ export function totalHeld(lots: CargoLots): number {
 
 /**
  * Append a purchase lot. Consecutive lots at the same price on the same
- * day are merged to keep the cargo view tidy — but lots from different
+ * day in the same neighborhood are merged to keep the cargo view tidy — but lots from different
  * days or different prices stay separate so the player sees the batches.
  */
 export function addLot(
@@ -33,14 +33,15 @@ export function addLot(
   qty: number,
   price: number,
   day: number,
+  cityId: CityId,
 ): CargoLots {
   const list = [...(lots[drugId] ?? [])];
   const last = list[list.length - 1];
 
-  if (last && last.price === price && last.day === day) {
+  if (last && last.price === price && last.day === day && last.cityId === cityId) {
     list[list.length - 1] = { ...last, qty: last.qty + qty };
   } else {
-    list.push({ qty, price, day });
+    list.push({ qty, price, day, cityId });
   }
 
   return { ...lots, [drugId]: list };
@@ -106,9 +107,9 @@ export function groupCargo(lots: CargoLots): CargoGroup[] {
 }
 
 // Compare a full sale with the combined purchase cost, before rounding percentages.
-export function compareCargoSale(group: CargoGroup, price: number) {
-  const change = price * group.total - group.totalCost;
-  if (change === 0) return { price, direction: 'even', label: 'Break even' };
+export function compareCargoSale(group: CargoGroup, proceeds: number) {
+  const change = proceeds - group.totalCost;
+  if (change === 0) return { proceeds, direction: 'even', label: 'Break even' };
 
   const magnitude = Math.abs(change) * 100;
   const level =
@@ -118,5 +119,5 @@ export function compareCargoSale(group: CargoGroup, price: number) {
         ? 'Moderate'
         : 'Small';
   const direction = change > 0 ? 'profit' : 'loss';
-  return { price, direction, label: level + ' ' + direction };
+  return { proceeds, direction, label: level + ' ' + direction };
 }

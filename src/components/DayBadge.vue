@@ -17,7 +17,7 @@ defineProps<{ day: number; size?: 'compact' | 'regular' }>();
   min-width: 56px;
   padding: 2px 5px;
   color: #929299;
-  font-size: 8px;
+  font-size: var(--fs-badge);
   font-weight: 600;
   letter-spacing: 0.08em;
   line-height: 20px;
@@ -30,7 +30,7 @@ defineProps<{ day: number; size?: 'compact' | 'regular' }>();
 }
 .day-badge strong {
   color: #d3d3d9;
-  font-size: 12px;
+  font-size: var(--fs-note);
   font-weight: 500;
   letter-spacing: 0;
 }
@@ -38,11 +38,11 @@ defineProps<{ day: number; size?: 'compact' | 'regular' }>();
   min-width: 74px;
   padding: 4px 8px;
   color: #a6a6ad;
-  font-size: 12px;
+  font-size: var(--fs-note);
   line-height: 22px;
 }
 .day-badge--regular strong {
   color: #e5e1d9;
-  font-size: 16px;
+  font-size: var(--fs-base);
 }
 </style>

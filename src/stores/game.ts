@@ -9,6 +9,7 @@ import type {
   TradeResult,
   TradeDirection,
 } from 'types';
+import { CONFIG } from 'data/config';
 import { ENCOUNTERS } from 'data/encounters';
 import { rollEncounter, resolveEncounter } from 'domain/encounters';
 import { planTravel, restoreVisits, revealedByVisit } from 'domain/travel';
@@ -31,10 +32,16 @@ function restoreOrFresh(): GameState {
   saved.districts ??= createDistricts(saved.seed, saved.day, saved.market?.epoch);
   const local = saved.districts[saved.cityId];
   local.observedDay = saved.day;
-  saved.market = calculateMarket(saved.cityId, local, saved.supply);
+  saved.openingPrices ??= null;
+  saved.market = calculateMarket(saved.cityId, local, saved.supply, saved.openingPrices);
   saved.marketHistory = recordPricePoints(saved.marketHistory ?? {}, saved.market, saved.day);
   saved.pendingEncounter ??= null;
-  saved.lastEncounter ??= null;
+  saved.discovery ??= null;
+  if (!saved.recentEncounters) {
+    const legacy = saved as GameState & { lastEncounter?: GameState['pendingEncounter'] };
+    saved.recentEncounters = legacy.lastEncounter ? [legacy.lastEncounter] : [];
+    delete legacy.lastEncounter;
+  }
   saved.visitedCities = restoreVisits(saved);
   saved.cargoLots = saved.cargoLots ?? {};
   if (saved.phase === 'survival' && saved.debt === 0) saved.phase = 'building';
@@ -47,6 +54,12 @@ export const useGameStore = defineStore('game', {
   getters: {
     city: (s) => getCity(s.cityId),
 
+    canWorkStreetJob: (s) =>
+      s.phase === 'survival' &&
+      !s.pendingEncounter &&
+      !isFinalDay(s) &&
+      s.cash < CONFIG.JOB_CASH_LIMIT &&
+      !totalHeld(s.cargoLots),
     cargoUsed: (s) => totalHeld(s.cargoLots),
 
     freeCapacity: (s) => s.capacity - totalHeld(s.cargoLots),
@@ -75,7 +88,7 @@ export const useGameStore = defineStore('game', {
     refreshMarket() {
       const district = this.districts[this.cityId];
       district.observedDay = this.day;
-      const newMarket = calculateMarket(this.cityId, district, this.supply);
+      const newMarket = calculateMarket(this.cityId, district, this.supply, this.openingPrices);
       this.market = newMarket;
       this.marketHistory = recordPricePoints(this.marketHistory, newMarket, this.day);
     },
@@ -96,6 +109,7 @@ export const useGameStore = defineStore('game', {
       if (!plan.ok) return plan;
 
       this.$patch((state) => {
+        state.openingPrices ??= state.market?.prices ?? null;
         state.cash = plan.update.cash;
         state.cargoLots = plan.update.cargoLots;
         state.supply = plan.update.supply;
@@ -133,12 +147,21 @@ export const useGameStore = defineStore('game', {
         return { ...trip, ok: false, reason: 'Finish the encounter first.' };
       if (!trip.ok) return trip;
       const origin = this.city.name;
-      const revealed = revealedByVisit(this.visitedCities, destination).map(
-        (id) => getCity(id).name,
-      );
+      const revealed = revealedByVisit(this.visitedCities, destination);
       this.$patch((state) => {
         state.cash -= trip.fare;
+        state.discovery =
+          trip.status === 'accessible'
+            ? {
+                origin: state.cityId,
+                routes: revealed,
+                miles: trip.miles,
+                fare: trip.fare,
+                interest: this.nextInterest,
+              }
+            : null;
         state.cityId = destination;
+
         if (trip.status === 'accessible') state.visitedCities.push(destination);
         // Never compare the previous city's prices with the arrival market.
         state.market = null;
@@ -150,9 +173,27 @@ export const useGameStore = defineStore('game', {
         ...(trip.status === 'accessible'
           ? [logSegment(' Market outlook unlocked.', { color: 'gold-soft' })]
           : []),
-        ...(revealed.length ? [logSegment(' Now accessible: ' + revealed.join(', ') + '.')] : []),
+        ...(revealed.length
+          ? [
+              logSegment(
+                ' Now accessible: ' + revealed.map((id) => getCity(id).name).join(', ') + '.',
+              ),
+            ]
+          : []),
       ]);
       return trip;
+    },
+
+    dismissDiscovery() {
+      this.discovery = null;
+      this.persist();
+    },
+
+    workStreetJob() {
+      if (!this.canWorkStreetJob) return;
+      this.cash += CONFIG.JOB_PAY;
+      this.addLog('good', 'Street job earned ' + money(CONFIG.JOB_PAY) + '.');
+      this.advanceDay();
     },
 
     advanceDay(n = 1, arrivalLog?: LogSegment[]) {
@@ -167,6 +208,8 @@ export const useGameStore = defineStore('game', {
         this.debt += this.nextInterest;
         const previous = this.market;
         this.day += 1;
+        this.openingPrices = null;
+        if (!arrivalLog) this.discovery = null;
         const warning = debtWarning(this.day);
         if (this.debt > 0 && warning) this.addLog('bad', warning);
 
@@ -211,6 +254,7 @@ export const useGameStore = defineStore('game', {
       const result = resolveEncounter(this.$state, index);
       if (!result) return;
       this.$patch(result.update);
+      if (this.discovery) this.discovery.encounter = { id, message: result.message };
       this.addLog('info', [
         logSegment(ENCOUNTERS[id].title + ' · ', { bold: true, color: 'gold-soft' }),
         logSegment(result.message),

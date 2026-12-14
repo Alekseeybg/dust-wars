@@ -62,6 +62,8 @@ export interface Car {
  * first. `price` is per gram.
  */
 export interface CargoLot {
+  /** Older saves have no recorded origin. */
+  cityId?: CityId;
   qty: number;
   price: number;
   day: number;
@@ -182,8 +184,16 @@ export interface GameState {
   debt: number;
   cityId: CityId;
   visitedCities: CityId[];
+  discovery: {
+    origin: CityId;
+    routes: CityId[];
+    miles: number;
+    fare: number;
+    interest: number;
+    encounter?: { id: EncounterId; message: string };
+  } | null;
   pendingEncounter: EncounterId | null;
-  lastEncounter: EncounterId | null;
+  recentEncounters: EncounterId[];
   carId: CarId;
   heat: number;
 
@@ -203,6 +213,7 @@ export interface GameState {
 
   supply: SupplyState;
   market: MarketPrices | null;
+  openingPrices: MarketPrices['prices'] | null;
   marketHistory: MarketHistory;
   districts: Record<CityId, DistrictMarket>;
 }

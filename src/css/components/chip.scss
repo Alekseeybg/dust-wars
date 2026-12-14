@@ -23,10 +23,10 @@
   align-items: center;
   justify-content: center;
   min-width: 30px;
-  height: 26px;
+  height: calc(26px + 3 * var(--desktop-step));
   padding: 0 8px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--fs-note);
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1;
@@ -81,6 +81,6 @@
 .chip--wide {
   min-width: 38px;
   padding: 0 9px;
-  font-size: 10px;
+  font-size: var(--fs-caption);
   letter-spacing: 0.1em;
 }

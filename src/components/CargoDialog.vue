@@ -3,10 +3,12 @@ import { computed, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from 'stores/game';
 import type { DrugId } from 'types';
+import { tradeQuote } from 'domain/pricing';
 import { compareCargoSale } from 'domain/cargo';
 import { money } from 'utils/format';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
+import { getCity } from 'data/cities';
 import DayBadge from './DayBadge.vue';
 import CargoCapacity from './cargo/CargoCapacity.vue';
 import CargoLabel from './cargo/CargoLabel.vue';
@@ -14,7 +16,8 @@ import CargoEmpty from './cargo/CargoEmpty.vue';
 
 const show = defineModel<boolean>({ required: true });
 const props = defineProps<{ focusDrugId?: DrugId | null }>();
-const { cargoGroups: groups, cargoUsed: used, capacity, market } = storeToRefs(useGameStore());
+const game = useGameStore();
+const { cargoGroups: groups, cargoUsed: used, capacity, market } = storeToRefs(game);
 const inspected = ref(new Set<DrugId>());
 const allChecked = computed(() => groups.value.every((group) => inspected.value.has(group.id)));
 const detailsByProduct = computed(() =>
@@ -22,7 +25,7 @@ const detailsByProduct = computed(() =>
     group,
     comparison:
       market.value && inspected.value.has(group.id)
-        ? compareCargoSale(group, market.value.prices[group.id])
+        ? compareCargoSale(group, tradeQuote(game, group.id, 'sell', group.total).total)
         : null,
   })),
 );
@@ -159,7 +162,7 @@ function focusDrug() {
           >
             <template v-if="comparison">
               <span
-                >Market <b class="mono">{{ money(comparison.price) }}/g</b></span
+                >Sell all for <b class="mono">{{ money(comparison.proceeds) }}</b></span
               >
               <span class="market-check__result" :data-outcome="comparison.direction">
                 Full sale · {{ comparison.label }}
@@ -174,6 +177,9 @@ function focusDrug() {
           <ul class="lots" :aria-label="`${group.name} purchase lots`">
             <li v-for="(lot, i) in group.lots" :key="i" class="lot">
               <DayBadge :day="lot.day" size="regular" />
+              <span class="lot__origin">{{
+                lot.cityId ? getCity(lot.cityId).name : 'Unknown location'
+              }}</span>
               <span class="lot__price">
                 <span class="lot__context">at </span><span class="mono">{{ money(lot.price) }}</span
                 ><span class="lot__unit">/g</span>
@@ -193,7 +199,7 @@ function focusDrug() {
 <style lang="scss" scoped>
 .check-all {
   min-width: 90px;
-  font-size: 10px;
+  font-size: var(--fs-caption);
   padding-inline: 7px;
   color: var(--gold-soft);
 }
@@ -282,13 +288,13 @@ function focusDrug() {
 .group__meta {
   padding-left: 18px;
   color: #a6a6ad;
-  font-size: 13px;
+  font-size: var(--fs-detail);
   line-height: 1.4;
 }
 .group__value {
   margin: 0;
   color: #efb34f;
-  font-size: 18px;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -296,7 +302,7 @@ function focusDrug() {
 .group__total span {
   margin-left: 4px;
   color: #a6a6ad;
-  font-size: 14px;
+  font-size: var(--fs-control);
   font-weight: 400;
 }
 .group__summary {
@@ -323,7 +329,7 @@ function focusDrug() {
 }
 .group__metric dt {
   color: #a6a6ad;
-  font-size: 13px;
+  font-size: var(--fs-detail);
   line-height: 1.3;
 }
 .group__cost strong {
@@ -341,7 +347,7 @@ function focusDrug() {
   border-top: 1px solid var(--stroke);
   background: var(--bg-panel);
   color: var(--muted);
-  font: 500 13px/1.5 var(--sans);
+  font: 500 var(--fs-detail)/1.5 var(--sans);
   cursor: pointer;
 }
 .market-check:hover {
@@ -379,17 +385,21 @@ function focusDrug() {
 }
 .lot {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto 4ch;
   align-items: center;
   gap: 14px;
   min-height: 58px;
   padding: 12px 0;
   color: #e5e1d9;
-  font-size: 16px;
+  font-size: var(--fs-base);
   line-height: 1.4;
 }
 .lot + .lot {
   border-top: 1px solid rgba(255, 255, 255, 0.045);
+}
+.lot__origin {
+  font-size: var(--fs-control);
+  overflow-wrap: anywhere;
 }
 .lot__price {
   color: #efb34f;
@@ -398,7 +408,7 @@ function focusDrug() {
 .lot__context,
 .lot__unit {
   color: #a6a6ad;
-  font-size: 14px;
+  font-size: var(--fs-control);
 }
 .lot__quantity {
   text-align: right;
@@ -445,7 +455,19 @@ function focusDrug() {
     margin-inline: 12px;
   }
   .lot {
-    gap: 10px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2px 10px;
+  }
+  .lot > :first-child,
+  .lot__quantity {
+    grid-row: 1 / 3;
+  }
+  .lot__quantity {
+    grid-column: 3;
+  }
+  .lot__origin,
+  .lot__price {
+    grid-column: 2;
   }
 }
 </style>

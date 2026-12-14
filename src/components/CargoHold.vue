@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vDragScroll } from './dragScroll';
 import { ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from 'stores/game';
@@ -29,7 +30,7 @@ function openDialog(drugId: DrugId | null = null) {
 
     <CargoCapacity :used="used" :capacity="capacity" />
 
-    <ul v-if="items.length" class="cargo dust-scroll dust-scroll--neutral">
+    <ul v-if="items.length" v-drag-scroll class="cargo dust-scroll dust-scroll--neutral">
       <li v-for="item in items" :key="item.id">
         <button
           class="cargo__row"
@@ -96,14 +97,14 @@ function openDialog(drugId: DrugId | null = null) {
 }
 .cargo__qty {
   color: #efb34f;
-  font-size: 15px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   white-space: nowrap;
 }
 .cargo__unit {
   margin-left: 3px;
   color: #929299;
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 400;
 }
 .cargo__row svg {
@@ -120,7 +121,7 @@ function openDialog(drugId: DrugId | null = null) {
   width: 100%;
   min-height: 38px;
   margin-top: 14px;
-  font-size: 10px;
+  font-size: var(--fs-caption);
 }
 @media (prefers-reduced-motion: reduce) {
   .cargo__row {

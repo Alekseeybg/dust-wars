@@ -90,8 +90,8 @@
 
 .btn--lg {
   padding: 9px 14px;
-  font-size: 14px;
-  min-height: 34px;
+  font-size: var(--fs-control);
+  min-height: calc(34px + 3 * var(--desktop-step));
 }
 
 .btn--lg.btn--split {
@@ -101,7 +101,7 @@
 .btn__value {
   font-weight: 700;
   letter-spacing: 0;
-  font-size: 15px;
+  font-size: var(--fs-sm);
 }
 
 .btn--danger {
@@ -117,7 +117,7 @@
 .panel-action {
   padding: 4px 8px;
   font-family: var(--sans);
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -147,7 +147,7 @@
   min-height: 36px;
   padding: 0 11px;
   color: #b6b6bc;
-  font: 700 9px var(--sans);
+  font: 700 var(--fs-micro) var(--sans);
   letter-spacing: 0.12em;
   line-height: 1;
   white-space: nowrap;
@@ -166,8 +166,8 @@
 }
 
 .section-action svg {
-  width: 14px;
-  height: 14px;
+  width: calc(14px + var(--desktop-step));
+  height: calc(14px + var(--desktop-step));
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -188,14 +188,14 @@
 
 .section-action--icon {
   width: 34px;
-  min-height: 34px;
+  min-height: calc(34px + 3 * var(--desktop-step));
   padding: 0;
 }
 
 .section-action--block {
   width: 100%;
   min-height: 42px;
-  font-size: 12px;
+  font-size: var(--fs-note);
   letter-spacing: 0.06em;
 }
 .section-action--accent {
@@ -217,7 +217,7 @@
 @media (max-width: 520px) {
   .section-action--responsive {
     width: 34px;
-    min-height: 34px;
+    min-height: calc(34px + 3 * var(--desktop-step));
     padding: 0;
   }
   .section-action--responsive span {

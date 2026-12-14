@@ -16,7 +16,7 @@ defineProps<{ name: string; swatch: string }>();
   gap: 10px;
   min-width: 0;
   color: #e5e1d9;
-  font-size: 15px;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 .cargo-label__swatch {

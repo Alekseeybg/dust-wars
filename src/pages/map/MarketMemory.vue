@@ -36,7 +36,7 @@ const observations = computed(() => {
 <style scoped>
 .memory {
   margin: 14px 0 18px;
-  font-size: 13px;
+  font-size: var(--fs-detail);
 }
 header,
 dl div {
@@ -46,7 +46,7 @@ dl div {
   gap: 6px;
 }
 h4 {
-  font: 700 11px/1.4 var(--sans);
+  font: 700 var(--fs-label)/1.4 var(--sans);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin: 0;
@@ -60,7 +60,7 @@ header .stale {
   color: var(--gold-soft);
 }
 p {
-  font-size: 12px;
+  font-size: var(--fs-note);
   color: var(--muted);
   margin: 4px 0 8px;
 }

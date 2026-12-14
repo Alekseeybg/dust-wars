@@ -7,6 +7,7 @@ import type {
   SupplyState,
   SupplyPressure,
   TradeDirection,
+  GameState,
 } from 'types';
 import { DRUGS } from 'data/drugs';
 import { CONFIG } from 'data/config';
@@ -23,6 +24,11 @@ import { clamp } from 'utils/math';
  */
 export function supplyAt(supply: SupplyState, cityId: CityId, drugId: DrugId): number {
   return supply[cityId]?.[drugId] ?? 1.0;
+}
+
+// Avoid different rounding at gram boundaries for bulk and split orders.
+function boundedSupply(level: number) {
+  return clamp(Number(level.toFixed(8)), CONFIG.SUPPLY_MIN, CONFIG.SUPPLY_MAX);
 }
 
 /**
@@ -43,7 +49,7 @@ export function applyTradeImpact(
   const delta = qty * CONFIG.SUPPLY_IMPACT_PER_GRAM;
   const next = direction === 'buy' ? current - delta : current + delta;
 
-  citySupply[drugId] = clamp(next, CONFIG.SUPPLY_MIN, CONFIG.SUPPLY_MAX);
+  citySupply[drugId] = boundedSupply(next);
   return { ...supply, [cityId]: citySupply };
 }
 
@@ -81,22 +87,54 @@ export function effectiveFactors(market: DistrictMarket) {
   return adjusted;
 }
 
+// Apply the lighter rate to the first band of net pressure, once across all orders.
+function priceLevel(level: number) {
+  const offset = level - 1;
+  const light = Math.min(Math.abs(offset), CONFIG.LIGHT_VOLUME * CONFIG.SUPPLY_IMPACT_PER_GRAM);
+  return (
+    level -
+    Math.sign(offset) * light * (1 - CONFIG.LIGHT_IMPACT_PER_GRAM / CONFIG.SUPPLY_IMPACT_PER_GRAM)
+  );
+}
+
+function spotPrice(factor: number, level: number) {
+  return Math.max(1, Math.round(factor / priceLevel(level)));
+}
+
 // Compare the latest two market conditions at the same supply level.
 // Player trades affect the pressure gauge independently of trend arrows.
 export function calculateMarket(
   cityId: CityId,
   market: DistrictMarket,
   supply: SupplyState,
+  opening: GameState['openingPrices'] = null,
 ): MarketPrices {
   const prices = {} as Record<DrugId, number>;
   const trends = {} as Record<DrugId, PriceTrend>;
   const factors = effectiveFactors(market);
   for (const { id } of DRUGS) {
     const level = supplyAt(supply, cityId, id);
-    const price = Math.max(1, Math.round(factors[id] / level));
-    const previous = market.previous ? Math.max(1, Math.round(market.previous[id] / level)) : price;
-    prices[id] = price;
+    const price = spotPrice(factors[id], level);
+    const previous = market.previous ? spotPrice(market.previous[id], level) : price;
+    prices[id] = Math.max(price, opening?.[id] ?? price);
     trends[id] = price > previous ? 'up' : price < previous ? 'down' : 'flat';
   }
   return { cityId, epoch: market.changedDay, prices, trends };
+}
+
+// A player cannot raise their own resale price or lower their own buyback price.
+export function tradeQuote(
+  state: GameState,
+  id: DrugId,
+  direction: TradeDirection,
+  quantity: number,
+) {
+  const ask = state.market?.prices[id] ?? 0;
+  if (direction === 'buy') return { price: ask, total: ask * quantity };
+  const factor = effectiveFactors(state.districts[state.cityId])[id];
+  const spot = spotPrice(factor, supplyAt(state.supply, state.cityId, id));
+  const reference = Math.min(spot, state.openingPrices?.[id] ?? spot);
+  const spread = Math.max(1, Math.round(reference * CONFIG.SELL_SPREAD));
+  const price = Math.max(1, reference - spread);
+  return { price, total: price * quantity };
 }

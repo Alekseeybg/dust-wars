@@ -45,7 +45,7 @@ defineProps<{ title: string; subtitle?: string; titleId?: string }>();
   margin: 0;
   padding-left: 0.16em;
   color: #efb34f;
-  font-size: 18px;
+  font-size: var(--fs-md);
   font-weight: 700;
   letter-spacing: 0.16em;
   line-height: 1.1;
@@ -57,7 +57,7 @@ defineProps<{ title: string; subtitle?: string; titleId?: string }>();
   justify-content: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 500;
   line-height: 1.2;
 }

@@ -6,10 +6,13 @@ import { useGameStore } from 'stores/game';
 import { headline } from 'domain/markets';
 import { DRUGS } from 'data/drugs';
 import { supplyAt, supplyPressure } from 'domain/pricing';
+import { CONFIG } from 'data/config';
+
 import type { DrugId, PricePoint } from 'types';
 import Panel from 'components/Panel.vue';
 import SectionHeading from 'components/SectionHeading.vue';
 import StreetLog from 'components/StreetLog.vue';
+import DiscoveryDialog from './DiscoveryDialog.vue';
 import DrugRow from 'components/market/DrugRow.vue';
 import type { MarketRow } from 'components/market/types';
 
@@ -77,8 +80,7 @@ function historyFor(drugId: DrugId): PricePoint[] {
 }
 
 function maxBuyFor(price: number): number {
-  const byCash = Math.floor(cash.value / price);
-  return Math.max(0, Math.min(byCash, freeCapacity.value));
+  return Math.min(freeCapacity.value, Math.floor(cash.value / price));
 }
 
 function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
@@ -89,6 +91,7 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
 
 <template>
   <div class="market-page">
+    <DiscoveryDialog v-if="game.discovery && !game.pendingEncounter" :trip="game.discovery" />
     <Panel class="market-panel" title="Market" :subtitle="city.name">
       <template #header>
         <SectionHeading title="Market" :subtitle="city.name">
@@ -118,6 +121,10 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
       <div v-if="!market" class="empty">Market data unavailable.</div>
 
       <div v-else class="drugs">
+        <div class="trade-note">
+          The listed buy price applies to the whole order. Selling spread
+          {{ CONFIG.SELL_SPREAD * 100 }}% (minimum $1/g).
+        </div>
         <div v-if="activeStory" class="market-story">
           <strong>Market news</strong> {{ headline(activeStory) }}
         </div>
@@ -219,9 +226,15 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
 </template>
 
 <style lang="scss" scoped>
+.trade-note {
+  color: #bcb9b3;
+  font-size: var(--fs-note);
+  line-height: 1.5;
+  padding: 6px 12px;
+}
 .market-story {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--fs-detail);
   line-height: 1.55;
   background: var(--bg-panel-2);
   color: var(--text);
@@ -254,10 +267,10 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
 }
 
 .drugs {
-  --cols: 24px minmax(100px, 1fr) 54px 110px 390px 390px;
-  margin: 0 calc(var(--sp-5) * -1);
-  margin-top: calc(var(--sp-4) * -1);
-  margin-bottom: calc(var(--sp-5) * -1);
+  --cols: 24px minmax(100px, 1fr) calc(54px + 6 * var(--desktop-step))
+    calc(110px + 10 * var(--desktop-step))
+    repeat(2, minmax(390px, calc(390px + 34 * var(--desktop-step))));
+  margin: -18px;
 }
 
 .drugs__sort-bar {
@@ -273,7 +286,7 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
   align-items: stretch;
   min-height: 46px;
   padding: 0 8px;
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;

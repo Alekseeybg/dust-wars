@@ -67,7 +67,7 @@ defineProps<{
 }
 
 .panel__title {
-  font-size: 14px;
+  font-size: var(--fs-control);
   font-weight: 600;
   letter-spacing: 0.26em;
   text-transform: uppercase;
@@ -77,7 +77,7 @@ defineProps<{
 }
 
 .panel__subtitle {
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 500;
   letter-spacing: 0.26em;
   text-transform: uppercase;
@@ -105,7 +105,7 @@ defineProps<{
 }
 
 .panel__stat-label {
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 500;
   letter-spacing: 0.18em;
   text-transform: uppercase;

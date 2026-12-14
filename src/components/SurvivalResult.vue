@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useGameStore } from 'stores/game';
 import { logCategory } from 'domain/log';
+import { tradeQuote } from 'domain/pricing';
 import { money } from 'utils/format';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
@@ -20,7 +21,7 @@ watch(
 const trades = computed(() => game.log.filter((entry) => logCategory(entry) === 'trade').length);
 const cargoValue = computed(() =>
   game.cargoGroups.reduce(
-    (sum, group) => sum + group.total * (game.market?.prices[group.id] ?? 0),
+    (sum, group) => sum + tradeQuote(game, group.id, 'sell', group.total).total,
     0,
   ),
 );
@@ -87,7 +88,7 @@ function proceed() {
 <style scoped>
 .result {
   padding: 20px;
-  font-size: 14px;
+  font-size: var(--fs-control);
   line-height: 1.55;
   background: var(--bg-panel);
 }
@@ -109,7 +110,7 @@ dt {
 }
 dd {
   margin: 0;
-  font: 600 16px var(--mono);
+  font: 600 var(--fs-base) var(--mono);
 }
 .loss {
   color: var(--wine-soft);

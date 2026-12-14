@@ -117,7 +117,7 @@ function updateHeight({ height }: { height: number }) {
 
 .topbar__frame {
   position: relative;
-  max-width: 1460px;
+  max-width: calc(var(--shell-width) - 40px);
   margin: 0 auto;
   overflow: hidden;
   background:
@@ -200,7 +200,7 @@ function updateHeight({ height }: { height: number }) {
 .brand__name {
   color: var(--header-amber);
   font-family: 'Barlow Condensed', 'Arial Narrow', var(--sans);
-  font-size: 29px;
+  font-size: calc(29px + var(--desktop-step));
   font-weight: 800;
   letter-spacing: 0.12em;
   line-height: 1;
@@ -211,7 +211,7 @@ function updateHeight({ height }: { height: number }) {
 
 .brand__sub {
   color: var(--header-muted);
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 500;
   letter-spacing: 0.18em;
   line-height: 1.2;
@@ -284,7 +284,7 @@ function updateHeight({ height }: { height: number }) {
   align-items: center;
   gap: 7px;
   color: var(--header-muted);
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   letter-spacing: 0.1em;
   line-height: 1;
@@ -301,7 +301,7 @@ function updateHeight({ height }: { height: number }) {
 
 .stat__value {
   overflow: hidden;
-  font-size: 20px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   line-height: 1.2;
   text-overflow: ellipsis;
@@ -315,11 +315,11 @@ function updateHeight({ height }: { height: number }) {
   color: var(--header-coral);
 }
 .stat__value--location {
-  font-size: 17px;
+  font-size: var(--fs-value);
 }
 .stat__of {
   color: var(--header-muted);
-  font-size: 13px;
+  font-size: var(--fs-detail);
   font-weight: 400;
 }
 
@@ -347,7 +347,7 @@ function updateHeight({ height }: { height: number }) {
   padding: 8px 12px;
   color: var(--header-muted);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-control);
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -398,7 +398,7 @@ function updateHeight({ height }: { height: number }) {
 .nav-item__badge {
   padding: 3px 6px;
   color: var(--header-muted);
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 500;
   line-height: 1;
   background: rgba(0, 0, 0, 0.2);

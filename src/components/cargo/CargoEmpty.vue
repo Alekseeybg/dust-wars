@@ -29,14 +29,14 @@
 }
 .cargo-empty strong {
   color: #d3d3d9;
-  font-size: 13px;
+  font-size: var(--fs-detail);
   font-weight: 500;
 }
 .cargo-empty p {
   max-width: 240px;
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-note);
   line-height: 1.6;
 }
 </style>

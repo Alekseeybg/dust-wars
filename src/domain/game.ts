@@ -17,8 +17,9 @@ export function createGame(seed: number): GameState {
     debt: CONFIG.START_DEBT,
     cityId: CONFIG.START_CITY,
     visitedCities: [CONFIG.START_CITY],
+    discovery: null,
     pendingEncounter: null,
-    lastEncounter: null,
+    recentEncounters: [],
     carId: 'walking',
     heat: 0,
     cargoLots: {},
@@ -56,6 +57,7 @@ export function createGame(seed: number): GameState {
     },
     supply: emptySupply(),
     market: null,
+    openingPrices: null,
     marketHistory: {},
     districts: createDistricts(seed, 1),
   };

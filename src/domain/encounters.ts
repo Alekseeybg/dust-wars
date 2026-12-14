@@ -6,7 +6,7 @@ import type { CityId, DrugId, GameState } from 'types';
 import { clamp } from 'utils/math';
 import { money } from 'utils/format';
 import { hashSeed, makeRng } from 'utils/rng';
-import { addLot, totalHeld } from './cargo';
+import { addLot, totalHeld, groupCargo } from './cargo';
 import { isFinalDay } from './debt';
 import { calculateMarket } from './pricing';
 
@@ -31,7 +31,7 @@ export function rollEncounter(state: GameState): EncounterId | null {
   if (isFinalDay(state) || draw(state, 'chance') * 100 >= encounterChance(state.cityId, state.heat))
     return null;
   const pool = (Object.keys(ENCOUNTERS) as EncounterId[]).filter((id) => {
-    if (id === state.lastEncounter) return false;
+    if (state.recentEncounters.includes(id)) return false;
     if (id === 'rumors' && state.visitedCities.length < 2) return false;
     if (id === 'shift' && state.health.current <= 2) return false;
     if (id === 'diner' && state.heat === 0 && state.health.current === state.health.max)
@@ -62,17 +62,26 @@ function rumor(state: GameState): Choice {
   };
 }
 
+function cargoCost(state: GameState) {
+  return groupCargo(state.cargoLots).reduce((sum, group) => sum + group.totalCost, 0);
+}
+
 function offers(state: GameState, id: EncounterId): Choice[] {
+  const cargoValue = cargoCost(state);
+  const stake = Math.min(500, Math.max(25, Math.round((state.cash + cargoValue) * 0.025)));
   const leave = { label: 'Walk away', effect: {} };
   switch (id) {
     case 'robbery':
       return [
-        { label: 'Hand over pocket money', effect: { cash: -20 } },
+        { label: 'Hand over pocket money', effect: { cash: -stake } },
         { label: 'Push through the crowd', effect: { health: -3 }, alternate: {} },
         { label: 'Call for help', effect: { heat: 1 } },
       ];
     case 'stranger':
-      return [{ label: 'Take the bet', effect: { cash: -25 }, alternate: { cash: 25 } }, leave];
+      return [
+        { label: 'Take the bet', effect: { cash: -stake }, alternate: { cash: stake } },
+        leave,
+      ];
     case 'crate':
       return [
         {
@@ -90,7 +99,10 @@ function offers(state: GameState, id: EncounterId): Choice[] {
       ];
     case 'checkpoint':
       return [
-        { label: 'Cooperate', effect: { heat: -1 } },
+        {
+          label: cargoValue ? 'Submit to inspection' : 'Cooperate',
+          effect: { heat: -1, cash: -Math.min(state.cash, Math.round(cargoValue * 0.03)) },
+        },
         { label: 'Make a run for it', effect: { heat: 2 }, alternate: { heat: -2 } },
       ];
     case 'merchant': {
@@ -113,7 +125,7 @@ function offers(state: GameState, id: EncounterId): Choice[] {
     case 'wallet':
       return [
         { label: 'Return the wallet', effect: { heat: -1 } },
-        { label: 'Keep the cash', effect: { cash: 30, heat: 1 } },
+        { label: 'Keep the cash', effect: { cash: Math.min(150, stake), heat: 1 } },
       ];
     case 'diner':
       return [
@@ -198,9 +210,9 @@ export function resolveEncounter(state: GameState, index: number) {
       heat: state.heat + effect.heat,
       health: { ...state.health, current: state.health.current + effect.health },
       cargoLots: cargo
-        ? addLot(state.cargoLots, cargo.id, cargo.qty, cargo.price, state.day)
+        ? addLot(state.cargoLots, cargo.id, cargo.qty, cargo.price, state.day, state.cityId)
         : state.cargoLots,
-      lastEncounter: id,
+      recentEncounters: [...state.recentEncounters, id].slice(-CONFIG.ENCOUNTER_COOLDOWN),
       pendingEncounter: null,
     },
   };

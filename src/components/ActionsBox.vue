@@ -1,46 +1,20 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { Notify } from 'quasar';
 import { useGameStore } from 'stores/game';
 import Panel from './Panel.vue';
 import SectionHeading from './SectionHeading.vue';
 import { CONFIG } from 'data/config';
-import { prepareDebtPayment } from 'domain/debt';
+
 import { money } from 'utils/format';
 
 const game = useGameStore();
-const { city, day, cash, debt, maxDebtPayment, finalDay, nextInterest } = storeToRefs(game);
-const paymentHintId = useId();
-const amount = ref('');
-const paymentAmount = computed(() => (/^\d+$/.test(amount.value) ? Number(amount.value) : 0));
+const { city, day, debt, finalDay, nextInterest } = storeToRefs(game);
 const confirmingEnd = ref(false);
-const payment = computed(() => prepareDebtPayment(game, paymentAmount.value));
-const paymentHint = computed(() => {
-  if (!debt.value) return 'Debt cleared. Keep what you earn.';
-  if (!cash.value) return 'Earn some cash to repay your debt.';
-  if (amount.value === '') return 'Available to repay · ' + money(maxDebtPayment.value);
-  const plan = payment.value;
-  if (!plan.ok) return plan.reason;
-  if (!plan.update.debt) return 'Clears the debt and starts the Building phase.';
-  return (
-    'After payment: ' + money(plan.update.debt) + ' owed, ' + money(plan.update.cash) + ' cash.'
-  );
-});
-
 watch([day, debt, () => game.seed], () => {
   confirmingEnd.value = false;
-  amount.value = '';
 });
-
-function payDebt() {
-  const result = game.payDebt(paymentAmount.value);
-  if (result.ok && !game.debt) return;
-  Notify.create({
-    type: result.ok ? 'positive' : 'negative',
-    message: result.ok ? 'Paid ' + money(result.paid) + ' toward debt.' : result.reason,
-  });
-}
 
 function nextDay() {
   if (finalDay.value && !confirmingEnd.value) {
@@ -66,7 +40,7 @@ function nextDay() {
     <template #header><SectionHeading title="Actions" :subtitle="city.name" /></template>
     <div class="actions">
       <button
-        class="section-action section-action--block actions__button"
+        class="section-action section-action--block actions__button actions__travel"
         type="button"
         @click="$router.push('/map')"
       >
@@ -92,56 +66,18 @@ function nextDay() {
         <button type="button" class="section-action" @click="confirmingEnd = false">Go back</button>
         <button type="button" class="section-action" @click="nextDay">End run</button>
       </div>
-    </div>
-    <form class="debt-payment" @submit.prevent="payDebt">
-      <div class="debt-payment__balance" :class="{ 'debt-payment__balance--cleared': debt === 0 }">
-        <span>Debt remaining</span><strong class="mono">{{ money(debt) }}</strong>
-      </div>
-      <p v-if="debt" class="terms">
-        <template v-if="finalDay">Final day. Pay in full before ending the day.</template>
-        <template v-else
-          >{{ CONFIG.DAILY_INTEREST_PERCENT }}% daily · +{{ money(nextInterest) }} tomorrow · Due
-          day {{ CONFIG.MAX_DAYS }}</template
-        >
-      </p>
-      <div v-if="maxDebtPayment" class="payment-entry">
-        <label class="payment-entry__field">
-          <span aria-hidden="true">$</span>
-          <input
-            v-model="amount"
-            type="text"
-            autocomplete="off"
-            inputmode="numeric"
-            placeholder="Amount"
-            :aria-invalid="amount !== '' && !payment.ok"
-            aria-label="Payment amount in dollars"
-            :aria-describedby="paymentHintId"
-          />
-        </label>
-        <button
-          class="section-action"
-          type="button"
-          :class="{ 'is-max': paymentAmount === maxDebtPayment }"
-          @click="amount = String(maxDebtPayment)"
-        >
-          Max
-        </button>
-      </div>
       <button
-        class="section-action section-action--block section-action--accent actions__button debt-payment__button"
-        type="submit"
-        :disabled="!payment.ok"
-        :aria-describedby="paymentHintId"
+        v-if="game.canWorkStreetJob"
+        type="button"
+        class="section-action section-action--block actions__button actions__job"
+        @click="game.workStreetJob()"
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h12v7H2zM2 7h12M5 10h2" /></svg>
-        <span>{{ debt === 0 ? 'Debt cleared' : 'Pay debt' }}</span>
-        <span v-if="payment.ok" class="actions__meta mono">{{ money(payment.paid) }}</span>
+        <span>Street job</span
+        ><span class="actions__meta mono">+{{ money(CONFIG.JOB_PAY) }} &middot; 1 day</span>
       </button>
-      <p :id="paymentHintId" class="debt-payment__hint" aria-live="polite">{{ paymentHint }}</p>
-    </form>
+    </div>
   </Panel>
 </template>
-
 <style lang="scss" scoped>
 .actions {
   display: flex;
@@ -154,44 +90,10 @@ function nextDay() {
 }
 .actions__meta {
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--fs-note);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
-}
-.debt-payment {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-.debt-payment__balance {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-  color: #a6a6ad;
-  font-size: 13px;
-}
-.debt-payment__balance strong {
-  color: #e45b54;
-  font-size: 17px;
-  font-weight: 600;
-}
-.debt-payment__balance--cleared strong {
-  color: #a7ba80;
-}
-.debt-payment__hint {
-  margin: 10px 0 0;
-  color: #a6a6ad;
-  font-size: 12px;
-  line-height: 1.5;
-}
-.terms,
-.confirm-end p {
-  font-size: 12px;
-  color: var(--gold-soft);
-  margin: 0 0 10px;
 }
 .confirm-end {
   display: grid;
@@ -203,61 +105,75 @@ function nextDay() {
   margin: 0;
   color: var(--wine-soft);
 }
-.payment-entry {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-  padding: 4px;
-  margin-bottom: 8px;
-  background: linear-gradient(#080808, #101010);
-  border: 1px solid var(--stroke-2);
-  border-radius: var(--r-lg);
-  box-shadow: inset 0 2px 5px #0009;
-  transition: border-color var(--t-fast);
+
+.confirm-end p {
+  font-size: var(--fs-note);
 }
-.payment-entry:focus-within {
-  border-color: var(--gold);
-}
-.payment-entry__field {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  padding-left: 9px;
-  gap: 9px;
-  font: 600 16px var(--mono);
-  color: var(--gold-soft);
-  cursor: text;
-}
-.payment-entry input {
-  min-width: 0;
-  width: 100%;
-  background: transparent;
+.actions__button {
+  min-height: 54px;
+  padding-inline: 15px;
+  font-size: var(--fs-control);
   color: var(--text);
-  border: 0;
-  border-left: 1px solid var(--stroke-2);
-  padding: 0 10px;
-  height: 24px;
-  font: inherit;
-  caret-color: var(--gold-soft);
-  outline: none;
+  background: linear-gradient(#292929, #191919);
+  border-color: #414141;
+  border-radius: 9px;
 }
-.payment-entry input::placeholder {
-  font: 500 13px var(--sans);
-  color: var(--muted-2);
+.actions__button svg {
+  width: 21px;
+  height: 21px;
 }
-.payment-entry .section-action {
-  min-height: 32px;
-  font-size: 11px;
-  border-radius: var(--r-md);
+.actions__button .actions__meta {
+  color: #bcbcbc;
 }
-.payment-entry .is-max {
-  color: var(--gold-soft);
-  border-color: var(--gold-dim);
+.actions__travel {
+  min-height: 62px;
+  color: #1b150b;
+  font-size: var(--fs-base);
+  background: linear-gradient(#ffd27b, #e9a43c);
+  border-color: #ffce75;
+  box-shadow:
+    inset 0 1px #ffe2aa,
+    0 3px 10px #0005;
 }
-.debt-payment__button:disabled {
-  opacity: 1 !important;
-  color: var(--muted-2);
-  border-color: var(--stroke-2);
+.actions__travel .actions__meta {
+  color: inherit;
+  font-weight: 600;
+}
+.actions__travel:hover:not(:disabled) {
+  color: #17120a;
+  border-color: #ffda90;
+  background: linear-gradient(#ffdf99, #f6b449);
+}
+.actions__button:active:not(:disabled) {
+  box-shadow: inset 0 2px 6px #0004;
+}
+@media (max-width: 1040px) {
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .actions__button {
+    min-height: 54px;
+    justify-content: center;
+  }
+  .actions:has(.confirm-end) .actions__travel,
+  .actions__job,
+  .confirm-end {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 560px) {
+  .actions__button:not(.actions__job) .actions__meta {
+    display: none;
+  }
+  .actions__button {
+    padding-inline: 6px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .actions__button svg {
+    width: 17px;
+    height: 17px;
+  }
 }
 </style>

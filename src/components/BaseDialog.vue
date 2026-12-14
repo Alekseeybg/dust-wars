@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vDragScroll } from './dragScroll';
 import { ref, useId } from 'vue';
 import { QDialog } from 'quasar';
 
@@ -6,7 +7,7 @@ const show = defineModel<boolean>({ required: true });
 defineProps<{
   title: string;
   subtitle?: string;
-  variant: 'cargo' | 'log' | 'survival' | 'encounter';
+  variant: 'discovery' | 'cargo' | 'log' | 'survival' | 'encounter';
   persistent?: boolean;
 }>();
 const emit = defineEmits<{ show: [] }>();
@@ -44,7 +45,13 @@ defineExpose({ scrollTo, scrollToTop });
           </button>
         </slot>
       </header>
-      <div ref="bodyRef" class="dust-dialog__body dust-scroll dust-scroll--neutral"><slot /></div>
+      <div
+        ref="bodyRef"
+        v-drag-scroll="variant === 'cargo' || variant === 'log'"
+        class="dust-dialog__body dust-scroll dust-scroll--neutral"
+      >
+        <slot />
+      </div>
     </div>
   </QDialog>
 </template>

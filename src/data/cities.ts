@@ -5,7 +5,7 @@ import type { City, CityId } from 'types';
  *
  * x / y — map coordinates in a 1490×1055 viewBox
  * links — neighboring districts revealed on a first visit (undirected)
- * demand — per-drug price multiplier for this city.
+ * demand — per-drug multiplier before CONFIG.DEMAND_WEIGHT scales its deviation from 1.
  *   < 1 means the drug is cheap here (good buy),
  *   > 1 means it sells high here (good sell).
  *   Missing entries default to 1 (neutral).

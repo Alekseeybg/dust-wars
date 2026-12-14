@@ -1,18 +1,20 @@
 ﻿<script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { CITIES, getCity } from 'data/cities';
 import type { City, CityId } from 'types';
 import mapUrl from 'src/assets/districts.png';
 import { discoveryStatus, travelRoute } from 'domain/travel';
-import { districts } from './districts';
+import { vDragScroll } from 'components/dragScroll';
+import { useMapZoom } from './useMapZoom';
+import { coastlines, districts } from './districts';
 
 const props = defineProps<{ origin: City; destination: City; visited: CityId[] }>();
 const status = (id: CityId) => discoveryStatus(props.visited, id);
 const visibleDistricts = computed(() => CITIES.filter((city) => status(city.id) !== 'locked'));
 const emit = defineEmits<{ select: [id: CityId] }>();
 const hovered = ref<CityId>();
-const viewport = ref<HTMLDivElement>();
-const zoom = ref(1);
+const { viewport, zoom, maxZoom, wheel, resetGesture, touchMove, resize } = useMapZoom();
+const frame = { left: 100, top: 100, width: 1710, height: 1235 };
 const routes = CITIES.flatMap((from) =>
   from.links.filter((id) => id > from.id).map((id) => ({ from, to: getCity(id) })),
 );
@@ -36,24 +38,69 @@ function liftLabel(city: City) {
     return Math.abs(from.y - to.y) < 110 && (city.id === 'longisland' ? dx < 0 : dx > 0);
   });
 }
-
-async function resize(step: number) {
-  zoom.value += step;
-  await nextTick();
-  const el = viewport.value;
-  if (!el) return;
-  el.scrollTo(
-    (el.scrollWidth * props.destination.x) / 1490 - el.clientWidth / 2,
-    (el.scrollHeight * props.destination.y) / 1055 - el.clientHeight / 2,
-  );
-}
 </script>
 <template>
   <div class="map">
-    <div ref="viewport" class="viewport dust-scroll">
+    <div
+      ref="viewport"
+      v-drag-scroll
+      class="viewport"
+      :class="{ zoomed: zoom > 1 }"
+      @wheel="wheel"
+      @touchstart.passive="resetGesture"
+      @touchmove="touchMove"
+      @touchend="resetGesture"
+      @touchcancel="resetGesture"
+    >
       <div class="atlas" :style="{ width: zoom * 100 + '%' }">
-        <svg viewBox="0 0 1490 1055" aria-hidden="true">
+        <svg
+          :viewBox="[-frame.left, -frame.top, frame.width, frame.height].join(' ')"
+          aria-hidden="true"
+        >
           <defs>
+            <image id="streets" :href="mapUrl" width="1490" height="1055" />
+            <clipPath id="district-shapes">
+              <polygon v-for="city in CITIES" :key="city.id" :points="districts[city.id].outline" />
+            </clipPath>
+            <linearGradient id="shore-fade">
+              <stop stop-color="black" />
+              <stop offset=".08" stop-color="white" />
+              <stop offset=".92" stop-color="white" />
+              <stop offset="1" stop-color="black" />
+            </linearGradient>
+            <linearGradient id="shore-fade-y" href="#shore-fade" x2="0" y2="1" />
+            <mask id="shore-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1490" height="1055">
+              <rect width="1490" height="1055" fill="url(#shore-fade)" />
+              <rect
+                width="1490"
+                height="1055"
+                fill="url(#shore-fade-y)"
+                style="mix-blend-mode: multiply"
+              />
+              <rect width="1490" height="1055" fill="white" clip-path="url(#district-shapes)" />
+            </mask>
+            <g id="city-art">
+              <use href="#streets" mask="url(#shore-mask)" />
+              <g clip-path="url(#district-shapes)">
+                <use href="#streets" transform="scale(-1 1)" />
+                <use href="#streets" transform="scale(1 -1)" />
+                <use
+                  href="#streets"
+                  transform="translate(1490 0) matrix(-1 .45 0 1 0 0) translate(-1490 0)"
+                />
+                <use href="#streets" transform="translate(0 2110) scale(1 -1)" />
+                <use href="#streets" transform="translate(0 2110) scale(-1 -1)" />
+              </g>
+              <polyline
+                v-for="edge in coastlines"
+                :key="edge"
+                :points="edge"
+                fill="none"
+                stroke="#fff4cf"
+                stroke-width="5"
+                stroke-linejoin="round"
+              />
+            </g>
             <clipPath id="revealed-districts">
               <polygon
                 v-for="city in visibleDistricts"
@@ -73,19 +120,8 @@ async function resize(step: number) {
               <path fill="#ffcf66" d="M0 0L10 5 0 10 3 5Z" />
             </marker>
           </defs>
-          <image
-            :href="mapUrl"
-            width="1490"
-            height="1055"
-            style="filter: grayscale(1) brightness(0.42)"
-          />
-          <image
-            :href="mapUrl"
-            width="1490"
-            height="1055"
-            clip-path="url(#revealed-districts)"
-            opacity=".9"
-          />
+          <use href="#city-art" style="filter: grayscale(1) brightness(0.42)" />
+          <use href="#city-art" clip-path="url(#revealed-districts)" opacity=".9" />
           <polygon
             v-for="city in CITIES"
             :key="city.id"
@@ -124,7 +160,10 @@ async function resize(step: number) {
             lifted: liftLabel(city),
             hovered: hovered === city.id,
           }"
-          :style="{ left: (city.x / 1490) * 100 + '%', top: (city.y / 1055) * 100 + '%' }"
+          :style="{
+            left: ((city.x + frame.left) / frame.width) * 100 + '%',
+            top: ((city.y + frame.top) / frame.height) * 100 + '%',
+          }"
           :data-city="city.id"
           :data-status="status(city.id)"
           :aria-label="city.name + ', ' + status(city.id)"
@@ -142,7 +181,7 @@ async function resize(step: number) {
       </div>
     </div>
     <div class="zoom">
-      <button type="button" aria-label="Zoom in" :disabled="zoom >= 2" @click="resize(0.5)">
+      <button type="button" aria-label="Zoom in" :disabled="zoom >= maxZoom" @click="resize(0.5)">
         +</button
       ><button type="button" aria-label="Zoom out" :disabled="zoom <= 1" @click="resize(-0.5)">
         −
@@ -162,7 +201,7 @@ async function resize(step: number) {
   flex-wrap: wrap;
   gap: 6px 16px;
   padding: 12px 6px;
-  font-size: 12px;
+  font-size: var(--fs-note);
   color: var(--muted);
   border-top: 1px solid var(--stroke);
 }
@@ -184,17 +223,23 @@ async function resize(step: number) {
 }
 .map {
   position: relative;
-  aspect-ratio: 1490/1055;
+  aspect-ratio: 1710/1235;
   container-type: inline-size;
 }
 .viewport {
   position: absolute;
   inset: 0;
-  overflow: auto;
+  overflow: hidden;
+  touch-action: pan-y;
+  background: #070707;
+}
+.viewport.zoomed {
+  touch-action: none;
+  cursor: grab;
 }
 .atlas {
   position: relative;
-  aspect-ratio: 1490/1055;
+  aspect-ratio: 1710/1235;
 }
 .atlas > svg {
   display: block;
@@ -270,7 +315,7 @@ line,
   background: none;
   color: white;
   cursor: pointer;
-  font: 600 clamp(11px, 1.52cqw, 17px)/1.2 var(--sans);
+  font: 600 clamp(11px, 1.52cqw, var(--fs-value))/1.2 var(--sans);
 }
 .dot {
   display: block;

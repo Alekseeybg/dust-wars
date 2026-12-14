@@ -28,8 +28,8 @@ defineProps<{ entries: LogEntry[] }>();
 
 <style lang="scss" scoped>
 .entries {
-  --line-height: 24px;
-  --day-width: 60px;
+  --line-height: calc(24px + var(--desktop-step));
+  --day-width: calc(60px + 6 * var(--desktop-step));
   --gutter-gap: 16px;
   --text: #e5e1d9;
   --gold-soft: #efb34f;
@@ -77,7 +77,7 @@ defineProps<{ entries: LogEntry[] }>();
 }
 .entry__text {
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--fs-control);
   font-weight: 400;
   line-height: var(--line-height);
   overflow-wrap: anywhere;

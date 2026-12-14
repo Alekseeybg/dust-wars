@@ -12,11 +12,11 @@ export const CONFIG = {
   // Approximate distances on the illustrated map, not road mileage.
   MAP_UNITS_PER_MILE: 50,
   BASE_FARE: 5,
-  FARE_PER_MILE: 2.75,
-  MAX_FARE: 65,
+  FARE_PER_MILE: 4,
+  MAX_FARE: 100,
 
   START_CITY: 'bronx' as CityId,
-  START_CAPACITY: 100,
+  START_CAPACITY: 40,
   START_HEALTH_MAX: 50,
 
   HEAT_MAX: 10,
@@ -25,14 +25,21 @@ export const CONFIG = {
 
   MARKET_MIN_DAYS: 2,
   MARKET_MAX_DAYS: 5,
-  MARKET_EVENT_CHANCE: 0.12,
+  MARKET_EVENT_CHANCE: 0.18,
+  OUTER_MARKET_EVENT_CHANCE: 0.27,
   MARKET_MAX_EVENT_DAYS: 3,
   MARKET_MAX_STEP: 0.1,
 
-  // Each district clears its own trade pressure every third refresh.
-  SUPPLY_RESET_CYCLES: 3,
-  SUPPLY_MIN: 0.5,
-  SUPPLY_MAX: 2.0,
-  /** Per-gram supply shift; 200g traded ≈ 10% price impact. */
-  SUPPLY_IMPACT_PER_GRAM: 0.0005,
+  DEMAND_WEIGHT: 0.65,
+  VOLATILITY_SCALE: 0.6,
+  SELL_SPREAD: 0.05,
+  SUPPLY_MIN: 0.55,
+  SUPPLY_MAX: 1.65,
+  LIGHT_VOLUME: 20,
+  LIGHT_IMPACT_PER_GRAM: 0.0005,
+  SUPPLY_IMPACT_PER_GRAM: 0.0018,
+  SUPPLY_RECOVERY: 0.16,
+  JOB_CASH_LIMIT: 200,
+  JOB_PAY: 100,
+  ENCOUNTER_COOLDOWN: 3,
 } as const;

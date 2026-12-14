@@ -20,7 +20,7 @@ async function choose(index: number) {
   const id = game.pendingEncounter;
   if (!id) return;
   const message = game.chooseEncounter(index);
-  if (!message) return;
+  if (!message || game.discovery) return;
   result.value = { id, message };
   await nextTick();
   continueButton.value?.focus();
@@ -109,18 +109,18 @@ dl {
   border-bottom: 1px solid var(--stroke-2);
 }
 dt {
-  font: 600 10px var(--sans);
+  font: 600 var(--fs-caption) var(--sans);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
 }
 dd {
   margin: 4px 0 0;
-  font: 600 15px var(--mono);
+  font: 600 var(--fs-sm) var(--mono);
   color: var(--text);
 }
 p {
-  font-size: 15px;
+  font-size: var(--fs-sm);
   line-height: 1.55;
   margin: 5px 0 9px;
 }
@@ -131,7 +131,7 @@ p {
   white-space: normal;
   flex-wrap: wrap;
   text-transform: none;
-  font-size: 14px;
+  font-size: var(--fs-control);
   letter-spacing: 0;
   font-weight: 600;
   line-height: 1.4;
@@ -140,7 +140,7 @@ p {
   color: #eeeae2;
 }
 .effects {
-  font-size: 13px;
+  font-size: var(--fs-detail);
   font-weight: 500;
   color: var(--gold-soft);
 }

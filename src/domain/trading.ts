@@ -1,7 +1,7 @@
 import type { GameState, DrugId, TradeDirection, TradeResult, LogKind, LogSegment } from 'types';
 import { getDrug } from 'data/drugs';
 import { addLot, removeLots, heldQty, totalHeld } from './cargo';
-import { applyTradeImpact } from './pricing';
+import { applyTradeImpact, tradeQuote } from './pricing';
 import { logSegment } from './log';
 import { money } from 'utils/format';
 
@@ -20,11 +20,12 @@ export function prepareTrade(
   drugId: DrugId,
   qty: number,
 ): TradePlan {
-  if (qty <= 0) return { ok: false, reason: 'Quantity must be positive.' };
+  if (!Number.isSafeInteger(qty) || qty <= 0)
+    return { ok: false, reason: 'Quantity must be positive.' };
   if (!state.market) return { ok: false, reason: 'Market not ready.' };
 
-  const price = state.market.prices[drugId];
-  const total = price * qty;
+  if (qty > state.capacity) return { ok: false, reason: 'Quantity exceeds capacity.' };
+  const { total, price } = tradeQuote(state, drugId, direction, qty);
   let cargoLots: GameState['cargoLots'];
   let profit = 0;
 
@@ -34,7 +35,7 @@ export function prepareTrade(
     }
     const free = state.capacity - totalHeld(state.cargoLots);
     if (qty > free) return { ok: false, reason: `Not enough space (${free} free).` };
-    cargoLots = addLot(state.cargoLots, drugId, qty, price, state.day);
+    cargoLots = addLot(state.cargoLots, drugId, qty, price, state.day, state.cityId);
   } else {
     const held = heldQty(state.cargoLots, drugId);
     if (qty > held) return { ok: false, reason: `You only hold ${held}g.` };

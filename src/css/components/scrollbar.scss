@@ -8,6 +8,14 @@
  * native scrollbar; acceptable tradeoff.
  */
 
+.drag-scroll {
+  user-select: none;
+}
+.drag-scroll.is-dragging,
+.drag-scroll.is-dragging * {
+  cursor: grabbing !important;
+  scroll-behavior: auto;
+}
 .dust-scroll {
   overflow-y: auto;
 }

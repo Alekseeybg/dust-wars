@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { vDragScroll } from '../dragScroll';
+import { computed, ref, watch } from 'vue';
 import type { LogEntry } from 'types';
 import LogEntries from '../LogEntries.vue';
 import type { LogFilter } from './types';
 import { useLogFeed } from './useLogFeed';
 
-const props = defineProps<{ entries: readonly LogEntry[]; limit?: number }>();
+const props = defineProps<{ entries: readonly LogEntry[]; compact?: boolean }>();
 const filter = defineModel<LogFilter>('filter', { default: 'all' });
 const filters = [
   { value: 'all', label: 'All' },
@@ -14,11 +15,11 @@ const filters = [
   { value: 'market', label: 'Market News' },
 ] as const;
 
-const { counts, visibleEntries } = useLogFeed(
-  () => props.entries,
-  filter,
-  () => props.limit,
-);
+const { counts, visibleEntries } = useLogFeed(() => props.entries, filter);
+const body = ref<HTMLElement>();
+watch([filter, () => props.entries.length], () => {
+  if (props.compact) body.value?.scrollTo(0, 0);
+});
 const emptyMessage = computed(() => {
   if (filter.value === 'trade') return 'Your purchases and sales will appear here.';
   if (filter.value === 'market')
@@ -48,7 +49,12 @@ const emptyMessage = computed(() => {
       </div>
     </div>
 
-    <div class="log-feed__body">
+    <div
+      ref="body"
+      v-drag-scroll="compact"
+      class="log-feed__body"
+      :class="{ 'log-feed__preview dust-scroll dust-scroll--neutral': compact }"
+    >
       <LogEntries v-if="visibleEntries.length" :entries="visibleEntries" />
       <div v-else class="log-feed__empty" role="status">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -95,7 +101,7 @@ const emptyMessage = computed(() => {
   min-height: 32px;
   padding: 5px 12px;
   color: #a6a6ad;
-  font: 600 11px var(--sans);
+  font: 600 var(--fs-label) var(--sans);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -123,13 +129,16 @@ const emptyMessage = computed(() => {
   min-width: 18px;
   padding: 2px 4px;
   color: #8f8f96;
-  font-size: 9px;
+  font-size: var(--fs-micro);
   background: rgba(0, 0, 0, 0.3);
   border-radius: 4px;
   text-align: center;
 }
 .is-active .log-feed__count {
   color: #efb34f;
+}
+.log-feed__preview {
+  max-height: 340px;
 }
 .log-feed__body {
   padding: 12px 16px;
@@ -152,13 +161,13 @@ const emptyMessage = computed(() => {
   stroke-linejoin: round;
 }
 .log-feed__empty strong {
-  font-size: 14px;
+  font-size: var(--fs-control);
   font-weight: 600;
 }
 .log-feed__empty span {
   max-width: 280px;
   color: #929299;
-  font-size: 12px;
+  font-size: var(--fs-note);
   line-height: 1.5;
 }
 @media (max-width: 520px) {
@@ -174,6 +183,9 @@ const emptyMessage = computed(() => {
     flex: 1;
     gap: 5px;
     padding-inline: 7px;
+  }
+  .log-feed__preview {
+    max-height: 340px;
   }
   .log-feed__body {
     padding: 10px 12px;

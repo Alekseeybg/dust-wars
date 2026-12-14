@@ -96,9 +96,13 @@ Market trading, FIFO cargo, supply pressure, recent price history and browser
 saves are implemented. New runs start in the Bronx with Harlem and Queens accessible.
 Visiting a district unlocks its market outlook and reveals its neighbors.
 All revealed districts remain reachable from anywhere for the rest of the run.
-Travel takes one day. Fares use estimated map distance, at $5 plus $2.75
-per mile, rounded to the nearest $5 and capped at $65. Older saves recover
+Travel takes one day. Fares use estimated map distance, at $5 plus $4
+per mile, rounded to the nearest $5 and capped at $100. Older saves recover
 visited districts from market history.
+New runs have 40g of cargo space. Before day 90, players in Survival with
+an empty hold and less than $200 can work a street job for $100 and one day.
+See [Survival balance decisions and simulations](docs/survival-balance.md).
+
 Each new day, including travel, adds 1% interest to outstanding debt, rounded
 to the nearest dollar with a $1 minimum. Pay any whole-dollar amount from
 Actions. Day 90 is the last day to trade locally and repay the loan.
@@ -107,10 +111,13 @@ phase with unrestricted trading and no deadline.
 
 ## Neighborhood markets
 
-Each neighborhood refreshes independently every 2?5 days. A routine
-refresh samples 3?6 products. Trade pressure resets locally every third
-refresh. When no event is running, each refresh has a 12% chance of
-starting one of eight market stories. The price effect fades over 1?3 days.
+Each neighborhood refreshes independently every 2 to 5 days. A routine
+refresh samples 3 to 6 products. Each order fills at one price. Volume affects subsequent orders.
+Sales include a 5% spread rounded to whole
+dollars (minimum $1 per gram). Supply pressure eases by 16% daily.
+When no event is running, each refresh has an 18% chance of starting a
+market story, rising to 27% in Long Island, Staten Island, Jersey Docks
+and Coney Island. The price effect fades over 1 to 3 days.
 Schedules and active events persist across reloads.
 
 Street Log's Market News filter shows shifts and headlines across the city.
@@ -122,6 +129,7 @@ the local market without disclosing remote quotes or updating those records.
 
 Travel can trigger one of ten illustrated encounters. The map shows the
 arrival chance (16-24% by district plus one percentage point per two heat).
+The last three resolved encounters are excluded from the next draw.
 No encounter occurs on the debt deadline or when only advancing time.
 An unresolved encounter is saved on arrival. Choices and outcomes survive a
 reload, and the Street Log records each resolution. Encounter cargo uses

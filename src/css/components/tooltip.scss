@@ -61,7 +61,7 @@
 .dust-tip__name {
   padding: 0 0 9px;
   margin-bottom: 10px;
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -71,7 +71,7 @@
 }
 
 .dust-tip__desc {
-  font-size: 14px;
+  font-size: var(--fs-control);
   line-height: 1.55;
   color: var(--text);
 }

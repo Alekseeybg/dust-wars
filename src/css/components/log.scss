@@ -1,6 +1,6 @@
 /* Log-specific chrome; cargo dialogs retain their existing presentation. */
 .q-dialog__inner > .dust-dialog--log {
-  width: min(860px, calc(100vw - 32px));
+  width: min(860px + 40 * var(--desktop-step), calc(100vw - 32px));
   max-height: min(720px, calc(100dvh - 48px));
 }
 

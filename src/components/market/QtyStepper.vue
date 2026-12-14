@@ -66,7 +66,7 @@ function onInput(event: Event) {
 .qty {
   display: inline-flex;
   align-items: stretch;
-  height: 34px;
+  height: calc(34px + 3 * var(--desktop-step));
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 58%), rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(214, 204, 184, 0.1);
@@ -88,12 +88,12 @@ function onInput(event: Event) {
 }
 
 .qty__btn {
-  width: 31px;
+  width: calc(31px + 2 * var(--desktop-step));
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  font-size: 16px;
+  font-size: var(--fs-base);
   font-weight: 500;
   line-height: 1;
   color: var(--muted);
@@ -134,7 +134,7 @@ function onInput(event: Event) {
   width: 52px;
   padding: 0;
   text-align: center;
-  font-size: 15px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--text);
   background: transparent;

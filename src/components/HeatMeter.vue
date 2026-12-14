@@ -45,7 +45,7 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
 }
 .heat__label {
   color: var(--header-muted, var(--muted));
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   letter-spacing: 0.1em;
   line-height: 1;
@@ -53,14 +53,14 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
 }
 .heat__value {
   color: var(--header-text, var(--text));
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
 }
 .heat__value span {
   color: var(--header-muted, var(--muted));
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 400;
 }
 .meter {

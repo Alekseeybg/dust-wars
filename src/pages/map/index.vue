@@ -1,5 +1,4 @@
 ﻿<script setup lang="ts">
-import type { DrugId } from 'types';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { Notify } from 'quasar';
@@ -7,7 +6,7 @@ import Panel from 'components/Panel.vue';
 import SectionHeading from 'components/SectionHeading.vue';
 import { useGameStore } from 'stores/game';
 import { getCity } from 'data/cities';
-import { DRUGS } from 'data/drugs';
+import { typicalDemand } from 'domain/markets';
 import { encounterChance } from 'domain/encounters';
 import { isFinalDay } from 'domain/debt';
 import { money } from 'utils/format';
@@ -43,29 +42,22 @@ const neighbors = computed(() => {
     names: choices.map((id) => getCity(id).name).join(' or '),
   };
 });
-const demand = computed(() => {
-  const multiplier = (id: DrugId) => destination.value.demand[id] ?? 1;
-  return DRUGS.filter((d) => multiplier(d.id) > 1)
-    .sort((a, b) => multiplier(b.id) - multiplier(a.id))
-    .slice(0, 2);
-});
+const demand = computed(() => typicalDemand(destination.value));
 function travel() {
-  const discovery = newRoutes.value.length
-    ? 'Now accessible: ' + newRoutes.value.join(', ')
-    : 'Market outlook unlocked.';
+  const routes = newRoutes.value;
   const result = game.travel(selected.value);
   if (!result.ok) return;
-  if (!game.pendingEncounter)
-    Notify.create({
-      type: game.finalDay ? 'warning' : 'positive',
-      message: 'Arrived in ' + game.city.name + ' · Day ' + game.day,
-      caption: game.finalDay
-        ? 'Final day. Clear your debt before ending the day.'
-        : result.status === 'accessible'
-          ? discovery
-          : '',
-      timeout: game.finalDay || result.status === 'accessible' ? 5000 : 1800,
-    });
+  const discovery = routes.length ? 'New routes to ' + routes.join(', ') : 'Neighborhood unlocked';
+  Notify.create({
+    type: game.finalDay ? 'warning' : 'positive',
+    message: 'Arrived in ' + game.city.name + ' · Day ' + game.day,
+    caption: game.finalDay
+      ? 'Final day. Clear your debt before ending the day.'
+      : result.status === 'accessible'
+        ? discovery
+        : '',
+    timeout: game.finalDay ? 5000 : result.status === 'accessible' ? 3200 : 1800,
+  });
   void router.push('/market');
 }
 </script>
@@ -164,7 +156,7 @@ function travel() {
 <style scoped lang="scss">
 .travel {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 380px);
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 380px + 20 * var(--desktop-step));
   gap: 16px;
   align-items: start;
   color: #eeeae2;
@@ -187,7 +179,7 @@ function travel() {
 }
 .info {
   margin-bottom: 20px;
-  font-size: 14px;
+  font-size: var(--fs-control);
 }
 .destination :deep(.section-heading__subtitle) {
   text-transform: capitalize;
@@ -234,7 +226,7 @@ h4 {
   color: #efb34f;
 }
 h4 {
-  font: 700 12px/1.3 var(--sans);
+  font: 700 var(--fs-note)/1.3 var(--sans);
   text-transform: uppercase;
   letter-spacing: 0.18em;
   margin: 24px 0 10px;
@@ -245,7 +237,7 @@ h4 {
   margin: 0 0 16px;
   flex-wrap: wrap;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--fs-note);
 }
 .goods span,
 .notice {
@@ -253,7 +245,7 @@ h4 {
   background: var(--bg-panel-2);
   border: 1px solid var(--stroke-2);
   border-radius: 6px;
-  font-size: 14px;
+  font-size: var(--fs-control);
 }
 .notice {
   margin-top: 14px;
@@ -266,7 +258,7 @@ h4 {
   color: #17120a;
   border: 1px solid #ffd687;
   padding: 14px 6px;
-  font: 700 17px/1.3 var(--sans);
+  font: 700 var(--fs-value)/1.3 var(--sans);
   cursor: pointer;
 }
 .known .go {
@@ -282,16 +274,16 @@ h4 {
   gap: 3px;
 }
 .known dt {
-  font-size: 12px;
+  font-size: var(--fs-note);
 }
 .known dd {
-  font-size: 15px;
+  font-size: var(--fs-sm);
 }
 .known .goods {
   margin: 0;
 }
 .known .goods span {
-  font-size: 12px;
+  font-size: var(--fs-note);
   padding: 3px 6px;
 }
 .go:hover:enabled {

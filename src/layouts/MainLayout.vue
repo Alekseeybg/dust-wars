@@ -4,7 +4,7 @@ import EncounterDialog from 'components/EncounterDialog.vue';
 import SurvivalResult from 'components/SurvivalResult.vue';
 import TopBar from 'components/TopBar.vue';
 import CargoHold from 'components/CargoHold.vue';
-import ProfileBox from 'components/ProfileBox.vue';
+import DebtBox from 'components/DebtBox.vue';
 import ActionsBox from 'components/ActionsBox.vue';
 import DebugPanel from 'components/DebugPanel.vue';
 
@@ -23,9 +23,9 @@ const headerHeight = ref(0);
           <router-view />
         </main>
         <aside v-if="$route.name !== 'map'" class="shell__sidebar">
-          <CargoHold />
-          <ProfileBox />
           <ActionsBox />
+          <CargoHold />
+          <DebtBox />
           <DebugPanel />
         </aside>
       </div>
@@ -36,10 +36,14 @@ const headerHeight = ref(0);
 <style lang="scss" scoped>
 .shell {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(280px, calc(100vw - 1000px), 320px);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) clamp(
+      280px,
+      calc(100vw - 1000px),
+      320px + 24 * var(--desktop-step)
+    );
+  gap: calc(16px + 2 * var(--desktop-step));
   align-items: start;
-  max-width: 1500px;
+  max-width: var(--shell-width);
   margin: 0 auto;
   padding: 20px;
 }
@@ -50,14 +54,14 @@ const headerHeight = ref(0);
 .shell__main {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: calc(16px + 2 * var(--desktop-step));
   min-width: 0;
 }
 
 .shell__sidebar {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: calc(16px + 2 * var(--desktop-step));
   position: sticky;
   top: calc(var(--app-header-height, 0px) + 20px);
 }
@@ -68,7 +72,10 @@ const headerHeight = ref(0);
   }
 
   .shell__sidebar {
-    position: static;
+    display: contents;
+  }
+  .shell__sidebar > .actions-box {
+    order: -1;
   }
 }
 @media (max-width: 600px) {

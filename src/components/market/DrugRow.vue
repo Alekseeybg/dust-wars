@@ -162,7 +162,7 @@ const historyRows = computed(() =>
       class="row__divided-full"
       direction="buy"
       :drug-name="row.drug.name"
-      :price="row.price"
+      :drug-id="row.drug.id"
       :max="maxBuy"
       :reset-signal="resetSignal"
       @trade="emit('buy', row.drug.id, $event)"
@@ -170,7 +170,7 @@ const historyRows = computed(() =>
     <TradeControls
       direction="sell"
       :drug-name="row.drug.name"
-      :price="row.price"
+      :drug-id="row.drug.id"
       :max="row.held"
       :reset-signal="resetSignal"
       @trade="emit('sell', row.drug.id, $event)"
@@ -185,7 +185,7 @@ const historyRows = computed(() =>
   grid-template-columns: var(--cols);
   column-gap: 0;
   align-items: center;
-  min-height: 68px;
+  min-height: calc(68px + 3 * var(--desktop-step));
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.022), transparent 56%),
@@ -280,7 +280,7 @@ const historyRows = computed(() =>
 }
 
 .row__name {
-  font-size: 15px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--text);
   line-height: 1.1;
@@ -297,7 +297,7 @@ const historyRows = computed(() =>
 .row__tier {
   align-self: flex-start;
   padding: 1px 6px;
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -317,7 +317,7 @@ const historyRows = computed(() =>
 
 .row__owned {
   justify-content: center;
-  font-size: 15px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text);
   line-height: 1;
@@ -350,7 +350,7 @@ const historyRows = computed(() =>
 }
 
 .row__price {
-  font-size: 15px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--gold-soft);
   transition:
@@ -372,8 +372,8 @@ const historyRows = computed(() =>
 }
 
 .row__trend svg {
-  width: 17px;
-  height: 17px;
+  width: var(--fs-value);
+  height: var(--fs-value);
   fill: currentColor;
 }
 
@@ -517,7 +517,7 @@ const historyRows = computed(() =>
   padding: 1px 2px 10px;
   margin-bottom: 9px;
   color: var(--gold-soft);
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -531,7 +531,7 @@ const historyRows = computed(() =>
   align-items: baseline;
   min-height: 25px;
   padding: 5px 4px;
-  font-size: 14px;
+  font-size: var(--fs-control);
   line-height: 1.25;
   border-radius: 5px;
 }
@@ -541,7 +541,7 @@ const historyRows = computed(() =>
 }
 
 .price-history__day {
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--muted-2);
@@ -557,7 +557,7 @@ const historyRows = computed(() =>
   min-width: 48px;
   text-align: right;
   font-weight: 600;
-  font-size: 12px;
+  font-size: var(--fs-note);
 }
 
 .price-history__delta--up {
