@@ -2,6 +2,7 @@
 import type { LogEntry } from 'types';
 import { logCategory } from 'domain/log';
 import DayBadge from './DayBadge.vue';
+const categoryLabels = { trade: 'Trade', event: 'Event', market: 'Market news' };
 defineProps<{ entries: LogEntry[] }>();
 </script>
 
@@ -10,9 +11,7 @@ defineProps<{ entries: LogEntry[] }>();
     <li v-for="(entry, i) in entries" :key="`${entry.day}-${i}`" class="entry">
       <DayBadge class="entry__day" :day="entry.day" />
       <div class="entry__content">
-        <span class="entry__category">{{
-          logCategory(entry) === 'trade' ? 'Trade' : 'Event'
-        }}</span>
+        <span class="entry__category">{{ categoryLabels[logCategory(entry)] }}</span>
         <span class="entry__text">
           <span
             v-for="(segment, j) in entry.segments"

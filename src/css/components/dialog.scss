@@ -29,6 +29,11 @@
   max-height: min(720px, calc(100dvh - 48px));
 }
 
+.q-dialog__inner > .dust-dialog--encounter,
+.q-dialog__inner > .dust-dialog--survival {
+  width: min(440px, calc(100vw - 32px));
+}
+
 /* Allow each dialog variant to set its own responsive width. */
 .q-dialog__inner--minimized > div {
   max-width: none !important;

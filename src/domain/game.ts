@@ -1,6 +1,7 @@
 import type { GameState } from 'types';
 import { getCity } from 'data/cities';
 import { CONFIG } from 'data/config';
+import { createDistricts } from './markets';
 import { calculateMarket, emptySupply } from './pricing';
 import { recordPricePoints } from './history';
 import { logSegment } from './log';
@@ -15,6 +16,9 @@ export function createGame(seed: number): GameState {
     cash: CONFIG.START_CASH,
     debt: CONFIG.START_DEBT,
     cityId: CONFIG.START_CITY,
+    visitedCities: [CONFIG.START_CITY],
+    pendingEncounter: null,
+    lastEncounter: null,
     carId: 'walking',
     heat: 0,
     cargoLots: {},
@@ -37,7 +41,10 @@ export function createGame(seed: number): GameState {
         segments: [
           logSegment('The loan shark wants ', { color: 'wine-soft' }),
           logSegment(money(CONFIG.START_DEBT), { bold: true, color: 'wine-soft' }),
-          logSegment(` back in ${CONFIG.MAX_DAYS} days.`, { color: 'wine-soft' }),
+          logSegment(
+            ` back by the end of day ${CONFIG.MAX_DAYS}. Interest is ${CONFIG.DAILY_INTEREST_PERCENT}% per day.`,
+            { color: 'wine-soft' },
+          ),
         ],
       },
     ],
@@ -50,9 +57,12 @@ export function createGame(seed: number): GameState {
     supply: emptySupply(),
     market: null,
     marketHistory: {},
+    districts: createDistricts(seed, 1),
   };
 
-  state.market = calculateMarket(city, state.day, state.seed, state.supply);
+  const district = state.districts[city.id];
+  district.observedDay = state.day;
+  state.market = calculateMarket(city.id, district, state.supply);
   state.marketHistory = recordPricePoints({}, state.market, state.day);
   return state;
 }

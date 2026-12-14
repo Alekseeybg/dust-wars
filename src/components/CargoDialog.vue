@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onScopeDispose, ref, useTemplateRef, watch } from 'vue';
+import { computed, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from 'stores/game';
 import type { DrugId } from 'types';
+import { compareCargoSale } from 'domain/cargo';
 import { money } from 'utils/format';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
@@ -13,7 +14,28 @@ import CargoEmpty from './cargo/CargoEmpty.vue';
 
 const show = defineModel<boolean>({ required: true });
 const props = defineProps<{ focusDrugId?: DrugId | null }>();
-const { cargoGroups: groups, cargoUsed: used, capacity } = storeToRefs(useGameStore());
+const { cargoGroups: groups, cargoUsed: used, capacity, market } = storeToRefs(useGameStore());
+const inspected = ref(new Set<DrugId>());
+const allChecked = computed(() => groups.value.every((group) => inspected.value.has(group.id)));
+const detailsByProduct = computed(() =>
+  groups.value.map((group) => ({
+    group,
+    comparison:
+      market.value && inspected.value.has(group.id)
+        ? compareCargoSale(group, market.value.prices[group.id])
+        : null,
+  })),
+);
+
+function toggleAll() {
+  inspected.value = new Set(allChecked.value ? [] : groups.value.map((group) => group.id));
+}
+
+function toggleProduct(id: DrugId) {
+  if (inspected.value.has(id)) inspected.value.delete(id);
+  else inspected.value.add(id);
+}
+
 const dialog = useTemplateRef<InstanceType<typeof BaseDialog>>('dialog');
 const details = useTemplateRef<HTMLElement>('details');
 const sweepDrugId = ref<DrugId | null>(null);
@@ -25,6 +47,7 @@ function stopObservingSweep() {
 }
 
 watch(show, (visible) => {
+  if (visible) inspected.value = new Set(props.focusDrugId ? [props.focusDrugId] : []);
   if (!visible) {
     stopObservingSweep();
     sweepDrugId.value = null;
@@ -82,16 +105,24 @@ function focusDrug() {
     <div ref="details" class="cargo-details">
       <div class="cargo-details__summary">
         <CargoCapacity :used="used" :capacity="capacity" />
+        <button
+          v-if="market && groups.length"
+          type="button"
+          class="section-action check-all"
+          @click="toggleAll"
+        >
+          {{ allChecked ? 'Hide all' : 'Check all' }}
+        </button>
       </div>
       <div class="cargo-details__groups">
         <CargoEmpty v-if="!groups.length" />
 
         <section
-          v-for="group in groups"
+          v-for="{ group, comparison } in detailsByProduct"
           :key="group.id"
           class="group"
           :class="{
-            'group--selected': group.id === focusDrugId,
+            'group--selected': !!comparison,
             'group--sweep': group.id === sweepDrugId,
           }"
           :data-drug-id="group.id"
@@ -119,6 +150,27 @@ function focusDrug() {
             </dl>
           </header>
 
+          <button
+            v-if="market"
+            type="button"
+            class="market-check"
+            :aria-expanded="!!comparison"
+            @click="toggleProduct(group.id)"
+          >
+            <template v-if="comparison">
+              <span
+                >Market <b class="mono">{{ money(comparison.price) }}/g</b></span
+              >
+              <span class="market-check__result" :data-outcome="comparison.direction">
+                Full sale · {{ comparison.label }}
+              </span>
+            </template>
+            <span v-else>Check market</span>
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M2 4l4 4 4-4" stroke="currentColor" fill="none" stroke-width="1.5" />
+            </svg>
+          </button>
+
           <ul class="lots" :aria-label="`${group.name} purchase lots`">
             <li v-for="(lot, i) in group.lots" :key="i" class="lot">
               <DayBadge :day="lot.day" size="regular" />
@@ -139,7 +191,17 @@ function focusDrug() {
 </template>
 
 <style lang="scss" scoped>
+.check-all {
+  min-width: 90px;
+  font-size: 10px;
+  padding-inline: 7px;
+  color: var(--gold-soft);
+}
 .cargo-details__summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
   position: sticky;
   top: 0;
   z-index: 1;
@@ -268,6 +330,47 @@ function focusDrug() {
   font-size: inherit;
   font-weight: inherit;
 }
+.market-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  padding: 9px 14px;
+  border: 0;
+  border-top: 1px solid var(--stroke);
+  background: var(--bg-panel);
+  color: var(--muted);
+  font: 500 13px/1.5 var(--sans);
+  cursor: pointer;
+}
+.market-check:hover {
+  background: #191919;
+  color: var(--text);
+}
+.market-check:focus-visible {
+  outline: 2px solid var(--gold-soft);
+  outline-offset: -2px;
+}
+.market-check svg {
+  margin-left: auto;
+}
+.market-check[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+  margin-left: 0;
+}
+.market-check b {
+  color: var(--text);
+}
+.market-check__result {
+  margin-left: auto;
+}
+.market-check__result[data-outcome='profit'] {
+  color: var(--forest-soft);
+}
+.market-check__result[data-outcome='loss'] {
+  color: var(--wine-soft);
+}
 .lots {
   margin: 0 14px;
   padding: 4px 0;
@@ -306,7 +409,29 @@ function focusDrug() {
 .lot__quantity .lot__unit {
   margin-left: 3px;
 }
+@media (max-width: 400px) {
+  .cargo-details__summary :deep(.cargo-capacity__head) {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .group {
+    scroll-margin-top: 144px;
+  }
+}
 @media (max-width: 520px) {
+  .market-check[aria-expanded='true'] {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    text-align: left;
+  }
+  .market-check__result {
+    grid-column: 1;
+    margin-left: 0;
+  }
+  .market-check svg {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
   .cargo-details__summary {
     padding-inline: 12px;
   }

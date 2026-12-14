@@ -81,7 +81,41 @@ live in src/css/quasar.variables.scss. Shared buttons, chips, tooltips,
 dialogs and scrollbars are defined in src/css/components.
 
 Market trading, FIFO cargo, supply pressure, recent price history and browser
-saves are implemented. Travel, banking and profile screens are unfinished;
+saves are implemented. New runs start in the Bronx with Harlem and Queens accessible.
+Visiting a district unlocks its market outlook and reveals its neighbors.
+All revealed districts remain reachable from anywhere for the rest of the run.
+Travel takes one day. Fares use estimated map distance, at $5 plus $2.75
+per mile, rounded to the nearest $5 and capped at $65. Older saves recover
+visited districts from market history.
+Each new day, including travel, adds 1% interest to outstanding debt, rounded
+to the nearest dollar with a $1 minimum. Pay any whole-dollar amount from
+Actions. Day 90 is the last day to trade locally and repay the loan.
+Ending it with debt ends the run. Clearing the balance opens the Building
+phase with unrestricted trading and no deadline.
+
+## Neighborhood markets
+
+Each neighborhood refreshes independently every 2?5 days. A routine
+refresh samples 3?6 products. Trade pressure resets locally every third
+refresh. When no event is running, each refresh has a 12% chance of
+starting one of eight market stories. The price effect fades over 1?3 days.
+Schedules and active events persist across reloads.
+
+Street Log's Market News filter shows shifts and headlines across the city.
+The Travel screen lists the last prices seen in person. Outdated records
+stay frozen until the next visit. Paid rumors compare three products with
+the local market without disclosing remote quotes or updating those records.
+
+## Travel encounters
+
+Travel can trigger one of ten illustrated encounters. The map shows the
+arrival chance (16-24% by district plus one percentage point per two heat).
+No encounter occurs on the debt deadline or when only advancing time.
+An unresolved encounter is saved on arrival. Choices and outcomes survive a
+reload, and the Street Log records each resolution. Encounter cargo uses
+the actual purchase price (zero for recovered goods) in the FIFO ledger.
+
+Banking and profile screens are unfinished;
 debug controls are currently visible. Game-rule correctness and balancing
 are a separate next-stage audit.
 

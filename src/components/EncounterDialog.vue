@@ -1,0 +1,164 @@
+﻿<script setup lang="ts">
+import { computed, ref, nextTick, useTemplateRef } from 'vue';
+import { useGameStore } from 'stores/game';
+import { ENCOUNTERS, type EncounterId } from 'data/encounters';
+import { encounterChoices } from 'domain/encounters';
+import { money } from 'utils/format';
+import BaseDialog from './BaseDialog.vue';
+import SectionHeading from './SectionHeading.vue';
+
+const game = useGameStore();
+const result = ref<{ id: EncounterId; message: string } | null>(null);
+const scene = computed(() => {
+  const id = game.pendingEncounter ?? result.value?.id;
+  return id ? ENCOUNTERS[id] : null;
+});
+const choices = computed(() => encounterChoices(game));
+const continueButton = useTemplateRef<HTMLButtonElement>('continueButton');
+
+async function choose(index: number) {
+  const id = game.pendingEncounter;
+  if (!id) return;
+  const message = game.chooseEncounter(index);
+  if (!message) return;
+  result.value = { id, message };
+  await nextTick();
+  continueButton.value?.focus();
+}
+</script>
+
+<template>
+  <BaseDialog v-if="scene" :model-value="true" persistent variant="encounter" :title="scene.title">
+    <template #header="{ titleId }">
+      <SectionHeading
+        :title-id="titleId"
+        :title="scene.title"
+        :subtitle="game.city.name + ' · Day ' + game.day"
+      />
+    </template>
+    <div class="scene" :style="{ backgroundPosition: scene.scene }"></div>
+    <div class="encounter">
+      <dl>
+        <div>
+          <dt>Cash</dt>
+          <dd>{{ money(game.cash) }}</dd>
+        </div>
+        <div>
+          <dt>Health</dt>
+          <dd>{{ game.health.current }}</dd>
+        </div>
+        <div>
+          <dt>Heat</dt>
+          <dd>{{ game.heat }}</dd>
+        </div>
+        <div>
+          <dt>Free space</dt>
+          <dd>{{ game.freeCapacity }}g</dd>
+        </div>
+      </dl>
+      <template v-if="result">
+        <p role="status">{{ result.message }}</p>
+        <button
+          ref="continueButton"
+          type="button"
+          class="section-action section-action--block section-action--accent"
+          @click="result = null"
+        >
+          Continue
+        </button>
+      </template>
+      <template v-else>
+        <p>{{ scene.story }}</p>
+        <button
+          v-for="(choice, i) in choices"
+          :key="choice.label"
+          type="button"
+          class="section-action choice"
+          :disabled="!!choice.blocked"
+          @click="choose(i)"
+        >
+          <span>{{ choice.label }}</span>
+          <span class="effects">{{ choice.blocked || choice.hint }}</span>
+        </button>
+      </template>
+    </div>
+  </BaseDialog>
+</template>
+
+<style scoped lang="scss">
+.scene {
+  flex: none;
+  aspect-ratio: 2/1;
+  background: url('../assets/encounters.png') no-repeat;
+  background-size: 200% 500%;
+  box-shadow: inset 0 -12px 22px -12px #000;
+}
+.encounter {
+  display: grid;
+  gap: 8px;
+  padding: 16px 20px 20px;
+  background: var(--bg-panel);
+}
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--stroke-2);
+}
+dt {
+  font: 600 10px var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+dd {
+  margin: 4px 0 0;
+  font: 600 15px var(--mono);
+  color: var(--text);
+}
+p {
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 5px 0 9px;
+}
+.choice {
+  width: 100%;
+  padding: 12px;
+  min-height: 44px;
+  white-space: normal;
+  flex-wrap: wrap;
+  text-transform: none;
+  font-size: 14px;
+  letter-spacing: 0;
+  font-weight: 600;
+  line-height: 1.4;
+  justify-content: space-between;
+  text-align: left;
+  color: #eeeae2;
+}
+.effects {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gold-soft);
+}
+.choice:disabled .effects {
+  color: inherit;
+}
+@media (max-width: 480px) {
+  .encounter {
+    padding: 12px;
+  }
+  .choice {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+    padding: 9px 12px;
+  }
+  dl {
+    gap: 6px;
+  }
+}
+</style>

@@ -14,7 +14,9 @@ const warning = computed(() => percent.value >= 90);
     <div class="cargo-capacity__head">
       <span class="cargo-capacity__label">Capacity</span>
       <span class="cargo-capacity__value mono">
-        {{ used }}<span class="cargo-capacity__max"> / {{ capacity }}g</span>
+        <Transition name="value"
+          ><span :key="used">{{ used }}</span></Transition
+        ><span class="cargo-capacity__max"> / {{ capacity }}g</span>
       </span>
     </div>
     <div

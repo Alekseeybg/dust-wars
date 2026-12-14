@@ -43,6 +43,7 @@ function trade() {
     <QtyStepper
       v-model="quantity"
       :min="1"
+      :disabled="!canTrade"
       :max="Math.max(1, max)"
       :label="`${label} quantity for ${drugName}`"
     />
@@ -91,7 +92,7 @@ function trade() {
 <style lang="scss" scoped>
 .trade {
   display: grid;
-  grid-template-columns: max-content max-content max-content;
+  grid-template-columns: max-content max-content minmax(0, 1fr);
   justify-content: start;
   align-items: center;
   gap: 6px;
@@ -109,10 +110,20 @@ function trade() {
   border-left: 1px solid var(--stroke);
 }
 .trade--disabled {
-  opacity: 0.45;
+  background: rgba(255, 255, 255, 0.015);
+}
+.trade :deep(:disabled) {
+  opacity: 1 !important;
+  cursor: not-allowed;
+}
+.trade--disabled .btn,
+.trade--disabled :deep(.qty__input) {
+  color: var(--muted-2);
+  background: transparent;
+  border-color: var(--stroke-2);
 }
 .trade .btn--split {
-  min-width: 140px;
+  min-width: 0;
   white-space: nowrap;
 }
 
@@ -123,9 +134,37 @@ function trade() {
 
 .trade .chip--wide {
   min-width: 34px;
+  font-size: 11px;
 }
 
-@media (max-width: 1500px) {
+@container market (width < 1110px) {
+  .trade {
+    gap: 4px;
+    padding: 6px 5px;
+  }
+  .trade :deep(.qty__btn) {
+    width: 26px;
+  }
+  .trade :deep(.qty__input) {
+    width: 38px;
+  }
+  .trade .chip {
+    min-width: 24px;
+    padding-inline: 3px;
+  }
+  .trade .chip--wide {
+    min-width: 34px;
+    letter-spacing: 0;
+  }
+  .trade .btn--split {
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  .trade .btn__value {
+    font-size: 14px;
+  }
+}
+@container market (width < 920px) {
   .trade--buy {
     grid-area: buy;
     border-radius: 8px;
@@ -136,20 +175,29 @@ function trade() {
     border-radius: 8px;
   }
 }
-@media (max-width: 520px) {
+@container market (650px <= width < 920px) {
+  .trade--buy {
+    grid-area: 2 / 1;
+  }
+  .trade--sell {
+    grid-area: 2 / 2;
+  }
+}
+@container market (width < 342px) {
   .trade {
-    grid-template-columns: max-content max-content;
+    grid-template-columns: max-content minmax(0, 1fr);
     padding-inline: 6px;
   }
   .trade .chip-group {
-    grid-column: 1 / -1;
+    grid-column: 1;
     grid-row: 2;
     justify-self: start;
   }
   .trade .btn--split {
     grid-column: 2;
-    grid-row: 1;
-    min-width: 120px;
+    grid-row: 1 / 3;
+    align-self: stretch;
+    min-width: 0;
     padding-inline: 10px;
   }
 }

@@ -25,6 +25,7 @@ const healthStatus = computed(() => {
 
 const phaseLabels: Record<GamePhase, string> = {
   survival: 'Survival',
+  lost: 'Run over',
   building: 'Building',
   kingpin: 'Kingpin',
   endgame: 'Endgame',

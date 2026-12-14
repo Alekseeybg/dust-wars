@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import EncounterDialog from 'components/EncounterDialog.vue';
+import SurvivalResult from 'components/SurvivalResult.vue';
 import TopBar from 'components/TopBar.vue';
 import CargoHold from 'components/CargoHold.vue';
 import ProfileBox from 'components/ProfileBox.vue';
@@ -11,6 +13,8 @@ const headerHeight = ref(0);
 
 <template>
   <q-layout view="hHh lpR fFf" :style="{ '--app-header-height': `${headerHeight}px` }">
+    <SurvivalResult />
+    <EncounterDialog />
     <TopBar @resize="headerHeight = $event" />
 
     <q-page-container>
@@ -18,7 +22,7 @@ const headerHeight = ref(0);
         <main class="shell__main">
           <router-view />
         </main>
-        <aside class="shell__sidebar">
+        <aside v-if="$route.name !== 'map'" class="shell__sidebar">
           <CargoHold />
           <ProfileBox />
           <ActionsBox />
@@ -32,7 +36,7 @@ const headerHeight = ref(0);
 <style lang="scss" scoped>
 .shell {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) clamp(280px, calc(100vw - 1000px), 320px);
   gap: 16px;
   align-items: start;
   max-width: 1500px;
@@ -40,6 +44,9 @@ const headerHeight = ref(0);
   padding: 20px;
 }
 
+.shell__main:only-child {
+  grid-column: 1 / -1;
+}
 .shell__main {
   display: flex;
   flex-direction: column;
@@ -62,6 +69,11 @@ const headerHeight = ref(0);
 
   .shell__sidebar {
     position: static;
+  }
+}
+@media (max-width: 600px) {
+  .shell {
+    padding: 10px;
   }
 }
 </style>

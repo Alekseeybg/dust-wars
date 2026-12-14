@@ -1,15 +1,6 @@
-/**
- * Pricing domain — pure functions for computing drug prices and
- * manipulating market supply.
- *
- * No Vue, no Pinia, no DOM. Everything here is deterministic given
- * its inputs, which means prices can be reproduced exactly from a
- * save file (seed + epoch + city + drug + supply).
- */
 import type {
-  City,
+  DistrictMarket,
   CityId,
-  Drug,
   DrugId,
   MarketPrices,
   PriceTrend,
@@ -19,28 +10,8 @@ import type {
 } from 'types';
 import { DRUGS } from 'data/drugs';
 import { CONFIG } from 'data/config';
-import { makeRng } from 'utils/rng';
+import { MARKET_STORIES } from 'data/marketStories';
 import { clamp } from 'utils/math';
-
-// -----------------------------------------------------------------------------
-// Epochs
-// -----------------------------------------------------------------------------
-
-/** Days map to epochs; days 1..N are epoch 0, days N+1..2N are epoch 1, etc. */
-export function currentEpoch(day: number): number {
-  return Math.floor((day - 1) / CONFIG.PRICE_CYCLE_DAYS);
-}
-
-/** True when the two days fall in different price epochs. */
-export function epochCrossed(prevDay: number, newDay: number): boolean {
-  return currentEpoch(prevDay) !== currentEpoch(newDay);
-}
-
-/** True when this day is a market-reset epoch (supply returns to neutral). */
-export function isSupplyResetDay(day: number): boolean {
-  const epoch = currentEpoch(day);
-  return epoch > 0 && epoch % CONFIG.SUPPLY_RESET_EPOCHS === 0;
-}
 
 // -----------------------------------------------------------------------------
 // Supply
@@ -100,106 +71,32 @@ export function emptySupply(): SupplyState {
 }
 
 // -----------------------------------------------------------------------------
-// Pricing
-// -----------------------------------------------------------------------------
 
-/**
- * FNV-1a 32-bit hash. Combines the identifying parts (seed, epoch, city,
- * drug) into one 32-bit value so each drug's price is independent of the
- * others and independent of iteration order.
- *
- * That last property matters: if we seeded the RNG once per city-epoch
- * and drew prices in a loop, adding a new drug to DRUGS would shift
- * every subsequent drug's price. Hashing per (city, epoch, drug) keeps
- * each price self-contained.
- */
-function hashSeed(...parts: (string | number)[]): number {
-  let h = 0x811c9dc5;
-  for (const part of parts) {
-    const s = String(part);
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 0x01000193);
-    }
-  }
-  return h >>> 0;
+export function effectiveFactors(market: DistrictMarket) {
+  const { event, factors } = market;
+  if (!event) return factors;
+  const adjusted = { ...factors };
+  const impact = (MARKET_STORIES[event.id].impact * event.remaining) / event.duration;
+  for (const id of event.products) adjusted[id] *= 1 + impact;
+  return adjusted;
 }
 
-/**
- * Price of a single drug in a single city for the epoch containing `day`.
- *
- *   price = (basePrice * cityDemand * jitter) / supply
- *
- * cityDemand comes from the city's demand map (< 1 = cheap here, good
- * place to buy; > 1 = expensive here, good place to sell). jitter is
- * uniform in [1 - volatility, 1 + volatility], so volatility = .20 can swing
- * ±20% around its mean for that city. supply scales the result: 0.5
- * doubles the price, 2.0 halves it.
- *
- * Result is clamped to a minimum of $1 and rounded to an integer.
- */
-export function calculatePrice(
-  drug: Drug,
-  city: City,
-  day: number,
-  seed: number,
-  supply = 1.0,
-): number {
-  const epoch = currentEpoch(day);
-  const rng = makeRng(hashSeed(seed, epoch, city.id, drug.id));
-  const demand = city.demand[drug.id] ?? 1;
-  const jitter = 1 + (rng() * 2 - 1) * drug.volatility;
-  const raw = (drug.basePrice * demand * jitter) / supply;
-  return Math.max(1, Math.round(raw));
-}
-
-/**
- * Full market snapshot for a city on the epoch containing `day`, with
- * a trend arrow per drug (this epoch vs previous epoch, same supply).
- *
- * The trend compares epochs, not days — so it stays stable across the
- * 3 days of an epoch and only shifts at the boundary. Intra-epoch price
- * changes come from supply and are surfaced separately as pressure.
- */
+// Compare the latest two market conditions at the same supply level.
+// Player trades affect the pressure gauge independently of trend arrows.
 export function calculateMarket(
-  city: City,
-  day: number,
-  seed: number,
+  cityId: CityId,
+  market: DistrictMarket,
   supply: SupplyState,
 ): MarketPrices {
-  const epoch = currentEpoch(day);
   const prices = {} as Record<DrugId, number>;
   const trends = {} as Record<DrugId, PriceTrend>;
-
-  for (const drug of DRUGS) {
-    const s = supplyAt(supply, city.id, drug.id);
-    prices[drug.id] = calculatePrice(drug, city, day, seed, s);
-    trends[drug.id] = priceTrend(drug, city, day, seed, s);
+  const factors = effectiveFactors(market);
+  for (const { id } of DRUGS) {
+    const level = supplyAt(supply, cityId, id);
+    const price = Math.max(1, Math.round(factors[id] / level));
+    const previous = market.previous ? Math.max(1, Math.round(market.previous[id] / level)) : price;
+    prices[id] = price;
+    trends[id] = price > previous ? 'up' : price < previous ? 'down' : 'flat';
   }
-
-  return { cityId: city.id, epoch, prices, trends };
-}
-
-/**
- * Compare this epoch's price against the previous epoch's, holding supply
- * constant so the arrow reflects pure market movement. Returns 'flat' for
- * epoch 0, when there is no previous epoch to compare against.
- */
-export function priceTrend(
-  drug: Drug,
-  city: City,
-  day: number,
-  seed: number,
-  supply = 1.0,
-): PriceTrend {
-  const epoch = currentEpoch(day);
-  if (epoch === 0) return 'flat';
-
-  const today = calculatePrice(drug, city, day, seed, supply);
-  const prevEpochDay = (epoch - 1) * CONFIG.PRICE_CYCLE_DAYS + 1;
-  const yesterday = calculatePrice(drug, city, prevEpochDay, seed, supply);
-
-  if (today > yesterday) return 'up';
-  if (today < yesterday) return 'down';
-  return 'flat';
+  return { cityId, epoch: market.changedDay, prices, trends };
 }

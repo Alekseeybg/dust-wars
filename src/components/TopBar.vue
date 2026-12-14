@@ -9,7 +9,7 @@ import logoUrl from 'src/assets/dust-wars-mark.png';
 import HeatMeter from './HeatMeter.vue';
 
 const emit = defineEmits<{ resize: [height: number] }>();
-const { cash, debt, day, heat, city } = storeToRefs(useGameStore());
+const { cash, debt, day, heat, city, finalDay } = storeToRefs(useGameStore());
 const cashLabel = computed(() => money(cash.value));
 const debtLabel = computed(() => money(debt.value));
 
@@ -42,16 +42,28 @@ function updateHeight({ height }: { height: number }) {
         <dl class="topbar__stats">
           <div class="stat">
             <dt class="stat__label">Cash</dt>
-            <dd class="stat__value stat__value--gold mono" :title="cashLabel">{{ cashLabel }}</dd>
+            <dd class="stat__value stat__value--gold mono" :title="cashLabel">
+              <Transition name="value"
+                ><span :key="cashLabel">{{ cashLabel }}</span></Transition
+              >
+            </dd>
           </div>
           <div class="stat">
             <dt class="stat__label">Debt</dt>
-            <dd class="stat__value stat__value--wine mono" :title="debtLabel">{{ debtLabel }}</dd>
+            <dd
+              :class="{ 'stat__value--wine': debt > 0 }"
+              class="stat__value mono"
+              :title="debtLabel"
+            >
+              <Transition name="value"
+                ><span :key="debtLabel">{{ debtLabel }}</span></Transition
+              >
+            </dd>
           </div>
           <div class="stat">
-            <dt class="stat__label">Day</dt>
+            <dt class="stat__label">{{ finalDay ? 'Final day' : 'Day' }}</dt>
             <dd class="stat__value mono">
-              {{ day }}<span class="stat__of"> / {{ CONFIG.MAX_DAYS }}</span>
+              {{ day }}<span v-if="debt" class="stat__of"> / {{ CONFIG.MAX_DAYS }}</span>
             </dd>
           </div>
           <div class="stat stat--location">
@@ -70,13 +82,8 @@ function updateHeight({ height }: { height: number }) {
           <router-link to="/market" class="nav-item" exact-active-class="is-active"
             >Market</router-link
           >
-          <router-link
-            to="/map"
-            class="nav-item"
-            exact-active-class="is-active"
-            aria-label="Travel map — coming soon"
-          >
-            Travel <span class="nav-item__badge">Soon</span>
+          <router-link to="/map" class="nav-item" exact-active-class="is-active">
+            Travel
           </router-link>
           <router-link
             to="/bank"
@@ -384,7 +391,8 @@ function updateHeight({ height }: { height: number }) {
 }
 .nav-item:disabled {
   cursor: not-allowed;
-  color: #908c83;
+  color: var(--header-muted);
+  opacity: 1 !important;
 }
 
 .nav-item__badge {
@@ -393,7 +401,7 @@ function updateHeight({ height }: { height: number }) {
   font-size: 10px;
   font-weight: 500;
   line-height: 1;
-  background: rgba(5, 10, 15, 0.2);
+  background: rgba(0, 0, 0, 0.2);
   border: 1px solid var(--header-stroke);
   border-radius: 12px;
 }
@@ -451,38 +459,38 @@ function updateHeight({ height }: { height: number }) {
     border-radius: 10px;
   }
   .topbar__inner {
-    gap: 12px;
-    padding: 12px;
+    gap: 6px;
+    padding: 8px;
   }
   .brand__seal {
-    flex-basis: 48px;
-    width: 48px;
-    height: 48px;
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
     border-radius: 8px;
   }
   .brand__mark {
-    width: 42px;
-    height: 42px;
+    width: 36px;
+    height: 36px;
   }
   .brand__name {
     font-size: 25px;
   }
   .brand__sub {
-    font-size: 9px;
+    font-size: 10px;
   }
   .topbar__stats {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 8px;
+    gap: 4px;
   }
   .stat {
     grid-column: span 2;
     gap: 6px;
-    min-height: 54px;
-    padding: 9px 10px;
+    min-height: 44px;
+    padding: 5px 7px;
     border-radius: 6px;
   }
   .stat__label {
-    font-size: 9px;
+    font-size: 10px;
   }
   .stat__value {
     font-size: clamp(15px, 4.5vw, 18px);
@@ -503,14 +511,14 @@ function updateHeight({ height }: { height: number }) {
   }
   .nav-item {
     flex-direction: column;
-    gap: 5px;
-    min-height: 48px;
-    padding: 6px 3px;
+    gap: 2px;
+    min-height: 40px;
+    padding: 3px;
     font-size: 12px;
   }
   .nav-item__badge {
     padding: 2px 5px;
-    font-size: 9px;
+    font-size: 10px;
   }
   .nav-item.is-active::after {
     right: 8px;

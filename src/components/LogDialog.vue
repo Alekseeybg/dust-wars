@@ -14,7 +14,8 @@ const { log } = storeToRefs(useGameStore());
 const { counts } = useLogFeed(log, filter);
 const countLabel = computed(() => {
   const count = counts.value[filter.value];
-  if (filter.value === 'all') return `${count} ${count === 1 ? 'entry' : 'entries'}`;
+  if (filter.value === 'all' || filter.value === 'market')
+    return `${count} ${count === 1 ? 'entry' : 'entries'}`;
   return `${count} ${filter.value}${count === 1 ? '' : 's'}`;
 });
 const dialog = ref<InstanceType<typeof BaseDialog>>();

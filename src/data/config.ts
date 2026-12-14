@@ -8,8 +8,14 @@ export const CONFIG = {
   START_CASH: 3000,
   START_DEBT: 15000,
   MAX_DAYS: 90,
+  DAILY_INTEREST_PERCENT: 1,
+  // Approximate distances on the illustrated map, not road mileage.
+  MAP_UNITS_PER_MILE: 50,
+  BASE_FARE: 5,
+  FARE_PER_MILE: 2.75,
+  MAX_FARE: 65,
 
-  START_CITY: 'brooklyn' as CityId,
+  START_CITY: 'bronx' as CityId,
   START_CAPACITY: 100,
   START_HEALTH_MAX: 50,
 
@@ -17,25 +23,16 @@ export const CONFIG = {
   HEAT_WARNING_LEVEL: 6,
   PRICE_HISTORY_LIMIT: 4,
 
-  /**
-   * Days between market price refreshes. Prices are identical for every
-   * day within an epoch (days 1-3 = epoch 0, days 4-6 = epoch 1, ...).
-   * This gives the player a rhythm: arrive, read the market, act before
-   * the window closes.
-   */
-  PRICE_CYCLE_DAYS: 3,
+  MARKET_MIN_DAYS: 2,
+  MARKET_MAX_DAYS: 5,
+  MARKET_EVENT_CHANCE: 0.12,
+  MARKET_MAX_EVENT_DAYS: 3,
+  MARKET_MAX_STEP: 0.1,
 
-  /**
-   * Supply-driven economy. Each (city, drug) has a supply level around
-   * 1.0. Buying decreases it (price rises); selling increases it (price
-   * falls). Supply is clamped to [SUPPLY_MIN, SUPPLY_MAX]. Every
-   * SUPPLY_RESET_EPOCHS epochs, all supply resets to 1.0 — a "market
-   * reset" that the player learns to time their trades around.
-   */
+  // Each district clears its own trade pressure every third refresh.
+  SUPPLY_RESET_CYCLES: 3,
   SUPPLY_MIN: 0.5,
   SUPPLY_MAX: 2.0,
   /** Per-gram supply shift; 200g traded ≈ 10% price impact. */
   SUPPLY_IMPACT_PER_GRAM: 0.0005,
-  /** Every N epochs (N × 3 days), supply resets to neutral. */
-  SUPPLY_RESET_EPOCHS: 3,
 } as const;

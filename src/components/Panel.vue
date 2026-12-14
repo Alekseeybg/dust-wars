@@ -128,7 +128,7 @@ defineProps<{
 }
 
 .panel--sidebar {
-  background: #0b0b0d;
+  background: var(--bg-panel);
   border-color: rgba(255, 255, 255, 0.1);
   border-radius: 12px;
 }

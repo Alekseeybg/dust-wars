@@ -11,6 +11,7 @@ const filters = [
   { value: 'all', label: 'All' },
   { value: 'trade', label: 'Trades' },
   { value: 'event', label: 'Events' },
+  { value: 'market', label: 'Market News' },
 ] as const;
 
 const { counts, visibleEntries } = useLogFeed(
@@ -20,7 +21,9 @@ const { counts, visibleEntries } = useLogFeed(
 );
 const emptyMessage = computed(() => {
   if (filter.value === 'trade') return 'Your purchases and sales will appear here.';
-  if (filter.value === 'event') return 'Market changes and street events will appear here.';
+  if (filter.value === 'market')
+    return 'Neighborhood price changes and market stories will appear here.';
+  if (filter.value === 'event') return 'Street events will appear here.';
   return 'Your activity will appear here as the game unfolds.';
 });
 </script>
@@ -52,9 +55,11 @@ const emptyMessage = computed(() => {
           <path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" />
         </svg>
         <strong>{{
-          filter === 'all'
-            ? 'No activity yet'
-            : `No ${filter === 'trade' ? 'trades' : 'events'} yet`
+          filter === 'market'
+            ? 'No market news yet'
+            : filter === 'all'
+              ? 'No activity yet'
+              : `No ${filter === 'trade' ? 'trades' : 'events'} yet`
         }}</strong>
         <span>{{ emptyMessage }}</span>
       </div>
@@ -134,7 +139,7 @@ const emptyMessage = computed(() => {
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 30px 12px;
+  padding: 16px 12px;
   text-align: center;
 }
 .log-feed__empty svg {
@@ -161,6 +166,8 @@ const emptyMessage = computed(() => {
     padding: 10px;
   }
   .log-feed__filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     flex: 1;
   }
   .log-feed__filter {

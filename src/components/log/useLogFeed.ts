@@ -11,7 +11,7 @@ export function useLogFeed(
 ) {
   const counts = computed(() => {
     const source = toValue(entries);
-    const result = { all: source.length, trade: 0, event: 0 };
+    const result = { all: source.length, trade: 0, event: 0, market: 0 };
     for (const entry of source) result[logCategory(entry)] += 1;
     return result;
   });

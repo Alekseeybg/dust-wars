@@ -2,6 +2,9 @@
 // Domain type definitions.
 // -----------------------------------------------------------------------------
 
+import type { MarketStoryId } from 'data/marketStories';
+import type { EncounterId } from 'data/encounters';
+
 export type DrugId =
   'weed' | 'hash' | 'speed' | 'shrooms' | 'acid' | 'oxy' | 'opium' | 'coke' | 'heroin' | 'fentanyl';
 
@@ -81,7 +84,7 @@ export interface CargoGroup {
 // -----------------------------------------------------------------------------
 
 export type LogKind = 'info' | 'good' | 'bad';
-export type LogCategory = 'trade' | 'event';
+export type LogCategory = 'trade' | 'event' | 'market';
 
 export type LogColor =
   | 'gold'
@@ -124,6 +127,23 @@ export interface SupplyPressure {
 
 export type SupplyState = Partial<Record<CityId, Partial<Record<DrugId, number>>>>;
 
+export interface MarketEvent {
+  id: MarketStoryId;
+  products: DrugId[];
+  duration: number;
+  remaining: number;
+}
+
+export interface DistrictMarket {
+  cycle: number;
+  nextRefresh: number;
+  changedDay: number;
+  observedDay: number | null;
+  factors: Record<DrugId, number>;
+  previous: Record<DrugId, number> | null;
+  event: MarketEvent | null;
+}
+
 export interface MarketPrices {
   cityId: CityId;
   epoch: number;
@@ -143,7 +163,7 @@ export type MarketHistory = Partial<Record<CityId, Partial<Record<DrugId, PriceP
 // Game state
 // -----------------------------------------------------------------------------
 
-export type GamePhase = 'survival' | 'building' | 'kingpin' | 'endgame';
+export type GamePhase = 'lost' | 'survival' | 'building' | 'kingpin' | 'endgame';
 
 export interface UnlockedFeatures {
   bank: boolean;
@@ -161,6 +181,9 @@ export interface GameState {
   cash: number;
   debt: number;
   cityId: CityId;
+  visitedCities: CityId[];
+  pendingEncounter: EncounterId | null;
+  lastEncounter: EncounterId | null;
   carId: CarId;
   heat: number;
 
@@ -181,6 +204,7 @@ export interface GameState {
   supply: SupplyState;
   market: MarketPrices | null;
   marketHistory: MarketHistory;
+  districts: Record<CityId, DistrictMarket>;
 }
 
 export type TradeResult = { ok: true } | { ok: false; reason: string };

@@ -26,7 +26,7 @@ defineProps<{ title: string; subtitle?: string; titleId?: string }>();
   padding: 16px 18px;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.055), transparent 68%),
-    linear-gradient(180deg, #1b1b1d, #121214 60%, #0b0b0d);
+    linear-gradient(180deg, #1b1b1b, #121212 60%, var(--bg-panel));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     inset 0 -1px 0 rgba(0, 0, 0, 0.5);
@@ -56,7 +56,7 @@ defineProps<{ title: string; subtitle?: string; titleId?: string }>();
   align-items: center;
   justify-content: center;
   gap: 6px;
-  color: #a6a6ad;
+  color: var(--muted);
   font-size: 11px;
   font-weight: 500;
   line-height: 1.2;
@@ -68,7 +68,8 @@ defineProps<{ title: string; subtitle?: string; titleId?: string }>();
 @media (max-width: 520px) {
   .section-heading {
     gap: 8px;
-    padding-inline: 12px;
+    padding: 10px 12px;
+    min-height: 66px;
   }
 }
 </style>

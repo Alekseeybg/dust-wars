@@ -85,7 +85,11 @@ const historyRows = computed(() =>
 
     <div class="row__price-block row__cell row__divided">
       <div class="row__price-main">
-        <span class="row__price mono">${{ props.row.price }}</span>
+        <span class="row__price mono"
+          ><Transition name="value"
+            ><span :key="props.row.price">${{ props.row.price }}</span></Transition
+          ></span
+        >
         <span
           class="row__trend"
           :class="`row__trend--${props.row.trend}`"
@@ -293,7 +297,7 @@ const historyRows = computed(() =>
 .row__tier {
   align-self: flex-start;
   padding: 1px 6px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -393,7 +397,7 @@ const historyRows = computed(() =>
   width: 22px;
   height: 22px;
   padding: 0;
-  color: var(--gold-dim);
+  color: var(--gold);
   background: rgba(0, 0, 0, 0.19);
   border: 1px solid rgba(214, 204, 184, 0.1);
   border-radius: 5px;
@@ -513,7 +517,7 @@ const historyRows = computed(() =>
   padding: 1px 2px 10px;
   margin-bottom: 9px;
   color: var(--gold-soft);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -576,7 +580,7 @@ const historyRows = computed(() =>
   background: rgba(138, 42, 42, 0.11);
 }
 
-@media (max-width: 1500px) {
+@container market (width < 920px) {
   .row {
     grid-template-columns: 14px minmax(0, 1fr) 48px 106px;
     grid-template-areas:
@@ -630,13 +634,45 @@ const historyRows = computed(() =>
   }
 }
 
+@container market (650px <= width < 920px) {
+  .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: none;
+    gap: 6px;
+    padding: 8px;
+  }
+  .row__swatch {
+    grid-area: 1 / 1;
+    justify-self: start;
+    margin-left: 6px;
+  }
+  .row__name-block {
+    grid-area: 1 / 1;
+    padding-left: 28px;
+  }
+  .row__owned {
+    grid-area: 1 / 2;
+    justify-self: end;
+    margin-right: 120px;
+  }
+  .row__price-block {
+    grid-area: 1 / 2;
+    justify-self: end;
+    width: 110px;
+  }
+}
 @media (max-width: 520px) {
   .row {
     grid-template-columns: 12px minmax(0, 1fr) 34px 94px;
     column-gap: 8px;
-    padding: 12px 10px;
+    padding: 9px 6px;
+    row-gap: 5px;
   }
 
+  .row__tier {
+    letter-spacing: 0.06em;
+    padding-inline: 3px;
+  }
   .row__owned {
     font-size: 13px;
   }

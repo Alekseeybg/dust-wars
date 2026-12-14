@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { Notify } from 'quasar';
 import { useGameStore } from 'stores/game';
+import { headline } from 'domain/markets';
 import { DRUGS } from 'data/drugs';
 import { supplyAt, supplyPressure } from 'domain/pricing';
 import type { DrugId, PricePoint } from 'types';
@@ -17,6 +18,7 @@ type SortDirection = 'asc' | 'desc';
 
 const game = useGameStore();
 const { market, supply, city, cash, freeCapacity } = storeToRefs(game);
+const activeStory = computed(() => game.districts[game.cityId].event);
 const sortBy = ref<MarketSort>('rarity');
 const sortDirection = ref<SortDirection>('asc');
 const tierRank = { common: 0, uncommon: 1, rare: 2 } as const;
@@ -116,6 +118,9 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
       <div v-if="!market" class="empty">Market data unavailable.</div>
 
       <div v-else class="drugs">
+        <div v-if="activeStory" class="market-story">
+          <strong>Market news</strong> {{ headline(activeStory) }}
+        </div>
         <div class="drugs__sort-bar" aria-label="Market sorting">
           <span class="drugs__sort-label">Sort by</span>
           <button
@@ -214,7 +219,20 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
 </template>
 
 <style lang="scss" scoped>
+.market-story {
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.55;
+  background: var(--bg-panel-2);
+  color: var(--text);
+  border-bottom: 1px solid var(--stroke-2);
+}
+.market-story strong {
+  margin-right: 8px;
+  color: var(--gold-soft);
+}
 .market-page {
+  container: market / inline-size;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -255,13 +273,14 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
   align-items: stretch;
   min-height: 46px;
   padding: 0 8px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #b5a795;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0) 60%), #050507;
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0) 60%),
+    var(--bg-inset);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     inset 0 -1px 0 rgba(0, 0, 0, 0.65),
@@ -306,7 +325,12 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
 }
 
 .drugs__head-cell--product {
-  gap: 4px;
+  padding: 0;
+  letter-spacing: 0.06em;
+}
+.drugs__head-cell--product .drugs__sort-button {
+  padding-inline: 3px;
+  gap: 3px;
 }
 
 .drugs__head-cell--divided {
@@ -378,17 +402,25 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
   flex-direction: column;
   gap: 7px;
   padding: 8px;
-  background: #0d0d10;
+  background: var(--bg-panel);
 }
 
 .empty {
   color: var(--muted-2);
   font-size: var(--fs-sm);
   text-align: center;
-  padding: var(--sp-8) 0;
+  padding: var(--sp-5) 0;
 }
 
-@media (max-width: 1500px) {
+@container market (width < 1110px) {
+  .drugs {
+    --cols: 20px minmax(124px, 1fr) 48px 108px repeat(2, 300px);
+  }
+  .drugs__head {
+    letter-spacing: 0.06em;
+  }
+}
+@container market (width < 920px) {
   .drugs__sort-bar {
     display: flex;
     align-items: center;
@@ -401,7 +433,7 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
   .drugs__sort-label {
     margin-right: 4px;
     color: var(--muted-2);
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -411,7 +443,7 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
     min-height: 28px;
     padding: 5px 8px;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.1em;
   }

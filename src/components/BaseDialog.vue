@@ -3,7 +3,12 @@ import { ref, useId } from 'vue';
 import { QDialog } from 'quasar';
 
 const show = defineModel<boolean>({ required: true });
-defineProps<{ title: string; subtitle?: string; variant: 'cargo' | 'log' }>();
+defineProps<{
+  title: string;
+  subtitle?: string;
+  variant: 'cargo' | 'log' | 'survival' | 'encounter';
+  persistent?: boolean;
+}>();
 const emit = defineEmits<{ show: [] }>();
 const titleId = useId();
 const bodyRef = ref<HTMLElement | null>(null);
@@ -21,7 +26,7 @@ defineExpose({ scrollTo, scrollToTop });
 </script>
 
 <template>
-  <QDialog v-model="show" @show="emit('show')">
+  <QDialog v-model="show" :persistent="persistent" @show="emit('show')">
     <div class="dust-dialog" :class="`dust-dialog--${variant}`" :aria-labelledby="titleId">
       <header class="dust-dialog__head" :class="{ 'dust-dialog__head--custom': !!$slots.header }">
         <slot name="header" :title-id="titleId">

@@ -10,9 +10,9 @@ body {
 
   background-color: var(--bg-0);
   background-image:
-    radial-gradient(1300px 800px at 12% -10%, #1a1208 0%, transparent 60%),
-    radial-gradient(1000px 700px at 100% 110%, #140804 0%, transparent 55%),
-    linear-gradient(180deg, #050505, #0c0a09);
+    radial-gradient(1300px 800px at 12% -10%, #161616 0%, transparent 60%),
+    radial-gradient(1000px 700px at 100% 110%, #111111 0%, transparent 55%),
+    linear-gradient(180deg, #050505, #0b0b0b);
   background-attachment: fixed;
 }
 
@@ -35,4 +35,19 @@ body::after {
 
 .muted {
   color: var(--muted);
+}
+
+.value-leave-active {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .value-enter-active {
+    animation: value-flash 460ms ease-out;
+  }
+  @keyframes value-flash {
+    from {
+      color: #fff3d5;
+      text-shadow: 0 0 9px currentColor;
+    }
+  }
 }

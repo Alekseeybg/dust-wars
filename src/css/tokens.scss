@@ -1,12 +1,12 @@
 :root {
   /* ---- surfaces ---------------------------------------------------- */
-  /* Neutral-cool blacks. Warm tints come from accents and text, not
+  /* Neutral blacks. Warm tints come from accents and text, not
      from the surfaces themselves — keeps the brown out of the UI. */
-  --bg-0: #050506;
-  --bg-1: #0a0a0c;
-  --bg-panel: #0a0a0c;
-  --bg-panel-2: #101013;
-  --bg-inset: #050506;
+  --bg-0: #070707;
+  --bg-1: #0c0c0c;
+  --bg-panel: #0c0c0c;
+  --bg-panel-2: #131313;
+  --bg-inset: #070707;
 
   /* ---- strokes ----------------------------------------------------- */
   --stroke: rgba(255, 255, 255, 0.055);
@@ -18,17 +18,17 @@
   --gold-dim: #6b4d20;
 
   --forest: #5c7a3f;
-  --forest-soft: #82a35d;
+  --forest-soft: #a0bd7d;
 
   --wine: #8a2a2a;
-  --wine-soft: #b84a4a;
+  --wine-soft: #e47c77;
 
   --violet: #8b6fe0;
 
   /* ---- type -------------------------------------------------------- */
   --text: #d4c9b8;
-  --muted: #7a7068;
-  --muted-2: #4a443d;
+  --muted: #b1aca5;
+  --muted-2: #918d87;
 
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;

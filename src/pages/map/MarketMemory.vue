@@ -1,0 +1,84 @@
+﻿<script setup lang="ts">
+import { computed } from 'vue';
+import type { CityId } from 'types';
+import { DRUGS } from 'data/drugs';
+import { useGameStore } from 'stores/game';
+import { money } from 'utils/format';
+
+const props = defineProps<{ cityId: CityId }>();
+const game = useGameStore();
+const district = computed(() => game.districts[props.cityId]);
+const lastSeen = computed(() => district.value.observedDay);
+const stale = computed(() => lastSeen.value === null || lastSeen.value < district.value.changedDay);
+const observations = computed(() => {
+  const history = game.marketHistory[props.cityId];
+  return DRUGS.map((drug) => ({ name: drug.name, price: history?.[drug.id]?.at(-1)?.price }));
+});
+</script>
+
+<template>
+  <section class="memory" aria-label="Market memory">
+    <header>
+      <h4>Last known prices</h4>
+      <span :class="{ stale }">{{ stale ? 'Outdated' : 'Current' }}</span>
+    </header>
+    <p v-if="lastSeen === null">Older records · Visit again to refresh</p>
+    <p v-else>Day {{ lastSeen }} · {{ stale ? 'Market has shifted' : 'Unchanged since visit' }}</p>
+    <dl>
+      <div v-for="item in observations" :key="item.name">
+        <dt>{{ item.name }}</dt>
+        <dd class="mono">{{ item.price === undefined ? '—' : money(item.price) }}</dd>
+      </div>
+    </dl>
+  </section>
+</template>
+
+<style scoped>
+.memory {
+  margin: 14px 0 18px;
+  font-size: 13px;
+}
+header,
+dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+h4 {
+  font: 700 11px/1.4 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin: 0;
+  color: var(--gold-soft);
+}
+header span {
+  font-weight: 600;
+  color: var(--forest-soft);
+}
+header .stale {
+  color: var(--gold-soft);
+}
+p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 4px 0 8px;
+}
+dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 18px;
+}
+dl div {
+  border-top: 1px solid var(--stroke);
+  padding: 5px 0;
+}
+dt {
+  color: #c6c2bc;
+}
+dd {
+  font-weight: 600;
+  margin: 0;
+}
+</style>

@@ -2,11 +2,14 @@
 import { clamp } from 'utils/math';
 
 const model = defineModel<number>({ required: true });
-const props = withDefaults(defineProps<{ min?: number; max?: number; label?: string }>(), {
-  min: 1,
-  max: 9999,
-  label: 'Quantity',
-});
+const props = withDefaults(
+  defineProps<{ min?: number; max?: number; label?: string; disabled?: boolean }>(),
+  {
+    min: 1,
+    max: 9999,
+    label: 'Quantity',
+  },
+);
 
 function bounded(value: number): number {
   return clamp(value, props.min, props.max);
@@ -31,7 +34,7 @@ function onInput(event: Event) {
     <button
       class="qty__btn"
       type="button"
-      :disabled="model <= min"
+      :disabled="disabled || model <= min"
       aria-label="Decrease quantity"
       @click="decrement"
     >
@@ -39,6 +42,7 @@ function onInput(event: Event) {
     </button>
     <input
       class="qty__input mono"
+      :disabled="disabled"
       type="number"
       :aria-label="label"
       :value="model"
@@ -49,7 +53,7 @@ function onInput(event: Event) {
     <button
       class="qty__btn"
       type="button"
-      :disabled="model >= max"
+      :disabled="disabled || model >= max"
       aria-label="Increase quantity"
       @click="increment"
     >

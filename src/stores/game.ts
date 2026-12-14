@@ -1,5 +1,6 @@
 import { acceptHMRUpdate, defineStore } from 'pinia';
 import type {
+  CityId,
   GameState,
   DrugId,
   LogCategory,
@@ -8,14 +9,18 @@ import type {
   TradeResult,
   TradeDirection,
 } from 'types';
+import { ENCOUNTERS } from 'data/encounters';
+import { rollEncounter, resolveEncounter } from 'domain/encounters';
+import { planTravel, restoreVisits, revealedByVisit } from 'domain/travel';
 import { getCity } from 'data/cities';
-import { calculateMarket, epochCrossed, isSupplyResetDay, emptySupply } from 'domain/pricing';
+import { advanceMarkets, createDistricts } from 'domain/markets';
+import { calculateMarket } from 'domain/pricing';
 import { heldQty, totalHeld, groupCargo } from 'domain/cargo';
 import { money } from 'utils/format';
 import { saveGame, loadGame, clearSave } from 'src/services/gameStorage';
 import { createGame } from 'domain/game';
 import { prepareTrade } from 'domain/trading';
-import { prepareDebtPayment } from 'domain/debt';
+import { dailyInterest, debtWarning, isFinalDay, prepareDebtPayment } from 'domain/debt';
 import { recordPricePoints } from 'domain/history';
 import { logSegment, epochMovementSegments } from 'domain/log';
 
@@ -23,10 +28,16 @@ function restoreOrFresh(): GameState {
   const saved = loadGame();
   if (!saved) return createGame(Date.now() >>> 0);
 
-  const city = getCity(saved.cityId);
-  saved.market = calculateMarket(city, saved.day, saved.seed, saved.supply);
-  saved.marketHistory = saved.marketHistory ?? {};
+  saved.districts ??= createDistricts(saved.seed, saved.day, saved.market?.epoch);
+  const local = saved.districts[saved.cityId];
+  local.observedDay = saved.day;
+  saved.market = calculateMarket(saved.cityId, local, saved.supply);
+  saved.marketHistory = recordPricePoints(saved.marketHistory ?? {}, saved.market, saved.day);
+  saved.pendingEncounter ??= null;
+  saved.lastEncounter ??= null;
+  saved.visitedCities = restoreVisits(saved);
   saved.cargoLots = saved.cargoLots ?? {};
+  if (saved.phase === 'survival' && saved.debt === 0) saved.phase = 'building';
   return saved;
 }
 
@@ -40,6 +51,8 @@ export const useGameStore = defineStore('game', {
 
     freeCapacity: (s) => s.capacity - totalHeld(s.cargoLots),
 
+    finalDay: (s) => isFinalDay(s),
+    nextInterest: (s) => (isFinalDay(s) ? 0 : dailyInterest(s.debt)),
     maxDebtPayment: (s) => Math.max(0, Math.floor(Math.min(s.cash, s.debt))),
 
     cargoGroups: (s) => groupCargo(s.cargoLots),
@@ -60,8 +73,9 @@ export const useGameStore = defineStore('game', {
 
     // ---------------------------------------------------------- market --
     refreshMarket() {
-      const city = getCity(this.cityId);
-      const newMarket = calculateMarket(city, this.day, this.seed, this.supply);
+      const district = this.districts[this.cityId];
+      district.observedDay = this.day;
+      const newMarket = calculateMarket(this.cityId, district, this.supply);
       this.market = newMarket;
       this.marketHistory = recordPricePoints(this.marketHistory, newMarket, this.day);
     },
@@ -76,6 +90,8 @@ export const useGameStore = defineStore('game', {
     },
 
     executeTrade(direction: TradeDirection, drugId: DrugId, qty: number): TradeResult {
+      if (this.phase === 'lost') return { ok: false, reason: 'This run is over.' };
+      if (this.pendingEncounter) return { ok: false, reason: 'Finish the encounter first.' };
       const plan = prepareTrade(this.$state, direction, drugId, qty);
       if (!plan.ok) return plan;
 
@@ -91,44 +107,121 @@ export const useGameStore = defineStore('game', {
     },
 
     payDebt(amount?: number) {
+      if (this.phase === 'lost') return { ok: false as const, reason: 'This run is over.' };
+      if (this.pendingEncounter)
+        return { ok: false as const, reason: 'Finish the encounter first.' };
       const plan = prepareDebtPayment(this.$state, amount ?? this.maxDebtPayment);
       if (!plan.ok) return plan;
       this.$patch(plan.update);
+      if (this.debt === 0) this.phase = 'building';
       this.addLog('good', [
         logSegment('Paid '),
         logSegment(money(plan.paid), { bold: true, color: 'gold-soft' }),
         logSegment(plan.update.debt === 0 ? ' — debt cleared.' : ' toward debt. Remaining '),
         ...(plan.update.debt > 0 ? [logSegment(money(plan.update.debt), { bold: true })] : []),
       ]);
+      if (this.debt === 0)
+        this.addLog('good', 'Survival complete. You are debt-free. The Building phase begins.');
       this.persist();
       return { ok: true as const, paid: plan.paid };
     },
 
     // ------------------------------------------------------------ time --
-    advanceDay(n = 1) {
+    travel(destination: CityId) {
+      const trip = planTravel(this.$state, destination);
+      if (this.pendingEncounter)
+        return { ...trip, ok: false, reason: 'Finish the encounter first.' };
+      if (!trip.ok) return trip;
+      const origin = this.city.name;
+      const revealed = revealedByVisit(this.visitedCities, destination).map(
+        (id) => getCity(id).name,
+      );
+      this.$patch((state) => {
+        state.cash -= trip.fare;
+        state.cityId = destination;
+        if (trip.status === 'accessible') state.visitedCities.push(destination);
+        // Never compare the previous city's prices with the arrival market.
+        state.market = null;
+      });
+      this.advanceDay(trip.arrival - this.day, [
+        logSegment('Travelled from ' + origin + ' to '),
+        logSegment(this.city.name, { bold: true }),
+        logSegment(' for ' + money(trip.fare) + '.'),
+        ...(trip.status === 'accessible'
+          ? [logSegment(' Market outlook unlocked.', { color: 'gold-soft' })]
+          : []),
+        ...(revealed.length ? [logSegment(' Now accessible: ' + revealed.join(', ') + '.')] : []),
+      ]);
+      return trip;
+    },
+
+    advanceDay(n = 1, arrivalLog?: LogSegment[]) {
+      if (this.phase === 'lost' || this.pendingEncounter) return;
       for (let i = 0; i < n; i++) {
-        const previousDay = this.day;
-        this.day += 1;
-
-        if (isSupplyResetDay(this.day)) {
-          this.supply = emptySupply();
-          this.addLog('info', 'The market stabilizes — supply returns to normal.');
+        if (this.finalDay) {
+          this.phase = 'lost';
+          this.addLog('bad', 'Deadline missed. The loan shark closed your operation.');
+          this.persist();
+          return;
         }
+        this.debt += this.nextInterest;
+        const previous = this.market;
+        this.day += 1;
+        const warning = debtWarning(this.day);
+        if (this.debt > 0 && warning) this.addLog('bad', warning);
 
-        if (epochCrossed(previousDay, this.day) && this.market) {
-          const city = getCity(this.cityId);
-          const newMarket = calculateMarket(city, this.day, this.seed, this.supply);
-          this.addLog('info', epochMovementSegments(this.market, newMarket));
-          this.market = newMarket;
+        const { changed, stories } = advanceMarkets(this.$state);
+        this.refreshMarket();
+        const remote = changed.filter((name) => name !== this.city.name);
+        if (remote.length)
+          this.addLog('info', 'Market prices shifted in ' + remote.join(', ') + '.', 'market');
+        for (const story of stories) {
+          this.addLog(
+            'info',
+            [
+              logSegment(story.city + ' · ', { bold: true, color: 'gold-soft' }),
+              logSegment(story.text),
+            ],
+            'market',
+          );
+        }
+        if (changed.includes(this.city.name)) {
+          const movement =
+            previous && this.market
+              ? epochMovementSegments(previous, this.market)
+              : [logSegment('Market prices shifted.')];
+          this.addLog(
+            'info',
+            [logSegment(this.city.name + ' · ', { bold: true }), ...movement],
+            'market',
+          );
         }
       }
 
-      this.refreshMarket();
+      if (arrivalLog) {
+        this.addLog('info', arrivalLog);
+        this.pendingEncounter = rollEncounter(this.$state);
+      }
       this.persist();
+    },
+
+    chooseEncounter(index: number) {
+      const id = this.pendingEncounter;
+      if (!id) return;
+      const result = resolveEncounter(this.$state, index);
+      if (!result) return;
+      this.$patch(result.update);
+      this.addLog('info', [
+        logSegment(ENCOUNTERS[id].title + ' · ', { bold: true, color: 'gold-soft' }),
+        logSegment(result.message),
+      ]);
+      this.persist();
+      return result.message;
     },
 
     // ----------------------------------------------------------- debug --
     debugAddMoney(amount: number) {
+      if (this.phase === 'lost' || this.pendingEncounter) return;
       this.cash += amount;
       this.addLog('good', [
         logSegment('[DEBUG] '),
