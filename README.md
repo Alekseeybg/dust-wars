@@ -4,6 +4,18 @@ A browser-based single-player trading game built with Vue 3, Quasar,
 TypeScript and Pinia. Buy and sell on a deterministic, supply-sensitive
 market. Cargo purchases are recorded in batches and sold oldest first (FIFO).
 
+## Screenshots
+
+Plan a route across nine neighborhoods while the clock ticks on a 90-day debt.
+
+[![Travel map showing the route from Staten Island through Brooklyn and Queens to Long Island](docs/screenshots/travel.jpg)](docs/screenshots/travel.jpg)
+
+| Market and cargo                                                                                                                 | Street encounter                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [![Staten Island market prices, trading controls and cargo inventory](docs/screenshots/market.jpg)](docs/screenshots/market.jpg) | [![Street robbery with three choices affecting cash, health or heat](docs/screenshots/encounter.jpg)](docs/screenshots/encounter.jpg) |
+
+## Local saves
+
 There is no backend, account system or telemetry. Game state is saved to
 localStorage after trades, day advancement, debug actions and reset. The
 current save key is dust-wars:save and the format version is 3. The page
