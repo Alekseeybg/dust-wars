@@ -1,33 +1,53 @@
 <script setup lang="ts">
+import { failureText } from 'src/presentation/errors';
+import { t } from 'src/presentation/i18n';
+
 import { computed, ref, useId, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Notify } from 'quasar';
+import { notify } from 'src/presentation/notify';
 import { useGameStore } from 'stores/game';
 import Panel from './Panel.vue';
 import SectionHeading from './SectionHeading.vue';
 import { CONFIG } from 'data/config';
 import { prepareDebtPayment } from 'domain/debt';
-import { money } from 'utils/format';
+import { money } from 'src/presentation/format';
 
 const game = useGameStore();
-const { day, cash, debt, maxDebtPayment, finalDay, nextInterest } = storeToRefs(game);
+const { weekly, day, cash, debt, maxDebtPayment, finalDay, nextInterest } = storeToRefs(game);
+const countdown = computed(() => {
+  const invoice = weekly.value;
+  if (!invoice) return '';
+  if (invoice.missed || !invoice.remaining)
+    return invoice.next
+      ? t('Next {amount} on day {day}', {
+          amount: money(invoice.next.amount),
+          day: invoice.next.day,
+        })
+      : t('Last collection');
+  if (invoice.dueNow) return t('Due today');
+  return invoice.daysLeft === 1
+    ? t('Due tomorrow')
+    : t('{days} days left', { days: invoice.daysLeft });
+});
 const paymentHintId = useId();
 const amount = ref('');
 const paymentAmount = computed(() => (/^\d+$/.test(amount.value) ? Number(amount.value) : 0));
 
 const payment = computed(() => prepareDebtPayment(game, paymentAmount.value));
 const paymentHint = computed(() => {
-  if (!debt.value) return 'Debt cleared. Keep what you earn.';
-  if (!cash.value) return 'Earn some cash to repay your debt.';
-  if (amount.value === '') return 'Available to repay · ' + money(maxDebtPayment.value);
+  if (!debt.value) return t('Debt cleared. Keep what you earn.');
+  if (!cash.value) return t('Earn some cash to repay your debt.');
+  if (amount.value === '')
+    return t('Available to repay · {amount}', { amount: money(maxDebtPayment.value) });
   const plan = payment.value;
-  if (!plan.ok) return plan.reason;
-  if (!plan.update.debt) return 'Clears the debt and starts the Building phase.';
+  if (!plan.ok) return failureText(plan.reason);
+  if (!plan.update.debt) return t('Clears the debt and starts the Building phase.');
   if (plan.update.cash < CONFIG.JOB_CASH_LIMIT && !game.cargoUsed && !game.finalDay)
-    return 'Low cash after payment. A street job costs one day.';
-  return (
-    'After payment: ' + money(plan.update.debt) + ' owed, ' + money(plan.update.cash) + ' cash.'
-  );
+    return t('Low cash after payment. A street job costs one day.');
+  return t('After payment: {debt} owed, {cash} cash.', {
+    debt: money(plan.update.debt),
+    cash: money(plan.update.cash),
+  });
 });
 
 watch([day, debt, () => game.seed], () => {
@@ -37,32 +57,74 @@ watch([day, debt, () => game.seed], () => {
 function payDebt() {
   const result = game.payDebt(paymentAmount.value);
   if (result.ok && !game.debt) return;
-  Notify.create({
+  notify({
     type: result.ok ? 'positive' : 'negative',
-    message: result.ok ? 'Paid ' + money(result.paid) + ' toward debt.' : result.reason,
+    message: result.ok
+      ? t('Paid {amount} toward debt.', { amount: money(result.paid) })
+      : failureText(result.reason),
   });
 }
 </script>
 <template>
-  <Panel title="Debt" variant="sidebar">
+  <Panel :title="t('Debt')" variant="sidebar">
     <template #header
       ><SectionHeading
-        title="Debt"
-        :subtitle="debt ? 'Due day ' + CONFIG.MAX_DAYS : 'Paid in full'"
+        :title="t('Debt')"
+        :subtitle="debt ? t('Due day {day}', { day: game.rules.deadline }) : t('Paid in full')"
     /></template>
     <form class="debt-payment" @submit.prevent="payDebt">
       <div class="debt-payment__balance" :class="{ 'debt-payment__balance--cleared': debt === 0 }">
-        <span>Outstanding</span><strong class="mono">{{ money(debt) }}</strong>
+        <span>{{ t('Outstanding') }}</span
+        ><strong class="mono">{{ money(debt) }}</strong>
       </div>
       <p v-if="debt" class="terms">
-        <template v-if="finalDay">Final day. Pay in full before ending the day.</template>
-        <template v-else
-          >{{ CONFIG.DAILY_INTEREST_PERCENT }}% daily · +{{
-            money(nextInterest)
-          }}
-          tomorrow</template
-        >
+        <template v-if="finalDay">{{
+          t('Final day. Pay in full before ending the day.')
+        }}</template>
+        <template v-else>{{
+          t('{rate}% daily · +{amount} tomorrow', {
+            rate: game.rules.interestPercent,
+            amount: money(nextInterest),
+          })
+        }}</template>
       </p>
+      <div
+        v-if="weekly"
+        class="weekly"
+        :class="{ urgent: weekly.daysLeft <= 1 && weekly.remaining, paid: !weekly.remaining }"
+      >
+        <div>
+          <strong>{{ t('Weekly payment') }}</strong
+          ><span>{{ t('Day') }} {{ weekly.due }}</span>
+        </div>
+        <div>
+          <b class="mono">{{
+            weekly.missed
+              ? t('Missed')
+              : weekly.remaining
+                ? t('{amount} left', { amount: money(weekly.remaining) })
+                : t('Paid')
+          }}</b>
+          <span>{{ countdown }}</span>
+        </div>
+        <progress
+          :max="weekly.target"
+          :value="weekly.paid"
+          :aria-label="t('Weekly repayment progress')"
+        />
+        <div>
+          <span>{{ t('Weekly credit') }}</span
+          ><span class="mono">{{ money(weekly.paid) }} / {{ money(weekly.target) }}</span>
+        </div>
+        <button
+          type="button"
+          class="section-action section-action--block"
+          v-if="weekly.dueNow"
+          @click="game.requestCollection()"
+        >
+          {{ t('Meet loan shark') }}
+        </button>
+      </div>
       <div v-if="maxDebtPayment" class="payment-entry">
         <label class="payment-entry__field">
           <span aria-hidden="true">$</span>
@@ -71,9 +133,9 @@ function payDebt() {
             type="text"
             autocomplete="off"
             inputmode="numeric"
-            placeholder="Amount"
+            :placeholder="t('Amount')"
             :aria-invalid="amount !== '' && !payment.ok"
-            aria-label="Payment amount in dollars"
+            :aria-label="t('Payment amount in dollars')"
             :aria-describedby="paymentHintId"
           />
         </label>
@@ -83,7 +145,7 @@ function payDebt() {
           :class="{ 'is-max': paymentAmount === maxDebtPayment }"
           @click="amount = String(maxDebtPayment)"
         >
-          Max
+          {{ t('Max') }}
         </button>
       </div>
       <button
@@ -93,7 +155,7 @@ function payDebt() {
         :aria-describedby="paymentHintId"
       >
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h12v7H2zM2 7h12M5 10h2" /></svg>
-        <span>{{ debt === 0 ? 'Debt cleared' : 'Pay debt' }}</span>
+        <span>{{ debt === 0 ? t('Debt cleared') : t('Pay debt') }}</span>
         <span v-if="payment.ok" class="payment__meta mono">{{ money(payment.paid) }}</span>
       </button>
       <p :id="paymentHintId" class="debt-payment__hint" aria-live="polite">{{ paymentHint }}</p>
@@ -196,5 +258,57 @@ function payDebt() {
   opacity: 1 !important;
   color: var(--muted-2);
   border-color: var(--stroke-2);
+}
+.weekly {
+  --status: var(--gold-soft);
+  padding: 12px 0;
+  margin-bottom: 12px;
+  border-block: 1px solid var(--stroke-2);
+  display: grid;
+  gap: 7px;
+  font-size: var(--fs-note);
+  color: var(--muted);
+}
+.weekly.urgent {
+  --status: #ef8179;
+}
+.weekly.paid {
+  --status: var(--forest-soft);
+}
+.weekly div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.weekly strong {
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-size: var(--fs-label);
+}
+.weekly div:nth-child(2) {
+  color: var(--status);
+}
+.weekly b {
+  font-size: var(--fs-value);
+}
+progress {
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border: none;
+  background: #303030;
+  border-radius: 4px;
+  overflow: hidden;
+}
+progress::-webkit-progress-bar {
+  background: #303030;
+}
+progress::-webkit-progress-value {
+  background: var(--status);
+}
+progress::-moz-progress-bar {
+  background: var(--status);
 }
 </style>

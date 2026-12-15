@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from 'stores/game';
@@ -16,50 +18,52 @@ const { health, phase } = storeToRefs(game);
  */
 const healthStatus = computed(() => {
   const pct = health.value.current / health.value.max;
-  if (pct >= 0.99) return { label: 'Healthy', className: 'status--ok' };
-  if (pct >= 0.7) return { label: 'Battered', className: 'status--warn' };
-  if (pct >= 0.4) return { label: 'Wounded', className: 'status--warn' };
-  if (pct >= 0.15) return { label: 'Critical', className: 'status--bad' };
-  return { label: 'Dying', className: 'status--bad' };
+  if (pct >= 0.99) return { label: t('Healthy'), className: 'status--ok' };
+  if (pct >= 0.7) return { label: t('Battered'), className: 'status--warn' };
+  if (pct >= 0.4) return { label: t('Wounded'), className: 'status--warn' };
+  if (pct >= 0.15) return { label: t('Critical'), className: 'status--bad' };
+  return { label: t('Dying'), className: 'status--bad' };
 });
 
-const phaseLabels: Record<GamePhase, string> = {
-  survival: 'Survival',
-  lost: 'Run over',
-  building: 'Building',
-  kingpin: 'Kingpin',
-  endgame: 'Endgame',
-};
+const phaseLabels = computed<Record<GamePhase, string>>(() => ({
+  survival: t('Survival'),
+  lost: t('Run over'),
+  building: t('Building'),
+  kingpin: t('Kingpin'),
+  endgame: t('Endgame'),
+}));
 </script>
 
 <template>
-  <Panel class="profile-box" title="Profile" variant="sidebar">
-    <template #header><SectionHeading title="Profile" subtitle="Player overview" /></template>
+  <Panel class="profile-box" :title="t('Profile')" variant="sidebar">
+    <template #header
+      ><SectionHeading :title="t('Profile')" :subtitle="t('Player overview')"
+    /></template>
     <dl class="profile-stats">
       <div class="profile-stats__health">
-        <dt>Health</dt>
+        <dt>{{ t('Health') }}</dt>
         <dd class="mono">
           {{ health.current }}<span> / {{ health.max }}</span>
         </dd>
       </div>
       <div>
-        <dt>Status</dt>
+        <dt>{{ t('Status') }}</dt>
         <dd :class="healthStatus.className">{{ healthStatus.label }}</dd>
       </div>
       <div>
-        <dt>Phase</dt>
+        <dt>{{ t('Phase') }}</dt>
         <dd>{{ phaseLabels[phase] }}</dd>
       </div>
       <div>
-        <dt>Weapon</dt>
-        <dd class="profile-stats__muted">Unarmed</dd>
+        <dt>{{ t('Weapon') }}</dt>
+        <dd class="profile-stats__muted">{{ t('Unarmed') }}</dd>
       </div>
     </dl>
     <button class="section-action section-action--block" type="button" disabled>
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <path d="M5 7V5a3 3 0 0 1 6 0v2M4 7h8v6H4zM8 9v2" />
       </svg>
-      Full profile · Coming soon
+      {{ t('Full profile · Coming soon') }}
     </button>
   </Panel>
 </template>

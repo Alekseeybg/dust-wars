@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { clamp } from 'utils/math';
 
 const model = defineModel<number>({ required: true });
@@ -35,7 +37,7 @@ function onInput(event: Event) {
       class="qty__btn"
       type="button"
       :disabled="disabled || model <= min"
-      aria-label="Decrease quantity"
+      :aria-label="t('Decrease quantity')"
       @click="decrement"
     >
       −
@@ -44,7 +46,7 @@ function onInput(event: Event) {
       class="qty__input mono"
       :disabled="disabled"
       type="number"
-      :aria-label="label"
+      :aria-label="t(label)"
       :value="model"
       :min="min"
       :max="max"
@@ -54,7 +56,7 @@ function onInput(event: Event) {
       class="qty__btn"
       type="button"
       :disabled="disabled || model >= max"
-      aria-label="Increase quantity"
+      :aria-label="t('Increase quantity')"
       @click="increment"
     >
       +

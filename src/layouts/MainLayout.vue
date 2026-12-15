@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import CollectionDialog from 'components/CollectionDialog.vue';
+import { useGameStore } from 'stores/game';
 import EncounterDialog from 'components/EncounterDialog.vue';
 import SurvivalResult from 'components/SurvivalResult.vue';
 import TopBar from 'components/TopBar.vue';
@@ -8,13 +10,19 @@ import DebtBox from 'components/DebtBox.vue';
 import ActionsBox from 'components/ActionsBox.vue';
 import DebugPanel from 'components/DebugPanel.vue';
 
+const game = useGameStore();
 const headerHeight = ref(0);
 </script>
 
 <template>
   <q-layout view="hHh lpR fFf" :style="{ '--app-header-height': `${headerHeight}px` }">
     <SurvivalResult />
-    <EncounterDialog />
+    <EncounterDialog>
+      <CollectionDialog
+        v-if="game.collecting && (!game.discovery || $route.name !== 'market') && game.weekly"
+        :invoice="game.weekly"
+      />
+    </EncounterDialog>
     <TopBar @resize="headerHeight = $event" />
 
     <q-page-container>

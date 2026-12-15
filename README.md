@@ -14,11 +14,26 @@ Plan a route across nine neighborhoods while the clock ticks on a 90-day debt.
 | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | [![Staten Island market prices, trading controls and cargo inventory](docs/screenshots/market.jpg)](docs/screenshots/market.jpg) | [![Street robbery with three choices affecting cash, health or heat](docs/screenshots/encounter.jpg)](docs/screenshots/encounter.jpg) |
 
+## Playing Survival
+
+You start in the Bronx with $3,000 cash, a 40g cargo hold and a $15,000 loan.
+Clear the balance by the end of day 90 while keeping up with weekly collections.
+Make payments in the Debt panel.
+
+- Open Cargo Hold to compare purchase prices and neighborhoods. The Street Log records where each new purchase and sale took place, along with any realized gain or loss.
+- Drag the title bar or resize the expanded Cargo Hold and Street Log windows to keep them alongside the market.
+- First visits show a discovery recap. Return trips show a brief arrival notice. The cash counter tracks gains and expenses as they happen.
+- Enable reduced motion on your device to skip the travel delay and see cash balances update instantly.
+
+## Language
+
+Use the UK and Bulgarian flags in the header to switch between English and Bulgarian during play. The browser remembers the choice independently of the campaign. Prices remain in US dollars.
+
 ## Local saves
 
 There is no backend, account system or telemetry. Game state is saved to
 localStorage after trades, day advancement, debug actions and reset. The
-current save key is dust-wars:save and the format version is 3. The page
+current save key is dust-wars:save and the format version is 4. Version 3 saves retain their existing English log entries. The page
 loads Inter through Google Fonts; an internet connection is needed for that
 font, but gameplay and persistence do not need a server API.
 
@@ -37,18 +52,20 @@ installed CLI.
 
 ## Commands
 
-| Command              | Purpose                                                 |
-| -------------------- | ------------------------------------------------------- |
-| npm run dev          | Start development with hot reload.                      |
-| npm run build        | Build the production SPA into dist/spa.                 |
-| npm run lint         | Check source, tests and configuration with ESLint.      |
-| npm run lint:fix     | Apply automatic ESLint fixes.                           |
-| npm run format       | Format maintained text files with Prettier.             |
-| npm run format:check | Check formatting without changing files.                |
-| npm run lint:check   | Check both formatting and ESLint.                       |
-| npm run typecheck    | Check TypeScript and Vue templates.                     |
-| npm test             | Run domain, store and Vue interaction regression tests. |
-| npm run check        | Run all formatting, lint, type and test checks.         |
+| Command              | Purpose                                                       |
+| -------------------- | ------------------------------------------------------------- |
+| npm run dev          | Start development with hot reload.                            |
+| npm run build        | Build the production SPA into dist/spa.                       |
+| npm run lint         | Check source, tests and configuration with ESLint.            |
+| npm run lint:fix     | Apply automatic ESLint fixes.                                 |
+| npm run format       | Format maintained text files with Prettier.                   |
+| npm run format:check | Check formatting without changing files.                      |
+| npm run lint:check   | Check both formatting and ESLint.                             |
+| npm run typecheck    | Check TypeScript and Vue templates.                           |
+| npm run catalog      | Regenerate the English translation template.                  |
+| npm run simulate     | Run the headless Survival balance grid and write CSV reports. |
+| npm test             | Run domain, store and Vue interaction regression tests.       |
+| npm run check        | Run all formatting, lint, type and test checks.               |
 
 After changing aliases or Quasar build settings, run npx quasar prepare to
 regenerate IDE configuration. It also runs automatically after installation.
@@ -60,19 +77,23 @@ regenerate IDE configuration. It also runs automatically after installation.
         market/         Market rows, quantity controls and view types
       css/              Global styles, design tokens and shared primitives
       data/             City/drug catalogs and balance constants
-      domain/           Pure pricing, trades, cargo, history and game creation
+      domain/           Headless engine, campaign rules, events and gameplay modules
       layouts/          Application shell
-      pages/            Market plus Map/Bank placeholders
+      pages/            Market, travel and the bank placeholder
+      presentation/     Localized messages, log styling and encounter text
       router/           Manual nested route table and router creation
       services/         Browser localStorage persistence
-      stores/           Pinia orchestration and cached derived state
+      stores/           Pinia adapters and transient dialog state
       types/            Shared game and catalog types
-      utils/            Pure numeric, formatting and random helpers
+      utils/            Pure numeric and random helpers
+    tools/              Balance runner, Node loader and catalog extraction
+    locales/            Translation templates and language files
     tests/              Node tests and a Vue interaction renderer
     docs/               Refactor findings and UI proposals
 
-Dependency direction: presentation uses stores and domain helpers; stores
-coordinate the domain and browser services. Domain, data and utilities never
+See [Campaign architecture and localization](docs/architecture.md) for the action flow,
+CSV commands and translation workflow. Vue pages use Pinia and domain queries.
+Pinia connects the engine to presentation and storage. Domain, data and utilities never
 import UI components, stores, browser services, Vue, Pinia or Quasar. ESLint
 enforces these boundaries.
 
@@ -105,9 +126,17 @@ See [Survival balance decisions and simulations](docs/survival-balance.md).
 
 Each new day, including travel, adds 1% interest to outstanding debt, rounded
 to the nearest dollar with a $1 minimum. Pay any whole-dollar amount from
-Actions. Day 90 is the last day to trade locally and repay the loan.
+the Debt panel. Day 90 is the last day to trade locally and repay the loan.
 Ending it with debt ends the run. Clearing the balance opens the Building
 phase with unrestricted trading and no deadline.
+
+## Weekly collections
+
+During Survival the loan shark collects $100 on day 7. Each week adds $50 through day 84, for a maximum of $4,500 in scheduled payments. Payments reduce the loan. Voluntary payments count toward the current week only. The remaining balance is still due on day 90.
+
+The Debt panel tracks weekly credit. The Street Log gives two days of notice, and the market warns before a purchase leaves too little cash for an imminent payment. Settle on collection day, sell cargo locally first, take one extra day once per run or accept a miss. Extensions leave later dates unchanged.
+
+Misses accumulate throughout Survival. The first is a warning, the second adds $250 to the balance, the third adds $500 and costs 5 health, and the fourth adds $750 and costs 10 health. Health stays at or above 1. The fifth miss ends the run. Clearing the loan ends collections.
 
 ## Neighborhood markets
 
@@ -135,9 +164,8 @@ An unresolved encounter is saved on arrival. Choices and outcomes survive a
 reload, and the Street Log records each resolution. Encounter cargo uses
 the actual purchase price (zero for recovered goods) in the FIFO ledger.
 
-Banking and profile screens are unfinished;
-debug controls are currently visible. Game-rule correctness and balancing
-are a separate next-stage audit.
+Banking and profile screens are unfinished. The Debug panel is available during development.
+Its cash button adds $2,000 directly to the saved campaign. Avoid it during balance playthroughs.
 
 See [the refactor review](docs/refactor-review.md) for the architecture,
 validation and queued logic findings, and [UI proposals](docs/ui-review.md)

@@ -8,6 +8,10 @@ export const CONFIG = {
   START_CASH: 3000,
   START_DEBT: 15000,
   MAX_DAYS: 90,
+  COLLECTION_INTERVAL: 7,
+  FIRST_PAYMENT: 100,
+  PAYMENT_INCREASE: 50,
+  MISSED_PAYMENT_LIMIT: 5,
   DAILY_INTEREST_PERCENT: 1,
   // Approximate distances on the illustrated map, not road mileage.
   MAP_UNITS_PER_MILE: 50,

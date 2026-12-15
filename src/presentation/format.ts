@@ -1,0 +1,11 @@
+import { computed } from 'vue';
+import { locale } from './locale';
+
+const numbers = computed(() => new Intl.NumberFormat(locale.value));
+const distances = computed(
+  () => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+);
+export const distance = (value: number) => distances.value.format(value);
+// The campaign currency stays USD. Keep the short dollar sign even on Bulgarian keyboards.
+export const money = (value: number) => '$' + numbers.value.format(Math.round(value));
+export const compactMoney = (value: number) => '$' + Math.round(value);

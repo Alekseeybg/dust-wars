@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from 'stores/game';
@@ -14,21 +16,21 @@ const filter = ref<LogFilter>('all');
 </script>
 
 <template>
-  <Panel class="street-log" title="Street Log">
+  <Panel class="street-log" :title="t('Street Log')">
     <template #header>
-      <SectionHeading title="Street Log" subtitle="Latest activity">
+      <SectionHeading :title="t('Street Log')" :subtitle="t('Latest activity')">
         <template #action>
           <button
             class="section-action section-action--responsive"
             type="button"
-            aria-label="Open full street log"
-            title="Open full street log"
+            :aria-label="t('Open full street log')"
+            :title="t('Open full street log')"
             @click="showDialog = true"
           >
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M6 3H3v10h10v-3M9 3h4v4M7 9l6-6" />
             </svg>
-            <span>Full log</span>
+            <span>{{ t('Full log') }}</span>
           </button>
         </template>
       </SectionHeading>

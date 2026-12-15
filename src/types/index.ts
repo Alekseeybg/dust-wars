@@ -1,3 +1,5 @@
+import type { CampaignRules } from 'domain/rules';
+import type { CampaignEvent } from 'domain/events';
 // -----------------------------------------------------------------------------
 // Domain type definitions.
 // -----------------------------------------------------------------------------
@@ -38,8 +40,8 @@ export interface Drug {
 export interface City {
   id: CityId;
   name: string;
-  x: number;
-  y: number;
+  travelX: number;
+  travelY: number;
   links: CityId[];
   demand: Partial<Record<DrugId, number>>;
 }
@@ -79,39 +81,6 @@ export interface CargoGroup {
   /** Purchase cost of the units still held, summed across their lots. */
   totalCost: number;
   lots: CargoLot[];
-}
-
-// -----------------------------------------------------------------------------
-// Log
-// -----------------------------------------------------------------------------
-
-export type LogKind = 'info' | 'good' | 'bad';
-export type LogCategory = 'trade' | 'event' | 'market';
-
-export type LogColor =
-  | 'gold'
-  | 'gold-soft'
-  | 'forest'
-  | 'forest-soft'
-  | 'wine'
-  | 'wine-soft'
-  | 'violet'
-  | 'text'
-  | 'muted'
-  | 'muted-2';
-
-export interface LogSegment {
-  text: string;
-  bold?: boolean;
-  color?: LogColor;
-}
-
-export interface LogEntry {
-  day: number;
-  kind: LogKind;
-  /** Optional for compatibility with existing saved games. */
-  category?: LogCategory;
-  segments: LogSegment[];
 }
 
 // -----------------------------------------------------------------------------
@@ -177,21 +146,21 @@ export interface PlayerHealth {
   max: number;
 }
 
+export interface CollectionHistory {
+  paid: number;
+  misses: number;
+  extensionDay: number | null;
+  missedDay: number | null;
+}
+
 export interface GameState {
+  collections: CollectionHistory;
   seed: number;
   day: number;
   cash: number;
   debt: number;
   cityId: CityId;
   visitedCities: CityId[];
-  discovery: {
-    origin: CityId;
-    routes: CityId[];
-    miles: number;
-    fare: number;
-    interest: number;
-    encounter?: { id: EncounterId; message: string };
-  } | null;
   pendingEncounter: EncounterId | null;
   recentEncounters: EncounterId[];
   carId: CarId;
@@ -205,7 +174,8 @@ export interface GameState {
   cargoLots: CargoLots;
 
   capacity: number;
-  log: LogEntry[];
+  rules: CampaignRules;
+  events: CampaignEvent[];
 
   phase: GamePhase;
   unlockedFeatures: UnlockedFeatures;
@@ -218,4 +188,26 @@ export interface GameState {
   districts: Record<CityId, DistrictMarket>;
 }
 
-export type TradeResult = { ok: true } | { ok: false; reason: string };
+export type FailureCode =
+  | 'deadline'
+  | 'sameCity'
+  | 'lockedRoute'
+  | 'fare'
+  | 'paidOff'
+  | 'invalidPayment'
+  | 'paymentCash'
+  | 'excessPayment'
+  | 'cash'
+  | 'healthy'
+  | 'heat'
+  | 'full'
+  | 'invalidQty'
+  | 'market'
+  | 'capacity'
+  | 'lost'
+  | 'encounter'
+  | 'collection'
+  | 'purchaseCash'
+  | 'space'
+  | 'held';
+export type TradeResult = { ok: true } | { ok: false; reason: FailureCode; amount?: number };

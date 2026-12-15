@@ -1,5 +1,8 @@
 ﻿<script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { computed, ref } from 'vue';
+import { mapMarker } from './markers';
 import { CITIES, getCity } from 'data/cities';
 import type { City, CityId } from 'types';
 import mapUrl from 'src/assets/districts.png';
@@ -10,16 +13,17 @@ import { coastlines, districts } from './districts';
 
 const props = defineProps<{ origin: City; destination: City; visited: CityId[] }>();
 const status = (id: CityId) => discoveryStatus(props.visited, id);
-const visibleDistricts = computed(() => CITIES.filter((city) => status(city.id) !== 'locked'));
+const markers = CITIES.map(mapMarker);
+const visibleDistricts = computed(() => markers.filter((city) => status(city.id) !== 'locked'));
 const emit = defineEmits<{ select: [id: CityId] }>();
 const hovered = ref<CityId>();
 const { viewport, zoom, maxZoom, wheel, resetGesture, touchMove, resize } = useMapZoom();
 const frame = { left: 100, top: 100, width: 1710, height: 1235 };
-const routes = CITIES.flatMap((from) =>
-  from.links.filter((id) => id > from.id).map((id) => ({ from, to: getCity(id) })),
+const routes = markers.flatMap((from) =>
+  from.links.filter((id) => id > from.id).map((id) => ({ from, to: mapMarker(getCity(id)) })),
 );
 const legs = computed(() => {
-  const stops = travelRoute(props.origin.id, props.destination.id, props.visited);
+  const stops = travelRoute(props.origin.id, props.destination.id, props.visited).map(mapMarker);
   return stops.slice(1).map((to, index) => {
     const from = stops[index]!;
     return {
@@ -31,7 +35,7 @@ const legs = computed(() => {
 });
 
 // Keep the arrows visible where a label would cover a nearly horizontal leg.
-function liftLabel(city: City) {
+function liftLabel(city: ReturnType<typeof mapMarker>) {
   return legs.value.some(({ from, to }) => {
     if (city.id !== from.id && city.id !== to.id) return false;
     const dx = (city.id === from.id ? to.x : from.x) - city.x;
@@ -60,7 +64,11 @@ function liftLabel(city: City) {
           <defs>
             <image id="streets" :href="mapUrl" width="1490" height="1055" />
             <clipPath id="district-shapes">
-              <polygon v-for="city in CITIES" :key="city.id" :points="districts[city.id].outline" />
+              <polygon
+                v-for="city in markers"
+                :key="city.id"
+                :points="districts[city.id].outline"
+              />
             </clipPath>
             <linearGradient id="shore-fade">
               <stop stop-color="black" />
@@ -123,7 +131,7 @@ function liftLabel(city: City) {
           <use href="#city-art" style="filter: grayscale(1) brightness(0.42)" />
           <use href="#city-art" clip-path="url(#revealed-districts)" opacity=".9" />
           <polygon
-            v-for="city in CITIES"
+            v-for="city in markers"
             :key="city.id"
             :points="districts[city.id].outline"
             :class="{ highlight: hovered === city.id, frontier: status(city.id) === 'accessible' }"
@@ -149,7 +157,7 @@ function liftLabel(city: City) {
           />
         </svg>
         <button
-          v-for="city in CITIES"
+          v-for="city in markers"
           :key="city.id"
           type="button"
           class="stop"
@@ -166,7 +174,7 @@ function liftLabel(city: City) {
           }"
           :data-city="city.id"
           :data-status="status(city.id)"
-          :aria-label="city.name + ', ' + status(city.id)"
+          :aria-label="t(city.name) + ', ' + t(status(city.id))"
           :aria-current="city.id === origin.id ? 'location' : undefined"
           :aria-pressed="city.id === destination.id"
           @click="emit('select', city.id)"
@@ -175,22 +183,36 @@ function liftLabel(city: City) {
         >
           <span class="dot"></span
           ><span class="label"
-            ><small v-if="city.id === origin.id">You are here</small>{{ city.name }}</span
+            ><small v-if="city.id === origin.id">{{ t('You are here') }}</small
+            >{{ t(city.name) }}</span
           >
         </button>
       </div>
     </div>
     <div class="zoom">
-      <button type="button" aria-label="Zoom in" :disabled="zoom >= maxZoom" @click="resize(0.5)">
+      <button
+        type="button"
+        :aria-label="t('Zoom in')"
+        :disabled="zoom >= maxZoom"
+        @click="resize(0.5)"
+      >
         +</button
-      ><button type="button" aria-label="Zoom out" :disabled="zoom <= 1" @click="resize(-0.5)">
+      ><button
+        type="button"
+        :aria-label="t('Zoom out')"
+        :disabled="zoom <= 1"
+        @click="resize(-0.5)"
+      >
         −
       </button>
     </div>
   </div>
   <div class="legend">
-    <strong>{{ visited.length }} / {{ CITIES.length }} unlocked</strong>
-    <span>Accessible</span><span>Locked</span>
+    <strong>{{
+      t('{visited} / {total} unlocked', { visited: visited.length, total: CITIES.length })
+    }}</strong>
+    <span>{{ t('Accessible') }}</span
+    ><span>{{ t('Locked') }}</span>
   </div>
 </template>
 <style scoped lang="scss">
@@ -398,6 +420,14 @@ small {
 .zoom button + button {
   border-top: 1px solid #fff3;
 }
+@container (width < 760px) {
+  .stop[data-city='jersey']:lang(bg) .label {
+    width: 7em;
+    text-align: center;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
 @container (width >= 560px) {
   .lifted .label {
     top: auto;
@@ -422,6 +452,9 @@ small {
   .stop[data-city='jersey'] .label,
   .stop[data-city='staten'] .label {
     transform: translateX(-40%);
+  }
+  .stop[data-city='jersey']:lang(bg) .label {
+    transform: translateX(-53%);
   }
   .stop[data-city='queens'] .label {
     top: auto;

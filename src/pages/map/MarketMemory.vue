@@ -1,9 +1,11 @@
 ﻿<script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { computed } from 'vue';
 import type { CityId } from 'types';
 import { DRUGS } from 'data/drugs';
 import { useGameStore } from 'stores/game';
-import { money } from 'utils/format';
+import { money } from 'src/presentation/format';
 
 const props = defineProps<{ cityId: CityId }>();
 const game = useGameStore();
@@ -17,16 +19,19 @@ const observations = computed(() => {
 </script>
 
 <template>
-  <section class="memory" aria-label="Market memory">
+  <section class="memory" :aria-label="t('Market memory')">
     <header>
-      <h4>Last known prices</h4>
-      <span :class="{ stale }">{{ stale ? 'Outdated' : 'Current' }}</span>
+      <h4>{{ t('Last known prices') }}</h4>
+      <span :class="{ stale }">{{ stale ? t('Outdated') : t('Current') }}</span>
     </header>
-    <p v-if="lastSeen === null">Older records · Visit again to refresh</p>
-    <p v-else>Day {{ lastSeen }} · {{ stale ? 'Market has shifted' : 'Unchanged since visit' }}</p>
+    <p v-if="lastSeen === null">{{ t('Older records · Visit again to refresh') }}</p>
+    <p v-else>
+      {{ t('Day') }} {{ lastSeen }} ·
+      {{ stale ? t('Market has shifted') : t('Unchanged since visit') }}
+    </p>
     <dl>
       <div v-for="item in observations" :key="item.name">
-        <dt>{{ item.name }}</dt>
+        <dt>{{ t(item.name) }}</dt>
         <dd class="mono">{{ item.price === undefined ? '—' : money(item.price) }}</dd>
       </div>
     </dl>

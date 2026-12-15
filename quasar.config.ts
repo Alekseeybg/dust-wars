@@ -42,7 +42,6 @@ export default defineConfig(() => ({
     plugins: ['Notify', 'Dialog'],
     config: {
       dark: true,
-      notify: { position: 'top', timeout: 2400 },
     },
   },
 }));

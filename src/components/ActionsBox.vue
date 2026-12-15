@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Notify } from 'quasar';
+import { notify } from 'src/presentation/notify';
 import { useGameStore } from 'stores/game';
 import Panel from './Panel.vue';
 import SectionHeading from './SectionHeading.vue';
 import { CONFIG } from 'data/config';
 
-import { money } from 'utils/format';
+import { money } from 'src/presentation/format';
 
 const game = useGameStore();
 const { city, day, debt, finalDay, nextInterest } = storeToRefs(game);
@@ -21,33 +23,36 @@ function nextDay() {
     confirmingEnd.value = true;
     return;
   }
+  if (game.requestCollection()) return;
   const interest = nextInterest.value;
   game.advanceDay();
-  if (game.phase === 'lost') return;
-  Notify.create({
-    color: finalDay.value ? 'warning' : 'dark',
-    textColor: finalDay.value ? 'black' : 'white',
+  if (game.phase === 'lost' || game.collecting) return;
+  notify({
+    type: finalDay.value ? 'warning' : 'day',
     message: finalDay.value
-      ? 'Final day. Clear your debt before ending the day.'
-      : 'Day ' + day.value + (interest ? ' · ' + money(interest) + ' interest' : ''),
-    timeout: finalDay.value ? 5000 : 1800,
+      ? t('Final day. Clear your debt before ending the day.')
+      : t(interest ? 'Day {day} · {amount} interest' : 'Day {day}', {
+          day: day.value,
+          amount: money(interest),
+        }),
   });
 }
 </script>
 
 <template>
-  <Panel class="actions-box" title="Actions" variant="sidebar">
-    <template #header><SectionHeading title="Actions" :subtitle="city.name" /></template>
+  <Panel class="actions-box" :title="t('Actions')" variant="sidebar">
+    <template #header><SectionHeading :title="t('Actions')" :subtitle="t(city.name)" /></template>
     <div class="actions">
       <button
         class="section-action section-action--block actions__button actions__travel"
         type="button"
-        @click="$router.push('/map')"
+        @click="!game.requestCollection() && $router.push('/map')"
       >
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="m2 4 4-2 4 2 4-2v10l-4 2-4-2-4 2zM6 2v10M10 4v10" />
         </svg>
-        <span>Travel</span><span class="actions__meta">View map</span>
+        <span>{{ t('Travel') }}</span
+        ><span class="actions__meta">{{ t('View map') }}</span>
       </button>
       <button
         class="section-action section-action--block actions__button"
@@ -58,13 +63,19 @@ function nextDay() {
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M3 4h10v9H3zM5 2v4M11 2v4M3 7h10M8 9v2M7 10h2" />
         </svg>
-        <span>{{ finalDay ? 'End final day' : 'Next Day' }}</span>
-        <span class="actions__meta mono">{{ finalDay ? 'End run' : '+1 day' }}</span>
+        <span>{{ finalDay ? t('End final day') : t('Next Day') }}</span>
+        <span class="actions__meta mono">{{ finalDay ? t('End run') : t('+1 day') }}</span>
       </button>
       <div v-else class="confirm-end">
-        <p>Ending today with unpaid debt ends your run. You can still sell cargo and repay.</p>
-        <button type="button" class="section-action" @click="confirmingEnd = false">Go back</button>
-        <button type="button" class="section-action" @click="nextDay">End run</button>
+        <p>
+          {{
+            t('Ending today with unpaid debt ends your run. You can still sell cargo and repay.')
+          }}
+        </p>
+        <button type="button" class="section-action" @click="confirmingEnd = false">
+          {{ t('Go back') }}
+        </button>
+        <button type="button" class="section-action" @click="nextDay">{{ t('End run') }}</button>
       </div>
       <button
         v-if="game.canWorkStreetJob"
@@ -72,8 +83,8 @@ function nextDay() {
         class="section-action section-action--block actions__button actions__job"
         @click="game.workStreetJob()"
       >
-        <span>Street job</span
-        ><span class="actions__meta mono">+{{ money(CONFIG.JOB_PAY) }} &middot; 1 day</span>
+        <span>{{ t('Street job') }}</span
+        ><span class="actions__meta mono">+{{ money(CONFIG.JOB_PAY) }} {{ t('· 1 day') }}</span>
       </button>
     </div>
   </Panel>

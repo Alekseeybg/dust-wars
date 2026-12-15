@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { compactMoney } from 'src/presentation/format';
+import { t } from 'src/presentation/i18n';
+
 import { computed, ref, watch } from 'vue';
 import { tradeQuote } from 'domain/pricing';
 import { useGameStore } from 'stores/game';
@@ -23,7 +26,7 @@ const total = computed(
   () => tradeQuote(game, props.drugId, props.direction, effectiveQuantity.value).total,
 );
 const isMaxActive = computed(() => canTrade.value && effectiveQuantity.value === props.max);
-const label = computed(() => (props.direction === 'buy' ? 'Buy' : 'Sell'));
+const label = computed(() => (props.direction === 'buy' ? t('Buy') : t('Sell')));
 
 watch(
   () => props.resetSignal,
@@ -51,13 +54,18 @@ function trade() {
       :min="1"
       :disabled="!canTrade"
       :max="Math.max(1, max)"
-      :label="`${label} quantity for ${drugName}`"
+      :label="t('{label} quantity for {drugName}', { label, drugName: t(drugName) })"
     />
     <div class="chip-group">
       <button
         type="button"
         class="chip"
-        :aria-label="`Reset ${drugName} ${direction} quantity to 1g`"
+        :aria-label="
+          t('Reset {drugName} {direction} quantity to 1g', {
+            drugName: t(drugName),
+            direction: t(direction),
+          })
+        "
         :disabled="!canTrade"
         :class="{ 'is-active': canTrade && effectiveQuantity === 1 && !isMaxActive }"
         @click="quantity = 1"
@@ -67,7 +75,12 @@ function trade() {
       <button
         type="button"
         class="chip"
-        :aria-label="`Add 10g to ${drugName} ${direction} quantity`"
+        :aria-label="
+          t('Add 10g to {drugName} {direction} quantity', {
+            drugName: t(drugName),
+            direction: t(direction),
+          })
+        "
         :disabled="!canTrade || isMaxActive"
         @click="quantity = Math.min(max, effectiveQuantity + 10)"
       >
@@ -80,7 +93,7 @@ function trade() {
         :disabled="!canTrade"
         @click="quantity = max"
       >
-        MAX
+        {{ t('MAX') }}
       </button>
     </div>
     <button
@@ -91,7 +104,7 @@ function trade() {
       @click="trade"
     >
       <span>{{ label }}</span>
-      <span class="btn__value mono">{{ canTrade ? '$' + total : '—' }}</span>
+      <span class="btn__value mono">{{ canTrade ? compactMoney(total) : '—' }}</span>
     </button>
   </div>
 </template>

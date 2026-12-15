@@ -1,52 +1,39 @@
 import type { GameState } from 'types';
+import { newCollections } from './collections';
 import { getCity } from 'data/cities';
 import { CONFIG } from 'data/config';
 import { createDistricts } from './markets';
 import { calculateMarket, emptySupply } from './pricing';
 import { recordPricePoints } from './history';
-import { logSegment } from './log';
-import { money } from 'utils/format';
+import { campaignRules, type CampaignRules } from './rules';
 
-export function createGame(seed: number): GameState {
+export function createGame(seed: number, overrides: Partial<CampaignRules> = {}): GameState {
+  const rules = campaignRules(overrides);
   const city = getCity(CONFIG.START_CITY);
 
   const state: GameState = {
     seed,
     day: 1,
+    collections: newCollections(),
     cash: CONFIG.START_CASH,
-    debt: CONFIG.START_DEBT,
+    debt: rules.startingDebt,
     cityId: CONFIG.START_CITY,
     visitedCities: [CONFIG.START_CITY],
-    discovery: null,
     pendingEncounter: null,
     recentEncounters: [],
     carId: 'walking',
     heat: 0,
     cargoLots: {},
     capacity: CONFIG.START_CAPACITY,
-    log: [
+    rules,
+    events: [
+      { day: 1, type: 'start', city: city.id, cash: CONFIG.START_CASH },
       {
         day: 1,
-        kind: 'info',
-        segments: [
-          logSegment('You step off the bus in '),
-          logSegment(city.name, { bold: true }),
-          logSegment(' with '),
-          logSegment(money(CONFIG.START_CASH), { bold: true, color: 'gold-soft' }),
-          logSegment('.'),
-        ],
-      },
-      {
-        day: 1,
-        kind: 'bad',
-        segments: [
-          logSegment('The loan shark wants ', { color: 'wine-soft' }),
-          logSegment(money(CONFIG.START_DEBT), { bold: true, color: 'wine-soft' }),
-          logSegment(
-            ` back by the end of day ${CONFIG.MAX_DAYS}. Interest is ${CONFIG.DAILY_INTEREST_PERCENT}% per day.`,
-            { color: 'wine-soft' },
-          ),
-        ],
+        type: 'loan',
+        debt: rules.startingDebt,
+        deadline: rules.deadline,
+        interest: rules.interestPercent,
       },
     ],
     phase: 'survival',
@@ -62,9 +49,13 @@ export function createGame(seed: number): GameState {
     districts: createDistricts(seed, 1),
   };
 
-  const district = state.districts[city.id];
-  district.observedDay = state.day;
-  state.market = calculateMarket(city.id, district, state.supply);
-  state.marketHistory = recordPricePoints({}, state.market, state.day);
+  refreshMarket(state);
   return state;
+}
+
+export function refreshMarket(state: GameState) {
+  const district = state.districts[state.cityId];
+  district.observedDay = state.day;
+  state.market = calculateMarket(state.cityId, district, state.supply, state.openingPrices);
+  state.marketHistory = recordPricePoints(state.marketHistory, state.market, state.day);
 }

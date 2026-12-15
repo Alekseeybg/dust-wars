@@ -1,16 +1,24 @@
 ﻿<script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useGameStore } from 'stores/game';
-import { logCategory } from 'domain/log';
 import { tradeQuote } from 'domain/pricing';
-import { money } from 'utils/format';
+import { money } from 'src/presentation/format';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
 
 const game = useGameStore();
 const router = useRouter();
 const lost = computed(() => game.phase === 'lost');
+const title = computed(() =>
+  !lost.value
+    ? t('Debt cleared')
+    : game.collections.missedDay === game.day
+      ? t('Too many missed payments')
+      : t('Deadline missed'),
+);
 const visible = ref(lost.value);
 watch(
   () => game.phase,
@@ -18,7 +26,6 @@ watch(
     visible.value = phase === 'lost' || (previous === 'survival' && phase === 'building');
   },
 );
-const trades = computed(() => game.log.filter((entry) => logCategory(entry) === 'trade').length);
 const cargoValue = computed(() =>
   game.cargoGroups.reduce(
     (sum, group) => sum + tradeQuote(game, group.id, 'sell', group.total).total,
@@ -36,42 +43,39 @@ function proceed() {
 }
 </script>
 <template>
-  <BaseDialog
-    v-model="visible"
-    variant="survival"
-    persistent
-    :title="lost ? 'Deadline missed' : 'Debt cleared'"
-  >
+  <BaseDialog v-model="visible" variant="survival" persistent :title="title">
     <template #header="{ titleId }">
       <SectionHeading
         :title-id="titleId"
-        :title="lost ? 'Deadline missed' : 'Debt cleared'"
-        :subtitle="'Day ' + game.day + ' · ' + game.city.name"
+        :title="title"
+        :subtitle="t('Day {day} · {city}', { day: game.day, city: t(game.city.name) })"
       />
     </template>
     <div class="result">
       <p>
         {{
           lost
-            ? 'The loan shark called in the debt. Your run is over.'
-            : 'You paid off the loan shark. The Building phase is open. Keep trading without interest or a deadline.'
+            ? t('The loan shark called in the debt. Your run is over.')
+            : t(
+                'You paid off the loan shark. The Building phase is open. Keep trading without interest or a deadline.',
+              )
         }}
       </p>
       <dl>
         <div>
-          <dt>Trades</dt>
-          <dd>{{ trades }}</dd>
+          <dt>{{ t('Trades') }}</dt>
+          <dd>{{ game.tradeCount }}</dd>
         </div>
         <div>
-          <dt>Cash</dt>
+          <dt>{{ t('Cash') }}</dt>
           <dd>{{ money(game.cash) }}</dd>
         </div>
         <div>
-          <dt>Cargo at local prices</dt>
+          <dt>{{ t('Cargo at local prices') }}</dt>
           <dd>{{ money(cargoValue) }}</dd>
         </div>
         <div>
-          <dt>Unpaid debt</dt>
+          <dt>{{ t('Unpaid debt') }}</dt>
           <dd :class="lost ? 'loss' : 'paid'">{{ money(game.debt) }}</dd>
         </div>
       </dl>
@@ -80,7 +84,7 @@ function proceed() {
         class="section-action section-action--block section-action--accent"
         @click="proceed"
       >
-        {{ lost ? 'Start new run' : 'Continue building' }}
+        {{ lost ? t('Start new run') : t('Continue building') }}
       </button>
     </div>
   </BaseDialog>

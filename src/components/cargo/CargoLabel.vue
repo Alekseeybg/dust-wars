@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 defineProps<{ name: string; swatch: string }>();
 </script>
 
 <template>
   <span class="cargo-label">
     <span class="cargo-label__swatch" :style="{ background: swatch }" aria-hidden="true" />
-    <span class="cargo-label__name" :title="name">{{ name }}</span>
+    <span class="cargo-label__name" :title="t(name)">{{ t(name) }}</span>
   </span>
 </template>
 

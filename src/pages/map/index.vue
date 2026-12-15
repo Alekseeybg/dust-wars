@@ -1,7 +1,10 @@
 ﻿<script setup lang="ts">
+import { failureText } from 'src/presentation/errors';
+import { t } from 'src/presentation/i18n';
+
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { Notify } from 'quasar';
+import { notify } from 'src/presentation/notify';
 import Panel from 'components/Panel.vue';
 import SectionHeading from 'components/SectionHeading.vue';
 import { useGameStore } from 'stores/game';
@@ -9,10 +12,11 @@ import { getCity } from 'data/cities';
 import { typicalDemand } from 'domain/markets';
 import { encounterChance } from 'domain/encounters';
 import { isFinalDay } from 'domain/debt';
-import { money } from 'utils/format';
+import { distance, money } from 'src/presentation/format';
 import { discoveryStatus, planTravel, revealedByVisit } from 'domain/travel';
 import { districts } from './districts';
 import MarketMemory from './MarketMemory.vue';
+import TravelProgress from './TravelProgress.vue';
 import TravelMap from './TravelMap.vue';
 
 const game = useGameStore();
@@ -26,12 +30,12 @@ const destination = computed(() => getCity(selected.value));
 
 const trip = computed(() => planTravel(game, selected.value));
 const arrivalChance = computed(() =>
-  isFinalDay({ day: trip.value.arrival, debt: game.debt })
+  isFinalDay({ day: trip.value.arrival, debt: game.debt, rules: game.rules })
     ? 0
     : encounterChance(selected.value, game.heat),
 );
 const newRoutes = computed(() =>
-  revealedByVisit(game.visitedCities, selected.value).map((id) => getCity(id).name),
+  revealedByVisit(game.visitedCities, selected.value).map((id) => t(getCity(id).name)),
 );
 const neighbors = computed(() => {
   const links = destination.value.links;
@@ -39,33 +43,46 @@ const neighbors = computed(() => {
   const choices = accessible.length ? accessible : links;
   return {
     reachable: accessible.length > 0,
-    names: choices.map((id) => getCity(id).name).join(' or '),
+    names: choices.map((id) => t(getCity(id).name)).join(t(' or ')),
   };
 });
 const demand = computed(() => typicalDemand(destination.value));
+const travelling = ref(false);
+
 function travel() {
-  const routes = newRoutes.value;
+  if (travelling.value || !trip.value.ok || game.requestCollection()) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    finishTravel();
+    return;
+  }
+  travelling.value = true;
+}
+
+function finishTravel() {
+  travelling.value = false;
   const result = game.travel(selected.value);
   if (!result.ok) return;
-  const discovery = routes.length ? 'New routes to ' + routes.join(', ') : 'Neighborhood unlocked';
-  Notify.create({
-    type: game.finalDay ? 'warning' : 'positive',
-    message: 'Arrived in ' + game.city.name + ' · Day ' + game.day,
-    caption: game.finalDay
-      ? 'Final day. Clear your debt before ending the day.'
-      : result.status === 'accessible'
-        ? discovery
-        : '',
-    timeout: game.finalDay ? 5000 : result.status === 'accessible' ? 3200 : 1800,
-  });
+  if (!result.arrivalEvent.firstVisit) {
+    notify({
+      type: game.finalDay ? 'warning' : 'arrival',
+      message: t('Arrived in {city} · Day {day}', { city: t(game.city.name), day: game.day }),
+      caption: game.finalDay ? t('Final day. Clear your debt before ending the day.') : '',
+    });
+  }
   void router.push('/market');
 }
 </script>
 <template>
+  <TravelProgress
+    v-if="travelling"
+    :origin="t(game.city.name)"
+    :destination="t(destination.name)"
+    @complete="finishTravel"
+  />
   <div class="travel">
-    <Panel title="Travel" variant="sidebar">
+    <Panel :title="t('Travel')" variant="sidebar">
       <template #header
-        ><SectionHeading title="Travel" subtitle="New York City"
+        ><SectionHeading :title="t('Travel')" :subtitle="t('New York City')"
           ><template #subtitle-icon
             ><svg
               width="13"
@@ -85,51 +102,63 @@ function travel() {
         @select="selected = $event"
       />
     </Panel>
-    <Panel title="Destination" variant="sidebar" class="destination">
-      <template #header><SectionHeading title="Destination" :subtitle="trip.status" /></template>
+    <Panel :title="t('Destination')" variant="sidebar" class="destination">
+      <template #header
+        ><SectionHeading :title="t('Destination')" :subtitle="t(trip.status)"
+      /></template>
       <div
         class="skyline"
         :class="{ locked: trip.status === 'locked' }"
         :style="{ backgroundPosition: districts[selected].skyline }"
       ></div>
       <div class="details" :class="{ known: trip.status === 'unlocked' }" aria-live="polite">
-        <h3>{{ destination.name }}</h3>
-        <p v-if="selected !== game.cityId">{{ game.city.name }} → {{ destination.name }}</p>
+        <h3>{{ t(destination.name) }}</h3>
+        <p v-if="selected !== game.cityId">{{ t(game.city.name) }} → {{ t(destination.name) }}</p>
         <dl v-if="trip.status !== 'locked' && selected !== game.cityId && !game.finalDay">
           <div>
-            <dt>Distance</dt>
-            <dd>{{ trip.miles.toFixed(1) }} mi</dd>
+            <dt>{{ t('Distance') }}</dt>
+            <dd>{{ distance(trip.miles) }} {{ t('mi') }}</dd>
           </div>
           <div>
-            <dt>Travel time</dt>
-            <dd>1 day</dd>
+            <dt>{{ t('Travel time') }}</dt>
+            <dd>{{ t('1 day') }}</dd>
           </div>
           <div>
-            <dt>Fare</dt>
+            <dt>{{ t('Fare') }}</dt>
             <dd class="fare mono">{{ money(trip.fare) }}</dd>
           </div>
           <div>
-            <dt>Arrival</dt>
-            <dd>Day {{ trip.arrival }}</dd>
+            <dt>{{ t('Arrival') }}</dt>
+            <dd>{{ t('Day') }} {{ trip.arrival }}</dd>
           </div>
           <div>
-            <dt>Encounter chance</dt>
+            <dt>{{ t('Encounter chance') }}</dt>
             <dd>{{ arrivalChance }}%</dd>
           </div>
           <div v-if="game.nextInterest">
-            <dt>Debt interest</dt>
+            <dt>{{ t('Debt interest') }}</dt>
             <dd class="mono">+{{ money(game.nextInterest) }}</dd>
           </div>
         </dl>
-        <p v-if="trip.reason" class="notice">{{ trip.reason }}</p>
+        <p v-if="game.weekly?.daysLeft === 1 && game.weekly.remaining && trip.ok" class="notice">
+          {{
+            t('Loan shark collects {amount} on arrival. Cash after fare {cash}.', {
+              amount: money(game.weekly.remaining),
+              cash: money(game.cash - trip.fare),
+            })
+          }}
+        </p>
+        <p v-if="trip.reason" class="notice">{{ failureText(trip.reason) }}</p>
         <div v-if="trip.status === 'locked'" class="info">
-          <h4>{{ neighbors.reachable ? 'Visit first' : 'Connected districts' }}</h4>
+          <h4>{{ neighbors.reachable ? t('Visit first') : t('Connected districts') }}</h4>
           <p>{{ neighbors.names }}</p>
         </div>
         <div v-else-if="trip.status === 'accessible'" class="info">
-          <h4>First visit</h4>
-          <p>Records local prices and unlocks market insights.</p>
-          <p v-if="newRoutes.length">Opens travel to {{ newRoutes.join(', ') }}.</p>
+          <h4>{{ t('First visit') }}</h4>
+          <p>{{ t('Records local prices and unlocks market insights.') }}</p>
+          <p v-if="newRoutes.length">
+            {{ t('Opens travel to {routes}.', { routes: newRoutes.join(', ') }) }}
+          </p>
         </div>
         <button
           v-if="game.finalDay || selected === game.cityId"
@@ -137,16 +166,20 @@ function travel() {
           class="go"
           @click="router.push('/market')"
         >
-          Return to Market
+          {{ t('Return to Market') }}
         </button>
-        <button v-else type="button" class="go" :disabled="!trip.ok" @click="travel">
-          {{ trip.status === 'locked' ? 'Locked' : 'Travel to ' + destination.name + ' →' }}
+        <button v-else type="button" class="go" :disabled="travelling || !trip.ok" @click="travel">
+          {{
+            trip.status === 'locked'
+              ? t('Destination locked')
+              : t('Travel to {city} →', { city: t(destination.name) })
+          }}
         </button>
         <template v-if="trip.status === 'unlocked'">
           <MarketMemory :city-id="selected" />
           <div class="goods">
-            <strong>Typical demand</strong>
-            <span v-for="drug in demand" :key="drug.id">{{ drug.name }}</span>
+            <strong>{{ t('Typical demand') }}</strong>
+            <span v-for="drug in demand" :key="drug.id">{{ t(drug.name) }}</span>
           </div>
         </template>
       </div>

@@ -2,7 +2,7 @@ import { CITIES } from 'data/cities';
 import { CONFIG } from 'data/config';
 import { DRUGS, getDrug } from 'data/drugs';
 import { MARKET_STORIES, type MarketStory, type MarketStoryId } from 'data/marketStories';
-import type { City, DistrictMarket, DrugId, GameState, MarketEvent } from 'types';
+import type { CityId, City, DistrictMarket, DrugId, GameState, MarketEvent } from 'types';
 import { hashSeed, makeRng } from 'utils/rng';
 import { clamp } from 'utils/math';
 import { calculateMarket, effectiveFactors } from './pricing';
@@ -64,10 +64,6 @@ function rollStory(random: () => number, city: City): MarketEvent | null {
   return { id, products, duration, remaining: duration };
 }
 
-export function headline(event: MarketEvent) {
-  return MARKET_STORIES[event.id].headline.replace('{product}', getDrug(event.products[0]!).name);
-}
-
 function refreshPrices(city: City, market: DistrictMarket, random: () => number) {
   // Sample without replacement. Volatility bounds long-term movement.
   const pool = DRUGS.filter((drug) => !market.event?.products.includes(drug.id));
@@ -85,8 +81,8 @@ function refreshPrices(city: City, market: DistrictMarket, random: () => number)
 
 // Called once per elapsed day, including travel. No remote observations are recorded.
 export function advanceMarkets(state: GameState) {
-  const changed: string[] = [];
-  const stories: { city: string; text: string }[] = [];
+  const changed: CityId[] = [];
+  const stories: { city: CityId; story: MarketStoryId | null; product?: DrugId }[] = [];
   for (const city of CITIES) {
     const market = state.districts[city.id];
     const due = market.nextRefresh <= state.day;
@@ -117,13 +113,14 @@ export function advanceMarkets(state: GameState) {
     if (!DRUGS.some(({ id }) => before.prices[id] !== after.prices[id])) continue;
     market.previous = previous;
     market.changedDay = state.day;
-    if (!active && market.event) stories.push({ city: city.name, text: headline(market.event) });
+    if (!active && market.event)
+      stories.push({ city: city.id, story: market.event.id, product: market.event.products[0]! });
     else if (active && !market.event)
       stories.push({
-        city: city.name,
-        text: 'The disruption has ended. Trading is back to normal.',
+        city: city.id,
+        story: null,
       });
-    else if (due) changed.push(city.name);
+    else if (due) changed.push(city.id);
   }
   return { changed, stories };
 }

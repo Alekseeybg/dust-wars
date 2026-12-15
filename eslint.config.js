@@ -31,6 +31,8 @@ export default defineConfigWithVueTs(
           patterns: [
             {
               group: [
+                'src/presentation/**',
+                '**/presentation/**',
                 'vue',
                 'vue/*',
                 'pinia',
@@ -71,7 +73,7 @@ export default defineConfigWithVueTs(
     },
   },
   {
-    files: ['tests/**/*.mjs'],
+    files: ['tests/**/*.mjs', 'tools/**/*.mjs'],
     extends: [vueTsConfigs.disableTypeChecked],
     languageOptions: { globals: globals.node },
   },

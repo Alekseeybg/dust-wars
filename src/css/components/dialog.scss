@@ -126,3 +126,70 @@
   font-size: var(--fs-md);
   color: var(--muted-2);
 }
+
+.q-dialog__inner > .dust-dialog--window {
+  position: relative;
+  container: dialog / inline-size;
+}
+.q-dialog__inner > .dust-dialog--window.dust-dialog--positioned {
+  position: fixed;
+  left: var(--window-left);
+  top: var(--window-top);
+  width: var(--window-width);
+  height: var(--window-height);
+  max-height: none;
+}
+.dust-dialog--window .dust-dialog__body {
+  flex: 1 1 auto;
+  overscroll-behavior: contain;
+}
+.dust-dialog--window .dust-dialog__head {
+  position: relative;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.dust-dialog--window .dust-dialog__head:active {
+  cursor: grabbing;
+}
+.dust-dialog__grip {
+  position: absolute;
+  left: 20px;
+  width: 12px;
+  height: 20px;
+  fill: currentColor;
+  color: var(--muted-2);
+  pointer-events: none;
+}
+.dust-dialog__resize {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  right: 0;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: linear-gradient(135deg, transparent 25%, #101010 70%);
+  cursor: nwse-resize;
+  touch-action: none;
+  user-select: none;
+}
+.dust-dialog__resize svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+.dust-dialog__head:hover .dust-dialog__grip,
+.dust-dialog__head:focus-visible .dust-dialog__grip,
+.dust-dialog__resize:is(:hover, :active, :focus-visible) {
+  color: var(--gold-soft);
+}
+.dust-dialog--window .dust-dialog__head:focus-visible,
+.dust-dialog__resize:focus-visible {
+  outline: 2px solid var(--gold-soft);
+  outline-offset: -3px;
+}

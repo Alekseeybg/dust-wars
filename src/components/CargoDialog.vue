@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { t, plural } from 'src/presentation/i18n';
+
 import { computed, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from 'stores/game';
 import type { DrugId } from 'types';
 import { tradeQuote } from 'domain/pricing';
 import { compareCargoSale } from 'domain/cargo';
-import { money } from 'utils/format';
+import { money } from 'src/presentation/format';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
 import { getCity } from 'data/cities';
@@ -13,6 +15,16 @@ import DayBadge from './DayBadge.vue';
 import CargoCapacity from './cargo/CargoCapacity.vue';
 import CargoLabel from './cargo/CargoLabel.vue';
 import CargoEmpty from './cargo/CargoEmpty.vue';
+
+const outcomes = {
+  big: { profit: 'Big profit', loss: 'Big loss' },
+  moderate: { profit: 'Moderate profit', loss: 'Moderate loss' },
+  small: { profit: 'Small profit', loss: 'Small loss' },
+};
+function comparisonLabel(comparison: ReturnType<typeof compareCargoSale>) {
+  if (comparison.direction === 'even') return t('Break even');
+  return t(outcomes[comparison.level][comparison.direction]);
+}
 
 const show = defineModel<boolean>({ required: true });
 const props = defineProps<{ focusDrugId?: DrugId | null }>();
@@ -89,14 +101,24 @@ function focusDrug() {
 </script>
 
 <template>
-  <BaseDialog ref="dialog" v-model="show" title="Cargo Hold" variant="cargo" @show="focusDrug">
+  <BaseDialog
+    ref="dialog"
+    v-model="show"
+    :title="t('Cargo Hold')"
+    variant="cargo"
+    @show="focusDrug"
+  >
     <template #header="{ titleId }">
-      <SectionHeading :title-id="titleId" title="Cargo Hold" subtitle="Purchase details">
+      <SectionHeading
+        :title-id="titleId"
+        :title="t('Cargo Hold')"
+        :subtitle="t('Purchase details')"
+      >
         <template #action>
           <button
             class="section-action section-action--icon"
             type="button"
-            aria-label="Close Cargo Hold"
+            :aria-label="t('Close Cargo Hold')"
             @click="show = false"
           >
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
@@ -114,7 +136,7 @@ function focusDrug() {
           class="section-action check-all"
           @click="toggleAll"
         >
-          {{ allChecked ? 'Hide all' : 'Check all' }}
+          {{ allChecked ? t('Hide all') : t('Check all') }}
         </button>
       </div>
       <div class="cargo-details__groups">
@@ -136,16 +158,18 @@ function focusDrug() {
               <h3 class="group__name"><CargoLabel :name="group.name" :swatch="group.swatch" /></h3>
               <span class="group__meta"
                 >{{ group.lots.length }}
-                {{ group.lots.length === 1 ? 'purchase' : 'purchases' }}</span
+                {{ plural(group.lots.length, 'purchase', 'purchases') }}</span
               >
             </div>
             <dl class="group__summary">
               <div class="group__metric">
-                <dt>Quantity</dt>
-                <dd class="group__value group__total mono">{{ group.total }}<span>g</span></dd>
+                <dt>{{ t('Quantity') }}</dt>
+                <dd class="group__value group__total mono">
+                  {{ group.total }}<span>{{ t('g') }}</span>
+                </dd>
               </div>
               <div class="group__metric">
-                <dt>Cost</dt>
+                <dt>{{ t('Cost') }}</dt>
                 <dd class="group__value group__cost">
                   <strong class="mono">{{ money(group.totalCost) }}</strong>
                 </dd>
@@ -162,31 +186,32 @@ function focusDrug() {
           >
             <template v-if="comparison">
               <span
-                >Sell all for <b class="mono">{{ money(comparison.proceeds) }}</b></span
+                >{{ t('Sell all for') }} <b class="mono">{{ money(comparison.proceeds) }}</b></span
               >
               <span class="market-check__result" :data-outcome="comparison.direction">
-                Full sale · {{ comparison.label }}
+                {{ t('Full sale ·') }} {{ comparisonLabel(comparison) }}
               </span>
             </template>
-            <span v-else>Check market</span>
+            <span v-else>{{ t('Check market') }}</span>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
               <path d="M2 4l4 4 4-4" stroke="currentColor" fill="none" stroke-width="1.5" />
             </svg>
           </button>
 
-          <ul class="lots" :aria-label="`${group.name} purchase lots`">
+          <ul class="lots" :aria-label="t('{name} purchase lots', { name: t(group.name) })">
             <li v-for="(lot, i) in group.lots" :key="i" class="lot">
               <DayBadge :day="lot.day" size="regular" />
               <span class="lot__origin">{{
-                lot.cityId ? getCity(lot.cityId).name : 'Unknown location'
+                lot.cityId ? t(getCity(lot.cityId).name) : t('Unknown location')
               }}</span>
               <span class="lot__price">
-                <span class="lot__context">at </span><span class="mono">{{ money(lot.price) }}</span
-                ><span class="lot__unit">/g</span>
+                <span class="lot__context">{{ t('at') }} </span
+                ><span class="mono">{{ money(lot.price) }}</span
+                ><span class="lot__unit">{{ t('/g') }}</span>
               </span>
               <span class="lot__quantity">
                 <strong class="mono">{{ lot.qty }}</strong
-                ><span class="lot__unit">g</span>
+                ><span class="lot__unit">{{ t('g') }}</span>
               </span>
             </li>
           </ul>
@@ -419,7 +444,7 @@ function focusDrug() {
 .lot__quantity .lot__unit {
   margin-left: 3px;
 }
-@media (max-width: 400px) {
+@container dialog (max-width: 400px) {
   .cargo-details__summary :deep(.cargo-capacity__head) {
     flex-direction: column;
     gap: 2px;
@@ -428,7 +453,7 @@ function focusDrug() {
     scroll-margin-top: 144px;
   }
 }
-@media (max-width: 520px) {
+@container dialog (max-width: 520px) {
   .market-check[aria-expanded='true'] {
     display: grid;
     grid-template-columns: 1fr auto;

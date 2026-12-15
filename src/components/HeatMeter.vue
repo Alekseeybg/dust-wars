@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { computed } from 'vue';
 import { CONFIG } from 'data/config';
 
@@ -11,7 +13,7 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
 <template>
   <div class="heat">
     <div class="heat__head" aria-hidden="true">
-      <span class="heat__label">Heat</span>
+      <span class="heat__label">{{ t('Heat') }}</span>
       <span class="heat__value mono"
         >{{ level }}<span> / {{ max }}</span></span
       >
@@ -20,11 +22,11 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
       class="meter"
       :class="{ 'meter--hot': hot }"
       role="meter"
-      aria-label="Heat"
+      :aria-label="t('Heat')"
       :aria-valuenow="level"
       aria-valuemin="0"
       :aria-valuemax="max"
-      :aria-valuetext="`${level} out of ${max}`"
+      :aria-valuetext="t('{level} out of {max}', { level: level, max: max })"
     >
       <span v-for="(on, i) in pips" :key="i" class="meter__pip" :class="{ 'is-on': on }" />
     </span>
@@ -33,6 +35,7 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
 
 <style lang="scss" scoped>
 .heat {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -89,6 +92,19 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
 .meter--hot .meter__pip.is-on {
   background: var(--header-coral, #dc877a);
   border-color: var(--header-coral, #dc877a);
+}
+@container (width < 140px) {
+  .heat__head:lang(bg) {
+    gap: 3px;
+  }
+  .heat__label:lang(bg) {
+    letter-spacing: 0.03em;
+    font-size: 10px;
+  }
+  .heat__value:lang(bg),
+  .heat__value:lang(bg) span {
+    font-size: 11px;
+  }
 }
 @media (max-width: 600px) {
   .heat__label {

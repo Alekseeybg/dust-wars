@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { vDragScroll } from './dragScroll';
 import { ref } from 'vue';
 import { storeToRefs } from 'pinia';
@@ -23,9 +25,9 @@ function openDialog(drugId: DrugId | null = null) {
 </script>
 
 <template>
-  <Panel class="cargo-hold" title="Cargo Hold" variant="sidebar">
+  <Panel class="cargo-hold" :title="t('Cargo Hold')" variant="sidebar">
     <template #header>
-      <SectionHeading title="Cargo Hold" subtitle="Inventory" />
+      <SectionHeading :title="t('Cargo Hold')" :subtitle="t('Inventory')" />
     </template>
 
     <CargoCapacity :used="used" :capacity="capacity" />
@@ -35,11 +37,18 @@ function openDialog(drugId: DrugId | null = null) {
         <button
           class="cargo__row"
           type="button"
-          :aria-label="`View ${item.name} purchase details, ${item.total} grams`"
+          :aria-label="
+            t('View {name} purchase details, {total} grams', {
+              name: t(item.name),
+              total: item.total,
+            })
+          "
           @click="openDialog(item.id)"
         >
           <CargoLabel :name="item.name" :swatch="item.swatch" />
-          <span class="cargo__qty mono">{{ item.total }}<span class="cargo__unit">g</span></span>
+          <span class="cargo__qty mono"
+            >{{ item.total }}<span class="cargo__unit">{{ t('g') }}</span></span
+          >
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
         </button>
       </li>
@@ -52,7 +61,7 @@ function openDialog(drugId: DrugId | null = null) {
       type="button"
       @click="openDialog()"
     >
-      View details
+      {{ t('View details') }}
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M7 9l6-6" /></svg>
     </button>
 

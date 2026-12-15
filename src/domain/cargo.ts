@@ -109,15 +109,15 @@ export function groupCargo(lots: CargoLots): CargoGroup[] {
 // Compare a full sale with the combined purchase cost, before rounding percentages.
 export function compareCargoSale(group: CargoGroup, proceeds: number) {
   const change = proceeds - group.totalCost;
-  if (change === 0) return { proceeds, direction: 'even', label: 'Break even' };
+  if (change === 0) return { proceeds, direction: 'even', level: 'none' } as const;
 
   const magnitude = Math.abs(change) * 100;
   const level =
     magnitude >= group.totalCost * 25
-      ? 'Big'
+      ? 'big'
       : magnitude >= group.totalCost * 10
-        ? 'Moderate'
-        : 'Small';
+        ? 'moderate'
+        : 'small';
   const direction = change > 0 ? 'profit' : 'loss';
-  return { proceeds, direction, label: level + ' ' + direction };
+  return { proceeds, direction, level } as const;
 }

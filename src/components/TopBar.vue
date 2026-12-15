@@ -1,15 +1,19 @@
 <script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { QHeader, QResizeObserver } from 'quasar';
 import { useGameStore } from 'stores/game';
 import { CONFIG } from 'data/config';
-import { money } from 'utils/format';
+import { money } from 'src/presentation/format';
 import logoUrl from 'src/assets/dust-wars-mark.png';
+import LanguagePicker from './LanguagePicker.vue';
+import CashFeedback from './CashFeedback.vue';
 import HeatMeter from './HeatMeter.vue';
 
 const emit = defineEmits<{ resize: [height: number] }>();
-const { cash, debt, day, heat, city, finalDay } = storeToRefs(useGameStore());
+const { cash, debt, day, heat, city, rules, finalDay } = storeToRefs(useGameStore());
 const cashLabel = computed(() => money(cash.value));
 const debtLabel = computed(() => money(debt.value));
 
@@ -27,29 +31,27 @@ function updateHeight({ height }: { height: number }) {
         <router-link
           to="/market"
           class="brand"
-          aria-label="Dust Wars — home"
+          :aria-label="t('Dust Wars — home')"
           aria-current-value="false"
         >
           <span class="brand__seal">
             <img class="brand__mark" :src="logoUrl" alt="" width="56" height="56" />
           </span>
           <span class="brand__text">
-            <span class="brand__name">Dust Wars</span>
-            <span class="brand__sub">Street Edition</span>
+            <span class="brand__name">{{ t('Dust Wars') }}</span>
+            <span class="brand__sub">{{ t('Street Edition') }}</span>
           </span>
         </router-link>
 
         <dl class="topbar__stats">
           <div class="stat">
-            <dt class="stat__label">Cash</dt>
+            <dt class="stat__label">{{ t('Cash') }}</dt>
             <dd class="stat__value stat__value--gold mono" :title="cashLabel">
-              <Transition name="value"
-                ><span :key="cashLabel">{{ cashLabel }}</span></Transition
-              >
+              <CashFeedback />
             </dd>
           </div>
           <div class="stat">
-            <dt class="stat__label">Debt</dt>
+            <dt class="stat__label">{{ t('Debt') }}</dt>
             <dd
               :class="{ 'stat__value--wine': debt > 0 }"
               class="stat__value mono"
@@ -61,40 +63,45 @@ function updateHeight({ height }: { height: number }) {
             </dd>
           </div>
           <div class="stat">
-            <dt class="stat__label">{{ finalDay ? 'Final day' : 'Day' }}</dt>
+            <dt class="stat__label">{{ finalDay ? t('Final day') : t('Day') }}</dt>
             <dd class="stat__value mono">
-              {{ day }}<span v-if="debt" class="stat__of"> / {{ CONFIG.MAX_DAYS }}</span>
+              <Transition name="value"
+                ><span :key="day">{{ day }}</span></Transition
+              ><span v-if="debt" class="stat__of"> / {{ rules.deadline }}</span>
             </dd>
           </div>
           <div class="stat stat--location">
-            <dt class="stat__label">Location</dt>
-            <dd class="stat__value stat__value--location" :title="city.name">{{ city.name }}</dd>
+            <dt class="stat__label">{{ t('Location') }}</dt>
+            <dd class="stat__value stat__value--location" :title="t(city.name)">
+              {{ t(city.name) }}
+            </dd>
           </div>
           <div class="stat stat--heat">
-            <dt class="sr-only">Heat</dt>
+            <dt class="sr-only">{{ t('Heat') }}</dt>
             <dd><HeatMeter :level="heat" :max="CONFIG.HEAT_MAX" /></dd>
           </div>
         </dl>
+        <LanguagePicker class="topbar__languages" />
       </div>
 
       <div class="topbar__nav-wrap">
-        <nav class="topbar__nav" aria-label="Primary navigation">
-          <router-link to="/market" class="nav-item" exact-active-class="is-active"
-            >Market</router-link
-          >
+        <nav class="topbar__nav" :aria-label="t('Primary navigation')">
+          <router-link to="/market" class="nav-item" exact-active-class="is-active">{{
+            t('Market')
+          }}</router-link>
           <router-link to="/map" class="nav-item" exact-active-class="is-active">
-            Travel
+            {{ t('Travel') }}
           </router-link>
           <router-link
             to="/bank"
             class="nav-item"
             exact-active-class="is-active"
-            aria-label="Bank — coming soon"
+            :aria-label="t('Bank — coming soon')"
           >
-            Bank <span class="nav-item__badge">Soon</span>
+            {{ t('Bank') }} <span class="nav-item__badge">{{ t('Soon') }}</span>
           </router-link>
           <button class="nav-item" type="button" disabled>
-            Profile <span class="nav-item__badge">Soon</span>
+            {{ t('Profile') }} <span class="nav-item__badge">{{ t('Soon') }}</span>
           </button>
         </nav>
       </div>
@@ -323,7 +330,13 @@ function updateHeight({ height }: { height: number }) {
   font-weight: 400;
 }
 
+.topbar__languages {
+  position: absolute;
+  right: 12px;
+  bottom: 9px;
+}
 .topbar__nav-wrap {
+  padding-right: 102px;
   background: rgba(4, 4, 3, 0.38);
   border-top: 1px solid var(--header-stroke);
   box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.12);
@@ -441,7 +454,24 @@ function updateHeight({ height }: { height: number }) {
   }
 }
 
+@media (681px <= width <= 1180px) {
+  .topbar__stats:lang(bg) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr) minmax(142px, 1fr);
+  }
+  .stat:lang(bg) {
+    padding-inline: 8px;
+  }
+}
 @media (max-width: 1000px) {
+  .topbar__nav-wrap {
+    padding-right: 0;
+  }
+  .topbar__languages {
+    top: 28px;
+    bottom: auto;
+    right: 16px;
+  }
+
   .topbar__inner {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
@@ -451,7 +481,12 @@ function updateHeight({ height }: { height: number }) {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 680px) {
+  .topbar__languages {
+    top: 9px;
+    right: 8px;
+  }
+
   .topbar {
     padding: 8px 10px 0;
   }
@@ -527,6 +562,17 @@ function updateHeight({ height }: { height: number }) {
   }
 }
 
+@media (max-width: 350px) {
+  .brand {
+    gap: 8px;
+  }
+  .brand__name {
+    font-size: 22px;
+  }
+  .brand__sub {
+    letter-spacing: 0.1em;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .brand__seal,
   .nav-item {

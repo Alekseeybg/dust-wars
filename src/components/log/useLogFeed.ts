@@ -1,6 +1,6 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
-import type { LogEntry } from 'types';
-import { logCategory } from 'domain/log';
+import type { LogEntry } from 'src/presentation/logTypes';
+import { logCategory } from 'src/presentation/log';
 import type { LogFilter } from './types';
 
 /** Shared selection for the preview, full log, and filtered entry counts. */

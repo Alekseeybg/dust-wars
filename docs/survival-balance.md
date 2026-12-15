@@ -20,6 +20,47 @@ Neighborhood demand deviations retain 65% of their original strength. Routine vo
 
 Travel costs $5 plus $4 per map mile, rounded to $5 and capped at $100. More frequent stories in the four outer markets give players a reason to consider the longer trips. Discovery rules and encounter odds stay unchanged. The last three resolved encounters cannot recur. Robbery and betting stakes scale with cash plus cargo cost, from $25 to $500. Checkpoint inspections cost up to 3% of cargo cost, limited by available cash.
 
+## Weekly collection simulation
+
+The baseline is commit `cdb60c7`, which already includes fixed order pricing and lighter pressure for small orders. Each policy ran against seeds 13001 through 13064 in both versions, for 2,944 campaigns. The same store actions handled travel, trading, daily interest and repayments. Players sold on arrival, including on collection days. They paid the shortfall if possible, used their one extension when short, then accepted any unavoidable penalties. They reserved fares but did not change buying decisions in response to warnings.
+
+Regular payers put cash above $3,000 toward debt each morning. Others waited to clear the loan in one payment apart from required installments. The two day 90 policies deliberately kept the balance outstanding until the deadline. Zero cash means all $3,000 went toward debt on day one. Most strategies visited all nine markets before using the latest remembered prices, even if stale.
+
+Wins are out of 64. Days are medians among wins only. Visits include repeat collections after an extension. The last column counts campaigns that ended on the fifth miss. These are scripted strategies, so the results do not estimate human win rates.
+
+| Strategy                                | Prior wins | Weekly wins | Prior day | Weekly day | Mean visits | Fifth-miss losses |
+| --------------------------------------- | ---------: | ----------: | --------: | ---------: | ----------: | ----------------: |
+| Full capacity, remembered prices        |         64 |          64 |        25 |         25 |         3.4 |                 0 |
+| Full capacity, regular repayments       |         64 |          64 |        27 |         27 |         1.0 |                 0 |
+| Diversified                             |         54 |          56 |      51.5 |       50.5 |         7.4 |                 0 |
+| Diversified, regular repayments         |         64 |          64 |      42.5 |         42 |         1.0 |                 0 |
+| 20g limit                               |         53 |          58 |        45 |       45.5 |         7.2 |                 0 |
+| 20g limit, regular repayments           |         64 |          64 |      40.5 |       40.5 |         1.0 |                 0 |
+| 10g limit                               |          5 |           5 |        73 |         62 |        11.7 |                 0 |
+| 10g limit, regular repayments           |         28 |          28 |        72 |         72 |         1.3 |                 0 |
+| 2g limit                                |          0 |           0 |         - |          - |        12.2 |                 0 |
+| Bronx and Harlem, remembered prices     |         39 |          43 |        30 |         32 |         7.5 |                 0 |
+| Fixed two-market route                  |          3 |           3 |        30 |         30 |        12.0 |                 8 |
+| Fixed low-cost route                    |          0 |           0 |         - |          - |        11.8 |                52 |
+| Three poor trades                       |         64 |          64 |      31.5 |         32 |         4.4 |                 0 |
+| Three poor trades, regular repayments   |         64 |          64 |        33 |       33.5 |         1.8 |                 0 |
+| Zero cash                               |         64 |          64 |      41.5 |       44.5 |         5.0 |                 0 |
+| Zero cash, regular repayments           |         64 |          64 |      43.5 |         46 |         2.6 |                 0 |
+| $100 left                               |         64 |          64 |        41 |       43.5 |         5.0 |                 0 |
+| $100 left, two markets                  |         41 |          43 |        47 |         46 |         7.2 |                 0 |
+| Skip 30 days                            |         60 |          61 |      68.5 |         69 |         9.5 |                 0 |
+| Skip 30 days, regular repayments        |         63 |          63 |        69 |         70 |         5.7 |                 0 |
+| Random 10g trades                       |          0 |           0 |         - |          - |        10.4 |                64 |
+| Day 90 payoff                           |         64 |          64 |        90 |         90 |        12.0 |                 0 |
+| Day 90 payoff, random encounter choices |         64 |          64 |        90 |         90 |        12.0 |                 0 |
+
+### Additional scenarios
+
+- **Payment before selling** ran on the full-capacity, diversified, regular full-capacity and zero-cash policies for another 256 campaigns. Of the 64 zero-cash starts, 63 missed at least one collection. Selling before settling brought this down to zero. All 64 still cleared the debt under either policy.
+- **Refusing every collection** ran on 64 full-capacity campaigns. Of these, 49 repaid the entire balance before a fifth miss and 15 lost on day 35. This policy still permits paying off the entire debt between collections.
+
+Weekly collections reward cash planning and can save interest. They leave the strongest route strategies largely unchanged. The earlier market changes already brought the two-neighborhood strategy back to 39 wins out of 64 before weekly payments. Revisit trade margins and the cost of deliberately skipping early collections separately if stronger pressure is desired.
+
 ## Historical simulation snapshot
 
 These figures predate the change from per-gram pricing to fixed order quotes.

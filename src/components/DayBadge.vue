@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 defineProps<{ day: number; size?: 'compact' | 'regular' }>();
 </script>
 
 <template>
   <span class="day-badge" :class="{ 'day-badge--regular': size === 'regular' }"
-    ><span>Day</span><strong class="mono">{{ day }}</strong></span
+    ><span>{{ t('Day') }}</span
+    ><strong class="mono">{{ day }}</strong></span
   >
 </template>
 

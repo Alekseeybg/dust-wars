@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { computed } from 'vue';
 
 const props = defineProps<{ used: number; capacity: number }>();
@@ -12,28 +14,28 @@ const warning = computed(() => percent.value >= 90);
 <template>
   <div class="cargo-capacity" :class="{ 'cargo-capacity--warning': warning }">
     <div class="cargo-capacity__head">
-      <span class="cargo-capacity__label">Capacity</span>
+      <span class="cargo-capacity__label">{{ t('Capacity') }}</span>
       <span class="cargo-capacity__value mono">
         <Transition name="value"
           ><span :key="used">{{ used }}</span></Transition
-        ><span class="cargo-capacity__max"> / {{ capacity }}g</span>
+        ><span class="cargo-capacity__max"> / {{ capacity }}{{ t('g') }}</span>
       </span>
     </div>
     <div
       class="cargo-capacity__track"
       role="meter"
-      aria-label="Cargo capacity"
+      :aria-label="t('Cargo capacity')"
       :aria-valuemin="0"
       :aria-valuemax="Math.max(1, capacity)"
       :aria-valuenow="Math.max(0, Math.min(used, Math.max(1, capacity)))"
-      :aria-valuetext="`${used} of ${capacity} grams used`"
+      :aria-valuetext="t('{used} of {capacity} grams used', { used: used, capacity: capacity })"
     >
       <div class="cargo-capacity__fill" :style="{ width: `${percent}%` }" />
     </div>
     <div class="cargo-capacity__foot">
-      <span>{{ remaining }}g available</span>
+      <span>{{ remaining }}{{ t('g available') }}</span>
       <span v-if="warning" class="cargo-capacity__status">
-        {{ remaining === 0 ? 'Hold full' : 'Nearly full' }}
+        {{ remaining === 0 ? t('Hold full') : t('Nearly full') }}
       </span>
     </div>
   </div>

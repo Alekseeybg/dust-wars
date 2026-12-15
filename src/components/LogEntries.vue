@@ -1,8 +1,15 @@
 <script setup lang="ts">
-import type { LogEntry } from 'types';
-import { logCategory } from 'domain/log';
+import { t } from 'src/presentation/i18n';
+
+import { computed } from 'vue';
+import type { LogEntry } from 'src/presentation/logTypes';
+import { logCategory } from 'src/presentation/log';
 import DayBadge from './DayBadge.vue';
-const categoryLabels = { trade: 'Trade', event: 'Event', market: 'Market news' };
+const categoryLabels = computed(() => ({
+  trade: t('Trade'),
+  event: t('Event'),
+  market: t('Market news'),
+}));
 defineProps<{ entries: LogEntry[] }>();
 </script>
 

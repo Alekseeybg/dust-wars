@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import { failureText } from 'src/presentation/errors';
+import { locale } from 'src/presentation/locale';
+import { t } from 'src/presentation/i18n';
+
 import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Notify } from 'quasar';
+import { notify } from 'src/presentation/notify';
 import { useGameStore } from 'stores/game';
-import { headline } from 'domain/markets';
+import { headline } from 'src/presentation/markets';
 import { DRUGS } from 'data/drugs';
 import { supplyAt, supplyPressure } from 'domain/pricing';
 import { CONFIG } from 'data/config';
@@ -12,6 +16,9 @@ import type { DrugId, PricePoint } from 'types';
 import Panel from 'components/Panel.vue';
 import SectionHeading from 'components/SectionHeading.vue';
 import StreetLog from 'components/StreetLog.vue';
+import BaseDialog from 'components/BaseDialog.vue';
+import { money } from 'src/presentation/format';
+import { tradeQuote } from 'domain/pricing';
 import DiscoveryDialog from './DiscoveryDialog.vue';
 import DrugRow from 'components/market/DrugRow.vue';
 import type { MarketRow } from 'components/market/types';
@@ -51,7 +58,7 @@ const rows = computed<MarketRow[]>(() => {
     const direction = sortDirection.value === 'asc' ? 1 : -1;
     const comparison =
       sortBy.value === 'name'
-        ? left.drug.name.localeCompare(right.drug.name)
+        ? t(left.drug.name).localeCompare(t(right.drug.name), locale.value)
         : sortBy.value === 'price'
           ? left.price - right.price
           : tierRank[left.drug.tier] - tierRank[right.drug.tier];
@@ -83,18 +90,75 @@ function maxBuyFor(price: number): number {
   return Math.min(freeCapacity.value, Math.floor(cash.value / price));
 }
 
+const riskyOrder = ref<{
+  drugId: DrugId;
+  qty: number;
+  left: number;
+  due: number;
+  today: boolean;
+}>();
+function confirmPurchase() {
+  const order = riskyOrder.value;
+  riskyOrder.value = undefined;
+  if (order) executeTrade('buy', order.drugId, order.qty);
+}
 function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
+  const invoice = game.weekly;
+  if (direction === 'buy' && invoice && invoice.daysLeft <= 1 && !invoice.missed) {
+    const left = game.cash - tradeQuote(game, drugId, direction, qty).total;
+    if (left < invoice.remaining) {
+      riskyOrder.value = { drugId, qty, left, due: invoice.remaining, today: invoice.dueNow };
+      return;
+    }
+  }
+  executeTrade(direction, drugId, qty);
+}
+function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
   const result = game[direction](drugId, qty);
-  if (!result.ok) Notify.create({ type: 'negative', message: result.reason });
+  if (!result.ok)
+    notify({
+      type: 'negative',
+      message: failureText(result.reason, result.amount),
+    });
 }
 </script>
 
 <template>
   <div class="market-page">
+    <BaseDialog
+      v-if="riskyOrder"
+      :model-value="true"
+      variant="survival"
+      :title="t('Payment at risk')"
+      @update:model-value="riskyOrder = undefined"
+    >
+      <div class="purchase-warning">
+        <p>
+          {{
+            t(
+              riskyOrder.today
+                ? 'This purchase leaves {cash} in cash. The loan shark expects {due} today.'
+                : 'This purchase leaves {cash} in cash. The loan shark expects {due} tomorrow.',
+              { cash: money(riskyOrder.left), due: money(riskyOrder.due) },
+            )
+          }}
+        </p>
+        <button
+          class="section-action section-action--block section-action--accent"
+          autofocus
+          @click="riskyOrder = undefined"
+        >
+          {{ t('Keep cash') }}
+        </button>
+        <button class="section-action section-action--block" @click="confirmPurchase">
+          {{ t('Buy anyway') }}
+        </button>
+      </div>
+    </BaseDialog>
     <DiscoveryDialog v-if="game.discovery && !game.pendingEncounter" :trip="game.discovery" />
-    <Panel class="market-panel" title="Market" :subtitle="city.name">
+    <Panel class="market-panel" :title="t('Market')" :subtitle="t(city.name)">
       <template #header>
-        <SectionHeading title="Market" :subtitle="city.name">
+        <SectionHeading :title="t('Market')" :subtitle="t(city.name)">
           <template #subtitle-icon>
             <svg class="market-panel__location-icon" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M12.5 6.5c0 3.1-4.5 7-4.5 7s-4.5-3.9-4.5-7a4.5 4.5 0 0 1 9 0Z" />
@@ -105,31 +169,35 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
             <button
               class="section-action section-action--responsive"
               type="button"
-              aria-label="Reset all quantities"
-              title="Reset all quantities"
+              :aria-label="t('Reset all quantities')"
+              :title="t('Reset all quantities')"
               @click="resetAllQuantities"
             >
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M13 6.5A5.25 5.25 0 1 0 13.1 10M13 2.75v3.9H9.1" />
               </svg>
-              <span>Reset qty</span>
+              <span>{{ t('Reset qty') }}</span>
             </button>
           </template>
         </SectionHeading>
       </template>
 
-      <div v-if="!market" class="empty">Market data unavailable.</div>
+      <div v-if="!market" class="empty">{{ t('Market data unavailable.') }}</div>
 
       <div v-else class="drugs">
         <div class="trade-note">
-          The listed buy price applies to the whole order. Selling spread
-          {{ CONFIG.SELL_SPREAD * 100 }}% (minimum $1/g).
+          {{
+            t(
+              'The listed buy price applies to the whole order. Selling spread {percent}% (minimum $1/g).',
+              { percent: CONFIG.SELL_SPREAD * 100 },
+            )
+          }}
         </div>
         <div v-if="activeStory" class="market-story">
-          <strong>Market news</strong> {{ headline(activeStory) }}
+          <strong>{{ t('Market news') }}</strong> {{ headline(activeStory) }}
         </div>
-        <div class="drugs__sort-bar" aria-label="Market sorting">
-          <span class="drugs__sort-label">Sort by</span>
+        <div class="drugs__sort-bar" :aria-label="t('Market sorting')">
+          <span class="drugs__sort-label">{{ t('Sort by') }}</span>
           <button
             v-for="sort in ['rarity', 'name', 'price'] as const"
             :key="sort"
@@ -139,7 +207,7 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
             :aria-pressed="sortBy === sort"
             @click="setSort(sort)"
           >
-            {{ sort }}
+            {{ t(sort) }}
             <span
               v-if="sortBy === sort"
               class="sort-indicator"
@@ -160,7 +228,7 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
               :aria-sort="sortAriaState('name')"
               @click="setSort('name')"
             >
-              Name
+              {{ t('Name') }}
               <span
                 v-if="sortBy === 'name'"
                 class="sort-indicator"
@@ -176,7 +244,7 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
               :aria-sort="sortAriaState('rarity')"
               @click="setSort('rarity')"
             >
-              Rarity
+              {{ t('Rarity') }}
               <span
                 v-if="sortBy === 'rarity'"
                 class="sort-indicator"
@@ -185,7 +253,7 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
               />
             </button>
           </div>
-          <span class="drugs__head-cell drugs__head-cell--divided">Owned</span>
+          <span class="drugs__head-cell drugs__head-cell--divided">{{ t('Owned') }}</span>
           <button
             class="drugs__head-cell drugs__head-cell--divided drugs__sort-button"
             :class="{ 'is-active': sortBy === 'price' }"
@@ -194,7 +262,7 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
             :aria-sort="sortAriaState('price')"
             @click="setSort('price')"
           >
-            Price
+            {{ t('Price') }}
             <span
               v-if="sortBy === 'price'"
               class="sort-indicator"
@@ -202,8 +270,8 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
               aria-hidden="true"
             />
           </button>
-          <span class="drugs__head-cell drugs__head-cell--divided">Buy</span>
-          <span class="drugs__head-cell">Sell</span>
+          <span class="drugs__head-cell drugs__head-cell--divided">{{ t('Buy') }}</span>
+          <span class="drugs__head-cell">{{ t('Sell') }}</span>
         </div>
 
         <div class="drugs__body">
@@ -482,5 +550,11 @@ function trade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
     flex: 1;
     padding-inline: 5px;
   }
+}
+.purchase-warning {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  font-size: var(--fs-sm);
 }
 </style>

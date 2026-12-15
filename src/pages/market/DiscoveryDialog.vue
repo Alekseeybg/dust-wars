@@ -1,20 +1,23 @@
 ﻿<script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { computed } from 'vue';
 import BaseDialog from 'components/BaseDialog.vue';
 import { CITIES, getCity } from 'data/cities';
 import { ENCOUNTERS } from 'data/encounters';
-import { typicalDemand, headline } from 'domain/markets';
+import { typicalDemand } from 'domain/markets';
+import { headline } from 'src/presentation/markets';
 import { useGameStore } from 'stores/game';
-import type { GameState } from 'types';
-import { money } from 'utils/format';
+import type { Discovery } from 'stores/game';
+import { distance, money } from 'src/presentation/format';
 import { districts } from '../map/districts';
 
-defineProps<{ trip: NonNullable<GameState['discovery']> }>();
+defineProps<{ trip: Discovery }>();
 const game = useGameStore();
 const event = computed(() => game.districts[game.cityId].event);
 const demand = computed(() =>
   typicalDemand(game.city)
-    .map((d) => d.name)
+    .map((d) => t(d.name))
     .join(', '),
 );
 </script>
@@ -23,7 +26,7 @@ const demand = computed(() =>
   <BaseDialog
     :model-value="true"
     variant="discovery"
-    :title="game.city.name"
+    :title="t(game.city.name)"
     @update:model-value="game.dismissDiscovery()"
   >
     <template #header="{ titleId }">
@@ -32,7 +35,7 @@ const demand = computed(() =>
         <button
           type="button"
           class="dust-dialog__close"
-          aria-label="Close travel summary"
+          :aria-label="t('Close travel summary')"
           @click="game.dismissDiscovery()"
         >
           &times;
@@ -50,16 +53,26 @@ const demand = computed(() =>
             <rect x="2.5" y="7" width="10" height="7.5" rx="1.5" />
             <path d="M5 7V4a3 3 0 0 1 6 0M7.5 10v2" />
           </svg>
-          Neighborhood unlocked
+          {{ t('Neighborhood unlocked') }}
         </div>
-        <h2 :id="titleId">{{ game.city.name }}</h2>
-        <p>Day {{ game.day }} &middot; {{ trip.miles }} mi from {{ getCity(trip.origin).name }}</p>
+        <h2 :id="titleId">{{ t(game.city.name) }}</h2>
+        <p>
+          {{
+            t('Day {day} · {miles} mi from {city}', {
+              day: game.day,
+              miles: distance(trip.miles),
+              city: t(getCity(trip.origin).name),
+            })
+          }}
+        </p>
       </div>
     </template>
     <div class="report">
       <div class="progress">
         <strong>{{
-          game.visitedCities.length === CITIES.length ? 'City fully explored' : 'City explored'
+          game.visitedCities.length === CITIES.length
+            ? t('City fully explored')
+            : t('City explored')
         }}</strong>
         <span class="meter" aria-hidden="true"
           ><i
@@ -71,43 +84,45 @@ const demand = computed(() =>
       </div>
       <dl>
         <div>
-          <dt>Travel time</dt>
-          <dd>1 day</dd>
+          <dt>{{ t('Travel time') }}</dt>
+          <dd>{{ t('1 day') }}</dd>
         </div>
         <div>
-          <dt>Fare</dt>
+          <dt>{{ t('Fare') }}</dt>
           <dd>&minus;{{ money(trip.fare) }}</dd>
         </div>
         <div>
-          <dt>Debt interest</dt>
+          <dt>{{ t('Debt interest') }}</dt>
           <dd>{{ trip.interest ? '+' : '' }}{{ money(trip.interest) }}</dd>
         </div>
       </dl>
       <div v-if="trip.encounter" class="entry">
-        <h3>{{ ENCOUNTERS[trip.encounter.id].title }}</h3>
+        <h3>{{ t(ENCOUNTERS[trip.encounter.id].title) }}</h3>
         <p>{{ trip.encounter.message }}</p>
       </div>
       <div class="entry">
-        <h3>Market outlook unlocked</h3>
-        <p>Local prices saved to the travel map.</p>
+        <h3>{{ t('Market outlook unlocked') }}</h3>
+        <p>{{ t('Local prices saved to the travel map.') }}</p>
         <p v-if="demand">
-          Typical demand &middot; <strong>{{ demand }}</strong>
+          {{ t('Typical demand ·') }} <strong>{{ demand }}</strong>
         </p>
         <p v-if="event">{{ headline(event) }}</p>
       </div>
       <div class="entry" v-if="trip.routes.length">
-        <h3>Now accessible</h3>
+        <h3>{{ t('Now accessible') }}</h3>
         <div class="routes">
-          <span v-for="id in trip.routes" :key="id">&rarr; {{ getCity(id).name }}</span>
+          <span v-for="id in trip.routes" :key="id">&rarr; {{ t(getCity(id).name) }}</span>
         </div>
       </div>
-      <p v-if="game.finalDay" class="warning">Final day. Clear your debt before ending the day.</p>
+      <p v-if="game.finalDay" class="warning">
+        {{ t('Final day. Clear your debt before ending the day.') }}
+      </p>
       <button
         class="section-action section-action--block section-action--accent"
         type="button"
         @click="game.dismissDiscovery()"
       >
-        Enter market
+        {{ t('Enter market') }}
       </button>
     </div>
   </BaseDialog>

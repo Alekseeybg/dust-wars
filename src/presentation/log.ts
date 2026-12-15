@@ -1,0 +1,237 @@
+import { getCity } from 'data/cities';
+import { getDrug } from 'data/drugs';
+import { ENCOUNTERS } from 'data/encounters';
+import type { CampaignEvent, Movement, Penalty } from 'domain/events';
+import type { LogCategory, LogKind, LogEntry, LogSegment } from 'src/presentation/logTypes';
+import { money } from 'src/presentation/format';
+import { outcomeMessage } from './encounters';
+import { storyText, productInSentence } from './markets';
+import { locale } from './locale';
+import { t } from './i18n';
+import { warnings } from './warnings';
+const logSegment = (text: string, opts: Omit<LogSegment, 'text'> = {}): LogSegment => ({
+  text,
+  ...opts,
+});
+
+/** Older saves predate explicit categories; only their trade messages need inference. */
+export function logCategory(entry: LogEntry): LogCategory {
+  return (
+    entry.category ?? (/^(Bought|Sold) /.test(entry.segments[0]?.text ?? '') ? 'trade' : 'event')
+  );
+}
+
+function movementSegments(changes: Movement[]): LogSegment[] {
+  const risers = changes.filter((c) => c.delta > 0).sort((a, b) => b.delta - a.delta);
+  const fallers = changes.filter((c) => c.delta < 0).sort((a, b) => a.delta - b.delta);
+  if (!risers.length && !fallers.length) {
+    return [logSegment(t('Prices hold steady.'))];
+  }
+
+  const segments: LogSegment[] = [logSegment(t('Prices shift — '))];
+
+  risers.slice(0, 3).forEach((r, i) => {
+    if (i > 0) segments.push(logSegment(', '));
+    segments.push(
+      logSegment(`↑ ${t(getDrug(r.id).name)} +${money(r.delta)}`, { color: 'wine-soft' }),
+    );
+  });
+
+  if (risers.length && fallers.length) segments.push(logSegment('   '));
+
+  fallers.slice(0, 3).forEach((f, i) => {
+    if (i > 0) segments.push(logSegment(', '));
+    segments.push(
+      logSegment(`↓ ${t(getDrug(f.id).name)} −${money(-f.delta)}`, { color: 'forest-soft' }),
+    );
+  });
+
+  return segments;
+}
+
+export function penaltyDescription(p: Penalty) {
+  if (p.lost) return t('Game over');
+  if (p.count === 1) return t('Formal warning');
+  return t(p.damage ? '+{debt} debt and -{damage} health' : '+{debt} debt', {
+    debt: money(p.debt),
+    damage: p.damage,
+  });
+}
+
+const bold = (text: string) => logSegment(text, { bold: true });
+const gold = (text: string) => logSegment(text, { bold: true, color: 'gold-soft' });
+
+// Translators can reorder highlighted values without embedding HTML.
+function rich(template: string, values: Record<string, LogSegment>) {
+  return t(template)
+    .split(/(\{\w+\})/)
+    .filter(Boolean)
+    .map((part) =>
+      part.startsWith('{') ? (values[part.slice(1, -1)] ?? logSegment(part)) : logSegment(part),
+    );
+}
+export function presentEvent(e: CampaignEvent): LogEntry {
+  function entry(
+    kind: LogKind,
+    content: string | LogSegment[],
+    category: LogCategory = 'event',
+  ): LogEntry {
+    return {
+      day: e.day,
+      kind,
+      category,
+      segments: typeof content === 'string' ? [logSegment(content)] : content,
+    };
+  }
+  switch (e.type) {
+    case 'start':
+      return entry(
+        'info',
+        rich('You step off the bus in {city} with {cash}.', {
+          city: bold(t(getCity(e.city).name)),
+          cash: gold(money(e.cash)),
+        }),
+      );
+    case 'loan':
+      return entry(
+        'bad',
+        rich(
+          'The loan shark wants {debt} back by the end of day {deadline}. Interest is {interest}% per day.',
+          {
+            debt: bold(money(e.debt)),
+            deadline: logSegment(String(e.deadline)),
+            interest: logSegment(String(e.interest)),
+          },
+        ).map((s) => ({ ...s, color: 'wine-soft' })),
+      );
+    case 'trade': {
+      const buying = e.direction === 'buy';
+      const parts = rich(buying ? 'Bought {cargo} for {total}' : 'Sold {cargo} for {total}', {
+        cargo: bold(t('{qty}g {name}', { qty: e.qty, name: productInSentence(e.drugId) })),
+        total: bold(money(e.total)),
+      });
+      if (e.city) parts.push(logSegment(' · '), gold(t(getCity(e.city).name)));
+      if (!buying && e.profit)
+        parts.push(
+          logSegment(' · '),
+          logSegment(
+            t(e.profit > 0 ? 'Profit {amount}' : 'Loss {amount}', {
+              amount: money(Math.abs(e.profit)),
+            }),
+            { color: e.profit > 0 ? 'forest-soft' : 'wine-soft' },
+          ),
+        );
+      return entry(buying ? 'info' : e.profit >= 0 ? 'good' : 'bad', parts, 'trade');
+    }
+    case 'payment':
+      return entry(
+        'good',
+        rich(
+          e.remaining
+            ? 'Paid {paid} toward debt. Remaining {balance}'
+            : 'Paid {paid} — debt cleared.',
+          { paid: gold(money(e.paid)), balance: bold(money(e.remaining)) },
+        ),
+      );
+    case 'cleared':
+      return entry('good', t('Survival complete. You are debt-free. The Building phase begins.'));
+    case 'settled':
+      return entry('good', t('Week {week} payment settled.', { week: e.week }));
+    case 'extension':
+      return entry(
+        'info',
+        t('One-day extension granted. {amount} due tomorrow.', { amount: money(e.remaining) }),
+      );
+    case 'miss':
+      return entry(
+        'bad',
+        t('Missed collection {count}. {consequence}.', {
+          count: e.penalty.count,
+          consequence: penaltyDescription(e.penalty),
+        }),
+      );
+    case 'collection':
+      return entry(
+        e.remaining ? 'info' : 'good',
+        t(
+          !e.remaining
+            ? 'Week {week} paid in full. No collection today.'
+            : e.day === e.due
+              ? 'The loan shark is here to collect {amount}.'
+              : 'Loan shark reminder. {amount} due on day {due}.',
+          { week: e.week, amount: money(e.remaining), due: e.due },
+        ),
+      );
+    case 'deadline':
+      return entry('bad', t('Deadline missed. The loan shark closed your operation.'));
+    case 'warning':
+      return entry('bad', t(warnings[e.daysLeft]!));
+    case 'job':
+      return entry('good', t('Street job earned {amount}.', { amount: money(e.amount) }));
+    case 'debug':
+      return entry('good', rich('[DEBUG] {amount} added.', { amount: gold(money(e.amount)) }));
+    case 'remote':
+      return entry(
+        'info',
+        t('Market prices shifted in {cities}.', {
+          cities: e.cities.map((id) => t(getCity(id).name)).join(', '),
+        }),
+        'market',
+      );
+    case 'story':
+      return entry(
+        'info',
+        [gold(t(getCity(e.city).name) + ' · '), logSegment(storyText(e.story, e.product))],
+        'market',
+      );
+    case 'local':
+      return entry(
+        'info',
+        [
+          bold(t(getCity(e.city).name) + ' · '),
+          ...(e.changes ? movementSegments(e.changes) : [logSegment(t('Market prices shifted.'))]),
+        ],
+        'market',
+      );
+    case 'arrival': {
+      const parts = rich('Travelled from {origin} to {destination} for {fare}.', {
+        origin: logSegment(t(getCity(e.origin).name)),
+        destination: bold(t(getCity(e.destination).name)),
+        fare: logSegment(money(e.fare)),
+      });
+      if (e.firstVisit)
+        parts.push(logSegment(t(' Market outlook unlocked.'), { color: 'gold-soft' }));
+      if (e.routes.length)
+        parts.push(
+          logSegment(
+            t(' Now accessible: {cities}.', {
+              cities: e.routes.map((id) => t(getCity(id).name)).join(', '),
+            }),
+          ),
+        );
+      return entry('info', parts);
+    }
+    case 'encounter':
+      return entry('info', [
+        gold(t(ENCOUNTERS[e.outcome.id].title) + ' · '),
+        logSegment(outcomeMessage(e.outcome)),
+      ]);
+  }
+}
+
+// Each locale renders the same append-only history in its own language.
+export function createLogPresenter() {
+  const caches = new Map<string, WeakMap<CampaignEvent, LogEntry>>();
+  return (event: CampaignEvent) => {
+    let cache = caches.get(locale.value);
+    if (!cache) {
+      cache = new WeakMap();
+      caches.set(locale.value, cache);
+    }
+    const previous = cache.get(event);
+    if (previous) return previous;
+    const entry = presentEvent(event);
+    cache.set(event, entry);
+    return entry;
+  };
+}

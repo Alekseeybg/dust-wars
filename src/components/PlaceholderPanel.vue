@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import Panel from './Panel.vue';
 defineProps<{ title: string }>();
 </script>
@@ -6,8 +8,8 @@ defineProps<{ title: string }>();
 <template>
   <Panel :title="title">
     <div class="stub">
-      <p class="stub__title">{{ title }} screen</p>
-      <p class="stub__sub">Not yet built.</p>
+      <p class="stub__title">{{ title }} {{ t('screen') }}</p>
+      <p class="stub__sub">{{ t('Not yet built.') }}</p>
     </div>
   </Panel>
 </template>

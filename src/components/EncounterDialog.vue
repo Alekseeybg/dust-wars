@@ -1,9 +1,11 @@
 ﻿<script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { computed, ref, nextTick, useTemplateRef } from 'vue';
 import { useGameStore } from 'stores/game';
 import { ENCOUNTERS, type EncounterId } from 'data/encounters';
-import { encounterChoices } from 'domain/encounters';
-import { money } from 'utils/format';
+import { presentChoices } from 'src/presentation/encounters';
+import { money } from 'src/presentation/format';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
 
@@ -13,7 +15,7 @@ const scene = computed(() => {
   const id = game.pendingEncounter ?? result.value?.id;
   return id ? ENCOUNTERS[id] : null;
 });
-const choices = computed(() => encounterChoices(game));
+const choices = computed(() => presentChoices(game));
 const continueButton = useTemplateRef<HTMLButtonElement>('continueButton');
 
 async function choose(index: number) {
@@ -28,32 +30,38 @@ async function choose(index: number) {
 </script>
 
 <template>
-  <BaseDialog v-if="scene" :model-value="true" persistent variant="encounter" :title="scene.title">
+  <BaseDialog
+    v-if="scene"
+    :model-value="true"
+    persistent
+    variant="encounter"
+    :title="t(scene.title)"
+  >
     <template #header="{ titleId }">
       <SectionHeading
         :title-id="titleId"
-        :title="scene.title"
-        :subtitle="game.city.name + ' · Day ' + game.day"
+        :title="t(scene.title)"
+        :subtitle="t('{city} · Day {day}', { city: t(game.city.name), day: game.day })"
       />
     </template>
     <div class="scene" :style="{ backgroundPosition: scene.scene }"></div>
     <div class="encounter">
       <dl>
         <div>
-          <dt>Cash</dt>
+          <dt>{{ t('Cash') }}</dt>
           <dd>{{ money(game.cash) }}</dd>
         </div>
         <div>
-          <dt>Health</dt>
+          <dt>{{ t('Health') }}</dt>
           <dd>{{ game.health.current }}</dd>
         </div>
         <div>
-          <dt>Heat</dt>
+          <dt>{{ t('Heat') }}</dt>
           <dd>{{ game.heat }}</dd>
         </div>
         <div>
-          <dt>Free space</dt>
-          <dd>{{ game.freeCapacity }}g</dd>
+          <dt>{{ t('Free space') }}</dt>
+          <dd>{{ game.freeCapacity }}{{ t('g') }}</dd>
         </div>
       </dl>
       <template v-if="result">
@@ -64,11 +72,11 @@ async function choose(index: number) {
           class="section-action section-action--block section-action--accent"
           @click="result = null"
         >
-          Continue
+          {{ t('Continue') }}
         </button>
       </template>
       <template v-else>
-        <p>{{ scene.story }}</p>
+        <p>{{ t(scene.story) }}</p>
         <button
           v-for="(choice, i) in choices"
           :key="choice.label"
@@ -83,6 +91,7 @@ async function choose(index: number) {
       </template>
     </div>
   </BaseDialog>
+  <slot v-else />
 </template>
 
 <style scoped lang="scss">

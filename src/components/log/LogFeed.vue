@@ -1,19 +1,24 @@
 <script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+
 import { vDragScroll } from '../dragScroll';
 import { computed, ref, watch } from 'vue';
-import type { LogEntry } from 'types';
+import type { LogEntry } from 'src/presentation/logTypes';
 import LogEntries from '../LogEntries.vue';
 import type { LogFilter } from './types';
 import { useLogFeed } from './useLogFeed';
 
 const props = defineProps<{ entries: readonly LogEntry[]; compact?: boolean }>();
 const filter = defineModel<LogFilter>('filter', { default: 'all' });
-const filters = [
-  { value: 'all', label: 'All' },
-  { value: 'trade', label: 'Trades' },
-  { value: 'event', label: 'Events' },
-  { value: 'market', label: 'Market News' },
-] as const;
+const filters = computed(
+  () =>
+    [
+      { value: 'all', label: t('All') },
+      { value: 'trade', label: t('Trades') },
+      { value: 'event', label: t('Events') },
+      { value: 'market', label: t('Market News') },
+    ] as const,
+);
 
 const { counts, visibleEntries } = useLogFeed(() => props.entries, filter);
 const body = ref<HTMLElement>();
@@ -21,18 +26,18 @@ watch([filter, () => props.entries.length], () => {
   if (props.compact) body.value?.scrollTo(0, 0);
 });
 const emptyMessage = computed(() => {
-  if (filter.value === 'trade') return 'Your purchases and sales will appear here.';
+  if (filter.value === 'trade') return t('Your purchases and sales will appear here.');
   if (filter.value === 'market')
-    return 'Neighborhood price changes and market stories will appear here.';
-  if (filter.value === 'event') return 'Street events will appear here.';
-  return 'Your activity will appear here as the game unfolds.';
+    return t('Neighborhood price changes and market stories will appear here.');
+  if (filter.value === 'event') return t('Street events will appear here.');
+  return t('Your activity will appear here as the game unfolds.');
 });
 </script>
 
 <template>
   <div class="log-feed">
     <div class="log-feed__toolbar">
-      <div class="log-feed__filters" role="group" aria-label="Filter street log">
+      <div class="log-feed__filters" role="group" :aria-label="t('Filter street log')">
         <button
           v-for="option in filters"
           :key="option.value"
@@ -40,7 +45,9 @@ const emptyMessage = computed(() => {
           class="log-feed__filter"
           :class="{ 'is-active': filter === option.value }"
           :aria-pressed="filter === option.value"
-          :aria-label="`${option.label}, ${counts[option.value]} entries`"
+          :aria-label="
+            t('{label}, {count} entries', { label: option.label, count: counts[option.value] })
+          "
           @click="filter = option.value"
         >
           {{ option.label }}
@@ -62,10 +69,12 @@ const emptyMessage = computed(() => {
         </svg>
         <strong>{{
           filter === 'market'
-            ? 'No market news yet'
+            ? t('No market news yet')
             : filter === 'all'
-              ? 'No activity yet'
-              : `No ${filter === 'trade' ? 'trades' : 'events'} yet`
+              ? t('No activity yet')
+              : filter === 'trade'
+                ? t('No trades yet')
+                : t('No events yet')
         }}</strong>
         <span>{{ emptyMessage }}</span>
       </div>
@@ -170,7 +179,7 @@ const emptyMessage = computed(() => {
   font-size: var(--fs-note);
   line-height: 1.5;
 }
-@media (max-width: 520px) {
+@mixin compact-log {
   .log-feed__toolbar {
     padding: 10px;
   }
@@ -190,6 +199,13 @@ const emptyMessage = computed(() => {
   .log-feed__body {
     padding: 10px 12px;
   }
+}
+
+@media (max-width: 520px) {
+  @include compact-log;
+}
+@container dialog (max-width:600px) {
+  @include compact-log;
 }
 
 @media (prefers-reduced-motion: reduce) {

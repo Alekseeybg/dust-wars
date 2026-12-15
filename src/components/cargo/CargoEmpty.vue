@@ -1,10 +1,13 @@
+<script setup lang="ts">
+import { t } from 'src/presentation/i18n';
+</script>
 <template>
   <div class="cargo-empty">
     <svg viewBox="0 0 32 32" aria-hidden="true">
       <path d="m5 10 11-6 11 6v13l-11 6-11-6V10Zm0 0 11 6 11-6M16 16v13M10.5 7l11 6v5" />
     </svg>
-    <strong>Your hold is empty</strong>
-    <p>Market purchases appear here.</p>
+    <strong>{{ t('Your hold is empty') }}</strong>
+    <p>{{ t('Market purchases appear here.') }}</p>
   </div>
 </template>
 

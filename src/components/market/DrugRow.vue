@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { compactMoney } from 'src/presentation/format';
+import { t } from 'src/presentation/i18n';
+
 import { computed, ref } from 'vue';
 import { QMenu, QTooltip } from 'quasar';
 import type { DrugId, PricePoint, PriceTrend } from 'types';
@@ -15,11 +18,11 @@ const emit = defineEmits<{
   buy: [drugId: DrugId, qty: number];
   sell: [drugId: DrugId, qty: number];
 }>();
-const trendLabel: Record<PriceTrend, string> = {
-  up: 'Price is rising',
-  down: 'Price is falling',
-  flat: 'Price is holding steady',
-};
+const trendLabel = computed<Record<PriceTrend, string>>(() => ({
+  up: t('Price is rising'),
+  down: t('Price is falling'),
+  flat: t('Price is holding steady'),
+}));
 const hasHistory = computed(() => props.history.length >= 2);
 const historyTrigger = ref<HTMLButtonElement>();
 const historyHeading = ref<HTMLDivElement>();
@@ -49,7 +52,7 @@ const historyRows = computed(() =>
           ? ''
           : delta === 0
             ? '—'
-            : `${delta > 0 ? '+' : '−'}$${Math.abs(delta)}`,
+            : `${delta > 0 ? '+' : '−'}${compactMoney(Math.abs(delta))}`,
       deltaClass: delta === undefined || delta === 0 ? 'flat' : delta > 0 ? 'up' : 'down',
     };
   }),
@@ -61,8 +64,8 @@ const historyRows = computed(() =>
     <span class="row__swatch" :style="{ background: props.row.drug.swatch }" />
 
     <div class="row__name-block">
-      <span class="row__name">{{ props.row.drug.name }}</span>
-      <span class="row__tier">{{ props.row.drug.tier }}</span>
+      <span class="row__name">{{ t(props.row.drug.name) }}</span>
+      <span class="row__tier">{{ t(props.row.drug.tier) }}</span>
 
       <QTooltip
         class="dust-tip"
@@ -71,8 +74,8 @@ const historyRows = computed(() =>
         :offset="[0, 12]"
         :delay="340"
       >
-        <div class="dust-tip__name">{{ props.row.drug.name }}</div>
-        <div class="dust-tip__desc">{{ props.row.drug.description }}</div>
+        <div class="dust-tip__name">{{ t(props.row.drug.name) }}</div>
+        <div class="dust-tip__desc">{{ t(props.row.drug.description) }}</div>
       </QTooltip>
     </div>
 
@@ -80,14 +83,16 @@ const historyRows = computed(() =>
       class="row__owned mono row__cell row__divided"
       :class="{ 'row__owned--empty': props.row.held === 0 }"
     >
-      {{ props.row.held }}
+      <Transition name="value"
+        ><span :key="props.row.held">{{ props.row.held }}</span></Transition
+      >
     </span>
 
     <div class="row__price-block row__cell row__divided">
       <div class="row__price-main">
         <span class="row__price mono"
           ><Transition name="value"
-            ><span :key="props.row.price">${{ props.row.price }}</span></Transition
+            ><span :key="props.row.price">{{ compactMoney(props.row.price) }}</span></Transition
           ></span
         >
         <span
@@ -113,10 +118,14 @@ const historyRows = computed(() =>
           type="button"
           :disabled="!hasHistory"
           :aria-label="
-            hasHistory ? 'View price history' : 'Price history will appear after the market changes'
+            hasHistory
+              ? t('View price history')
+              : t('Price history will appear after the market changes')
           "
           :title="
-            hasHistory ? 'View price history' : 'Price history will appear after the market changes'
+            hasHistory
+              ? t('View price history')
+              : t('Price history will appear after the market changes')
           "
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -131,15 +140,17 @@ const historyRows = computed(() =>
             :offset="[0, 10]"
             @show="positionHistoryPointer"
           >
-            <div ref="historyHeading" class="price-history-menu__head">Price History</div>
+            <div ref="historyHeading" class="price-history-menu__head">
+              {{ t('Price History') }}
+            </div>
             <ul class="price-history">
               <li
                 v-for="(point, i) in historyRows"
                 :key="`${point.day}-${i}`"
                 class="price-history__row"
               >
-                <span class="price-history__day mono">Day {{ point.day }}</span>
-                <span class="price-history__price mono">${{ point.price }}</span>
+                <span class="price-history__day mono">{{ t('Day') }} {{ point.day }}</span>
+                <span class="price-history__price mono">{{ compactMoney(point.price) }}</span>
                 <span
                   class="price-history__delta mono"
                   :class="`price-history__delta--${point.deltaClass}`"

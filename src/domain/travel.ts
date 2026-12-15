@@ -1,7 +1,7 @@
 import { isFinalDay } from './debt';
 import { CONFIG } from 'data/config';
 import { CITIES, getCity } from 'data/cities';
-import type { CityId, GameState } from 'types';
+import type { FailureCode, CityId, GameState } from 'types';
 
 export type Discovery = 'locked' | 'accessible' | 'unlocked';
 
@@ -24,7 +24,7 @@ export function restoreVisits(state: GameState) {
 }
 
 export function planTravel(
-  state: Pick<GameState, 'cityId' | 'cash' | 'day' | 'debt' | 'visitedCities'>,
+  state: Pick<GameState, 'cityId' | 'cash' | 'day' | 'rules' | 'debt' | 'visitedCities'>,
   destination: CityId,
 ) {
   const origin = getCity(state.cityId);
@@ -32,16 +32,18 @@ export function planTravel(
   const status = discoveryStatus(state.visitedCities, destination);
   const miles =
     Math.round(
-      (Math.hypot(origin.x - target.x, origin.y - target.y) / CONFIG.MAP_UNITS_PER_MILE) * 10,
+      (Math.hypot(origin.travelX - target.travelX, origin.travelY - target.travelY) /
+        CONFIG.MAP_UNITS_PER_MILE) *
+        10,
     ) / 10;
   const rawFare = CONFIG.BASE_FARE + miles * CONFIG.FARE_PER_MILE;
   const fare = Math.min(CONFIG.MAX_FARE, Math.round(rawFare / 5) * 5);
   const arrival = state.day + 1;
-  let reason = '';
-  if (isFinalDay(state)) reason = 'Travel takes a day. Clear your debt before leaving.';
-  else if (state.cityId === destination) reason = 'You are already here.';
-  else if (status === 'locked') reason = 'Visit a neighboring district to open this route.';
-  else if (state.cash < fare) reason = 'Not enough cash for this fare.';
+  let reason: FailureCode | '' = '';
+  if (isFinalDay(state)) reason = 'deadline';
+  else if (state.cityId === destination) reason = 'sameCity';
+  else if (status === 'locked') reason = 'lockedRoute';
+  else if (state.cash < fare) reason = 'fare';
   return { ok: !reason, status, reason, fare, arrival, miles };
 }
 
