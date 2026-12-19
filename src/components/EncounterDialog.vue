@@ -9,11 +9,34 @@ import { money } from 'src/presentation/format';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
 
+import robbery from 'src/assets/events/robbery.jpg';
+import stranger from 'src/assets/events/stranger.jpg';
+import crate from 'src/assets/events/crate.jpg';
+import checkpoint from 'src/assets/events/checkpoint.jpg';
+import merchant from 'src/assets/events/merchant.jpg';
+import rumors from 'src/assets/events/rumors.jpg';
+import clinic from 'src/assets/events/clinic.jpg';
+import shift from 'src/assets/events/shift.jpg';
+import wallet from 'src/assets/events/wallet.jpg';
+import diner from 'src/assets/events/diner.jpg';
+
+const illustrations = {
+  robbery,
+  stranger,
+  crate,
+  checkpoint,
+  merchant,
+  rumors,
+  clinic,
+  shift,
+  wallet,
+  diner,
+} satisfies Record<EncounterId, string>;
 const game = useGameStore();
 const result = ref<{ id: EncounterId; message: string } | null>(null);
 const scene = computed(() => {
   const id = game.pendingEncounter ?? result.value?.id;
-  return id ? ENCOUNTERS[id] : null;
+  return id ? { ...ENCOUNTERS[id], art: illustrations[id] } : null;
 });
 const choices = computed(() => presentChoices(game));
 const continueButton = useTemplateRef<HTMLButtonElement>('continueButton');
@@ -39,14 +62,15 @@ async function choose(index: number) {
   >
     <template #header="{ titleId }">
       <SectionHeading
+        class="section-heading--ink"
         :title-id="titleId"
         :title="t(scene.title)"
         :subtitle="t('{city} · Day {day}', { city: t(game.city.name), day: game.day })"
       />
     </template>
-    <div class="scene" :style="{ backgroundPosition: scene.scene }"></div>
+    <div class="scene" :style="{ '--scene': 'url(' + scene.art + ')' }"></div>
     <div class="encounter">
-      <dl>
+      <dl class="event-stats">
         <div>
           <dt>{{ t('Cash') }}</dt>
           <dd>{{ money(game.cash) }}</dd>
@@ -98,35 +122,23 @@ async function choose(index: number) {
 .scene {
   flex: none;
   aspect-ratio: 2/1;
-  background: url('../assets/encounters.png') no-repeat;
-  background-size: 200% 500%;
+  background:
+    linear-gradient(0deg, #08080a, transparent 16%),
+    var(--print-grain),
+    var(--scene) center / cover no-repeat;
   box-shadow: inset 0 -12px 22px -12px #000;
 }
 .encounter {
   display: grid;
   gap: 8px;
   padding: 16px 20px 20px;
-  background: var(--bg-panel);
+  background: transparent;
 }
-dl {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 0;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--stroke-2);
-}
-dt {
-  font: 600 var(--fs-caption) var(--sans);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
+dl.event-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 dd {
-  margin: 4px 0 0;
-  font: 600 var(--fs-sm) var(--mono);
-  color: var(--text);
+  font-family: var(--mono);
 }
 p {
   font-size: var(--fs-sm);
@@ -146,7 +158,21 @@ p {
   line-height: 1.4;
   justify-content: space-between;
   text-align: left;
-  color: #eeeae2;
+  color: var(--paper);
+  border-left: 3px solid var(--ember);
+  background: linear-gradient(115deg, #222126 0 12%, #171719 12%);
+  &:hover:enabled,
+  &:focus-visible {
+    border-left-color: #ffcd67;
+    background: linear-gradient(115deg, #382116, #19191b 65%);
+  }
+  &:disabled {
+    border-left-color: #555;
+  }
+}
+p[role='status'] {
+  border-left: 3px solid var(--ember);
+  padding-left: 12px;
 }
 .effects {
   font-size: var(--fs-detail);
@@ -166,8 +192,17 @@ p {
     gap: 3px;
     padding: 9px 12px;
   }
-  dl {
-    gap: 6px;
+  dl.event-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 8px;
+    div:nth-child(odd) {
+      border-left: none;
+    }
+  }
+}
+@container event (max-width: 325px) {
+  dl.event-stats {
+    grid-template-columns: 1fr;
   }
 }
 </style>

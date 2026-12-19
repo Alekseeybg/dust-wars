@@ -10,7 +10,7 @@ import { headline } from 'src/presentation/markets';
 import { useGameStore } from 'stores/game';
 import type { Discovery } from 'stores/game';
 import { distance, money } from 'src/presentation/format';
-import { districts } from '../map/districts';
+import DestinationArt from 'components/DestinationArt.vue';
 
 defineProps<{ trip: Discovery }>();
 const game = useGameStore();
@@ -31,7 +31,7 @@ const demand = computed(() =>
   >
     <template #header="{ titleId }">
       <div class="hero">
-        <div class="skyline" :style="{ backgroundPosition: districts[game.cityId].skyline }" />
+        <DestinationArt class="skyline" :city="game.cityId" />
         <button
           type="button"
           class="dust-dialog__close"
@@ -82,7 +82,7 @@ const demand = computed(() =>
         /></span>
         <b class="mono">{{ game.visitedCities.length }} / {{ CITIES.length }}</b>
       </div>
-      <dl>
+      <dl class="event-stats">
         <div>
           <dt>{{ t('Travel time') }}</dt>
           <dd>{{ t('1 day') }}</dd>
@@ -145,15 +145,12 @@ const demand = computed(() =>
 }
 .skyline {
   inset: auto 0;
-  top: 50%;
-  transform: translateY(-50%);
-  aspect-ratio: 1.5;
-  background: url('../../assets/skylines.png') no-repeat;
-  background-size: 300% 300%;
+  top: 0;
 }
 .hero::after {
   content: '';
   background:
+    var(--print-grain),
     linear-gradient(0deg, #101010 0%, rgba(0, 0, 0, 0.68) 40%, transparent 100%),
     linear-gradient(90deg, rgba(0, 0, 0, 0.48), transparent);
 }
@@ -173,21 +170,19 @@ const demand = computed(() =>
 }
 .eyebrow,
 h3 {
-  font-size: var(--fs-label);
+  font: 800 var(--fs-value)/1.2 var(--display);
   text-transform: uppercase;
-  letter-spacing: 0.13em;
-  font-weight: 700;
-  color: var(--gold-soft);
-  line-height: 1.45;
+  letter-spacing: 0.035em;
+  color: #ffac5c;
   margin: 0;
 }
 h2 {
   margin: 5px 0;
-  font-size: 32px;
-  font-weight: 750;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  color: white;
+  font: 800 clamp(30px, 7vw, 44px)/1.1 var(--display);
+  transform: skew(-8deg);
+  text-transform: uppercase;
+  color: var(--paper);
+  text-shadow: var(--ink-shadow);
 }
 p {
   margin: 0;
@@ -206,40 +201,40 @@ p {
 .warning {
   color: var(--gold-soft);
 }
+.progress b {
+  white-space: nowrap;
+}
+@container event (max-width: 325px) {
+  .progress {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .progress .meter {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
 .meter {
   display: flex;
   flex: 1;
+  min-width: 65px;
   gap: 3px;
 }
 .meter i {
   flex: 1;
-  height: 5px;
+  height: 9px;
+  transform: skew(-14deg);
   background: #393939;
   border-radius: 2px;
 }
 .meter .filled {
-  background: var(--gold-soft);
+  background: linear-gradient(110deg, var(--ember), #ffcb62);
 }
-dl {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 16px 0 0;
-  padding: 12px 0;
-  border-radius: 8px;
-  background: #191919;
-  border: 1px solid var(--stroke);
-  text-align: center;
-}
-dl div + div {
-  border-left: 1px solid var(--stroke);
-}
-dt {
-  font-size: var(--fs-note);
-  color: var(--muted);
+dl.event-stats {
+  margin-top: 16px;
 }
 dd {
-  margin: 3px 0 0;
-  font: 600 var(--fs-sm) var(--mono);
+  font-family: var(--mono);
 }
 .entry {
   padding: 15px 0;
@@ -254,6 +249,7 @@ h3 {
   flex-wrap: wrap;
 }
 .routes span {
+  color: var(--paper);
   font-weight: 600;
   font-size: var(--fs-control);
 }
@@ -275,6 +271,7 @@ h3 {
 @media (max-height: 500px) {
   .hero {
     padding-block: 12px;
+    padding-right: 48px;
   }
   h2 {
     font-size: 24px;

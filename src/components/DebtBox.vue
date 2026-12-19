@@ -69,6 +69,7 @@ function payDebt() {
   <Panel :title="t('Debt')" variant="sidebar">
     <template #header
       ><SectionHeading
+        illustration="collector"
         :title="t('Debt')"
         :subtitle="debt ? t('Due day {day}', { day: game.rules.deadline }) : t('Paid in full')"
     /></template>

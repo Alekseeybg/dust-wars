@@ -1,9 +1,23 @@
 <script setup lang="ts">
-defineProps<{ title: string; subtitle?: string; titleId?: string }>();
+import collectorUrl from 'src/assets/events/collector.jpg';
+import taxi from 'src/assets/market/taxi.jpg';
+import bag from 'src/assets/market/bag.jpg';
+import log from 'src/assets/market/log.jpg';
+const pictures = { taxi, bag, log, collector: collectorUrl };
+defineProps<{
+  title: string;
+  subtitle?: string;
+  titleId?: string;
+  illustration?: keyof typeof pictures;
+}>();
 </script>
 
 <template>
-  <div class="section-heading">
+  <div
+    class="section-heading"
+    :data-art="illustration"
+    :style="illustration ? { '--picture': 'url(' + pictures[illustration] + ')' } : undefined"
+  >
     <div class="section-heading__titles">
       <h2 :id="titleId" class="section-heading__title">{{ title }}</h2>
       <span v-if="subtitle" class="section-heading__subtitle">
@@ -71,5 +85,136 @@ defineProps<{ title: string; subtitle?: string; titleId?: string }>();
     padding: 10px 12px;
     min-height: 66px;
   }
+}
+
+.section-heading[data-art] {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  padding: 12px 18px;
+  min-height: clamp(82px, 6.2vw, 104px);
+  overflow: hidden;
+  background: #080808;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(100%, 440px);
+    z-index: -1;
+    background:
+      var(--print-grain),
+      linear-gradient(90deg, #080808 0%, transparent 68%),
+      var(--picture) right 35% / cover no-repeat;
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    inset: auto 0 0;
+    height: 3px;
+    mask: var(--brush);
+    background: linear-gradient(90deg, transparent, var(--ember), transparent);
+  }
+  &[data-art='log'] {
+    display: grid;
+    min-height: 74px;
+    &::before {
+      inset: 0 auto 0 0;
+      width: 46%;
+      background:
+        var(--print-grain),
+        linear-gradient(270deg, #080808, transparent 85%),
+        var(--picture) left 48% / cover no-repeat;
+    }
+    .section-heading__titles {
+      align-items: center;
+      &::before {
+        inset: -10% -22%;
+      }
+    }
+    .section-heading__action {
+      position: relative;
+    }
+  }
+  &[data-art='collector'] {
+    &::before {
+      width: min(72%, 320px);
+      background-position:
+        center,
+        center,
+        right 8%;
+    }
+  }
+  .section-heading__titles {
+    align-items: flex-start;
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: -12% -25% -12% -50%;
+      background: #080808e8;
+      mask: var(--brush);
+    }
+    gap: 4px;
+    text-shadow: 0 2px 3px #000;
+    transform: rotate(-2deg);
+  }
+  .section-heading__title {
+    font: 800 clamp(26px, 1.9vw, 34px)/1.08 var(--display);
+    letter-spacing: 0.022em;
+    padding: 0;
+    color: var(--paper);
+    text-shadow: var(--ink-shadow);
+    transform: skewX(-9deg);
+  }
+  .section-heading__subtitle {
+    color: #f3e7d0;
+    font-size: var(--fs-detail);
+  }
+}
+@media (max-width: 1040px) {
+  .section-heading[data-art] {
+    min-height: 70px;
+  }
+}
+.section-heading--ink {
+  display: flex;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+  min-height: 76px;
+  padding: 10px;
+  background:
+    linear-gradient(105deg, transparent 34%, #09090bef 46% 61%, transparent 84%), var(--dots),
+    linear-gradient(116deg, #be3219, #ff8836 16%, #1b2233 32%, #08090d 65%, #293247);
+  border-bottom: 3px solid #060607;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 5% 3%;
+    background: #070709;
+    mask: var(--brush);
+    z-index: -1;
+    transform: rotate(-1deg);
+  }
+}
+.section-heading--ink .section-heading__action:empty {
+  display: none;
+}
+.section-heading--ink .section-heading__titles {
+  padding-inline: 8px;
+  gap: 3px;
+  transform: skew(-9deg) rotate(-1deg);
+}
+.section-heading--ink .section-heading__title {
+  color: var(--paper);
+  font: 800 clamp(28px, 2.2vw, 38px)/1 var(--display);
+  letter-spacing: 0.035em;
+  padding: 0;
+  text-shadow: var(--ink-shadow);
+}
+.section-heading--ink .section-heading__subtitle {
+  color: #ffab5c;
+  font-weight: 700;
 }
 </style>

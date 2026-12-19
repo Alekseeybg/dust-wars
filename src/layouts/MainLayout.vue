@@ -42,6 +42,7 @@ const headerHeight = ref(0);
 </template>
 
 <style lang="scss" scoped>
+@use '../css/components/ink-frame';
 .shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(
@@ -66,6 +67,11 @@ const headerHeight = ref(0);
   min-width: 0;
 }
 
+.shell__sidebar > :deep(.panel),
+.shell__main :deep(:is(.market-panel, .street-log)) {
+  position: relative;
+  @include ink-frame.frame;
+}
 .shell__sidebar {
   display: flex;
   flex-direction: column;

@@ -6,6 +6,8 @@ import { useRouter } from 'vue-router';
 import { useGameStore } from 'stores/game';
 import { tradeQuote } from 'domain/pricing';
 import { money } from 'src/presentation/format';
+import DestinationArt from './DestinationArt.vue';
+import collectorUrl from 'src/assets/events/collector.jpg';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
 
@@ -46,12 +48,17 @@ function proceed() {
   <BaseDialog v-model="visible" variant="survival" persistent :title="title">
     <template #header="{ titleId }">
       <SectionHeading
+        class="section-heading--ink"
         :title-id="titleId"
         :title="title"
         :subtitle="t('Day {day} · {city}', { day: game.day, city: t(game.city.name) })"
       />
     </template>
-    <div class="result">
+    <div class="scene" aria-hidden="true">
+      <img v-if="lost" :src="collectorUrl" alt="" />
+      <DestinationArt v-else :city="game.cityId" />
+    </div>
+    <div class="result" :class="{ lost }">
       <p>
         {{
           lost
@@ -90,17 +97,42 @@ function proceed() {
   </BaseDialog>
 </template>
 <style scoped>
+.scene {
+  position: relative;
+  flex: none;
+  height: clamp(90px, 22dvh, 220px);
+}
+.scene > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 16%;
+}
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 65%, #101012), var(--print-grain);
+}
 .result {
   padding: 20px;
   font-size: var(--fs-control);
   line-height: 1.55;
-  background: var(--bg-panel);
+  --outcome: var(--forest-soft);
+}
+.lost {
+  --outcome: var(--wine-soft);
 }
 p {
   margin: 0;
+  color: var(--paper);
+  padding-left: 12px;
+  border-left: 3px solid var(--outcome);
 }
 dl {
   margin: 16px 0;
+  background: #080809;
+  padding-inline: 12px;
 }
 dl div {
   display: flex;
@@ -110,11 +142,14 @@ dl div {
   border-top: 1px solid var(--stroke);
 }
 dt {
-  color: var(--muted);
+  color: #d3c8b7;
+  font: 700 var(--fs-base)/1.2 var(--display);
+  text-transform: uppercase;
 }
 dd {
   margin: 0;
   font: 600 var(--fs-base) var(--mono);
+  white-space: nowrap;
 }
 .loss {
   color: var(--wine-soft);

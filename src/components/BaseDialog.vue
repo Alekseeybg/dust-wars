@@ -10,9 +10,10 @@ const show = defineModel<boolean>({ required: true });
 const props = defineProps<{
   title: string;
   subtitle?: string;
-  variant: 'discovery' | 'cargo' | 'log' | 'survival' | 'encounter';
+  variant: 'discovery' | 'cargo' | 'log' | 'survival' | 'encounter' | 'confirm';
   persistent?: boolean;
 }>();
+const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const adjustable = computed(() => props.variant === 'cargo' || props.variant === 'log');
 const { panel, positioned, style, start, onKey, reset, captureDefault } = useDialogWindow();
 const emit = defineEmits<{ show: [] }>();
@@ -36,7 +37,14 @@ defineExpose({ scrollTo, scrollToTop });
 </script>
 
 <template>
-  <QDialog v-model="show" :persistent="persistent" @show="onShow">
+  <QDialog
+    v-model="show"
+    :persistent="persistent"
+    transition-show="dust"
+    transition-hide="dust"
+    :transition-duration="motion.matches ? 0 : 180"
+    @show="onShow"
+  >
     <div
       ref="panel"
       class="dust-dialog"

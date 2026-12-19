@@ -1,5 +1,7 @@
 # UI proposals for approval
 
+> Historical review. Some findings have since been resolved. Use the [roadmap](../ROADMAP.md) and [known issues](KNOWN_ISSUES.md) for current status.
+
 These proposals come from the component and stylesheet review. They have
 not been implemented or evaluated through a browser screenshot. Keep the
 current dark surfaces, antique gold, muted green/red accents and monospace

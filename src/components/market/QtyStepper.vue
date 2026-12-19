@@ -69,10 +69,9 @@ function onInput(event: Event) {
   display: inline-flex;
   align-items: stretch;
   height: calc(34px + 3 * var(--desktop-step));
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 58%), rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(214, 204, 184, 0.1);
-  border-radius: 8px;
+  background: linear-gradient(115deg, #19191b 0 24%, #080809 24% 76%, #19191b 76%);
+  border: 1px solid rgba(214, 204, 184, 0.24);
+  border-radius: 2px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.04),
     inset 0 -1px 0 rgba(0, 0, 0, 0.32);

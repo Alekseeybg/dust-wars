@@ -224,3 +224,13 @@
     display: none;
   }
 }
+
+.section-action--danger {
+  color: #ffb1a2;
+  background: #441c1a;
+  border-color: #af4a36;
+  &:hover:enabled {
+    color: white;
+    background: #62231e;
+  }
+}

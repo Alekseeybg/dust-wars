@@ -5,6 +5,7 @@ import { t } from 'src/presentation/i18n';
 
 import { notify } from 'src/presentation/notify';
 import { useGameStore } from 'stores/game';
+import RunConfirmation from './RunConfirmation.vue';
 import Panel from './Panel.vue';
 
 const game = useGameStore();
@@ -55,9 +56,8 @@ function addMoney(event: MouseEvent) {
   };
 }
 
+const confirmingReset = ref(false);
 function reset() {
-  const confirmed = window.confirm(t('Reset the game? This wipes the save and starts a new run.'));
-  if (!confirmed) return;
   game.reset();
   clicks = sequence = 0;
   previous = '';
@@ -73,12 +73,23 @@ function reset() {
         <span>+{{ money(2000) }}</span>
         <span class="btn__value mono">$</span>
       </button>
-      <button class="btn btn--block btn--lg btn--danger" type="button" @click="reset">
+      <button
+        class="btn btn--block btn--lg btn--danger"
+        type="button"
+        @click="confirmingReset = true"
+      >
         <span>{{ t('Reset Game') }}</span>
         <span class="btn__value mono">↻</span>
       </button>
     </div>
   </Panel>
+  <RunConfirmation
+    v-model="confirmingReset"
+    :title="t('Reset Game')"
+    :message="t('Reset the game? This wipes the save and starts a new run.')"
+    :action="t('Start new run')"
+    @confirm="reset"
+  />
   <Teleport to="body">
     <div
       v-if="taunt"

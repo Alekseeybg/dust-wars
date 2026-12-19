@@ -27,7 +27,7 @@ function openDialog(drugId: DrugId | null = null) {
 <template>
   <Panel class="cargo-hold" :title="t('Cargo Hold')" variant="sidebar">
     <template #header>
-      <SectionHeading :title="t('Cargo Hold')" :subtitle="t('Inventory')" />
+      <SectionHeading illustration="bag" :title="t('Cargo Hold')" :subtitle="t('Inventory')" />
     </template>
 
     <CargoCapacity :used="used" :capacity="capacity" />
@@ -88,9 +88,9 @@ function openDialog(drugId: DrugId | null = null) {
   padding: 9px 11px;
   text-align: left;
   font-family: var(--sans);
-  background: #131315;
+  background: linear-gradient(112deg, #1d1d1f 0 12%, #131315 12%);
   border: 0;
-  border-radius: 6px;
+  border-radius: 2px;
   cursor: pointer;
   transition: background var(--t-fast);
 }

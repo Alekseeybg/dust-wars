@@ -9,3 +9,66 @@
   top: 0;
   z-index: 1;
 }
+
+:is(.street-log, .dust-dialog--log) .log-feed {
+  .log-feed__filters {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .log-feed__filter {
+    font: 800 var(--fs-base)/1.15 var(--display);
+    color: #e1d7c6;
+    padding-inline: clamp(5px, 2cqw, 16px);
+    letter-spacing: 0.025em;
+    position: relative;
+    isolation: isolate;
+    border-radius: 2px;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      mask: var(--brush);
+      background: var(--hot-gold);
+      opacity: 0;
+      transition: opacity 140ms ease;
+    }
+    &:hover,
+    &:focus-visible,
+    &.is-active {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      &::before {
+        opacity: 0.22;
+      }
+    }
+    &.is-active {
+      color: #111;
+      &::before {
+        opacity: 1;
+      }
+      .log-feed__count {
+        color: #17120c;
+        background: #0001;
+      }
+    }
+  }
+  .log-feed__count {
+    font-size: var(--fs-note);
+    color: #cabca6;
+  }
+  .entries {
+    --forest-soft: #b7d48c;
+    --wine-soft: #ee9284;
+  }
+  .entry {
+    background: #111;
+    border-color: #e7c58724;
+  }
+  .entry:nth-child(even) {
+    background: #151515;
+  }
+}

@@ -51,18 +51,18 @@ dl div {
   gap: 6px;
 }
 h4 {
-  font: 700 var(--fs-label)/1.4 var(--sans);
+  font: 800 var(--fs-value)/1.2 var(--display);
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.035em;
   margin: 0;
-  color: var(--gold-soft);
+  color: var(--ember);
 }
 header span {
   font-weight: 600;
   color: var(--forest-soft);
 }
 header .stale {
-  color: var(--gold-soft);
+  color: var(--ember);
 }
 p {
   font-size: var(--fs-note);
@@ -83,6 +83,7 @@ dt {
   color: #c6c2bc;
 }
 dd {
+  color: var(--paper);
   font-weight: 600;
   margin: 0;
 }

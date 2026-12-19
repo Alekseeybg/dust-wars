@@ -48,8 +48,7 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
 }
 .heat__label {
   color: var(--header-muted, var(--muted));
-  font-size: var(--fs-caption);
-  font-weight: 600;
+  font: 800 var(--fs-control)/1 var(--display);
   letter-spacing: 0.1em;
   line-height: 1;
   text-transform: uppercase;
@@ -73,12 +72,12 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
   height: 12px;
 }
 .meter__pip {
-  flex: 0 0 auto;
-  width: 6px;
-  height: 10px;
-  background: #222d38;
+  transform: skewX(-12deg);
+  flex: 1;
+  height: 13px;
+  background: #303030;
   border: 1px solid rgba(166, 184, 200, 0.12);
-  border-radius: 2px;
+  border-radius: 1px;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
   transition:
     background var(--t-med),
@@ -108,7 +107,7 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
 }
 @media (max-width: 600px) {
   .heat__label {
-    font-size: 9px;
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

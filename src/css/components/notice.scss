@@ -1,5 +1,5 @@
 .q-notification.game-notice {
-  --accent: var(--gold-soft);
+  --accent: var(--ember);
   width: clamp(350px, 24vw, 410px);
   max-width: calc(100% - 24px);
   margin: 10px max(20px, (100vw - var(--shell-width)) / 2 + 20px) 8px 0;
@@ -7,13 +7,13 @@
   padding: 5px 18px;
   border: 1px solid #ffffff24;
   border-left: 3px solid var(--accent);
-  border-radius: 10px;
-  background: linear-gradient(#1b1b1b, #0d0d0d);
+  border-radius: 3px;
+  background: linear-gradient(110deg, transparent 30px, #101012 76px), var(--dots), #30261f;
   box-shadow:
     inset 0 1px #ffffff0a,
     0 8px 28px #000b;
-  color: #f4ede2;
-  font: 600 var(--fs-value)/1.35 var(--sans);
+  font: 800 calc(var(--fs-value) + 2px)/1.2 var(--display);
+  color: var(--paper);
   pointer-events: none;
   transition:
     transform 220ms ease-out,
@@ -27,14 +27,17 @@
   }
 
   .q-notification__icon {
-    color: var(--accent);
-    font-size: 26px;
+    color: #100c09;
+    background: var(--accent);
+    width: 36px;
+    height: 36px;
+    clip-path: polygon(8% 0, 100% 4%, 92% 100%, 0 96%);
+    font-size: 24px;
     margin-right: 12px;
   }
   .q-notification__caption {
     margin-top: 4px;
-    font-size: var(--fs-sm);
-    font-weight: 500;
+    font: 500 var(--fs-control)/1.4 var(--sans);
     color: var(--gold-soft);
     opacity: 1;
   }
@@ -48,7 +51,7 @@
     width: calc(100% - 24px);
     margin: 8px 12px 2px;
     padding-inline: 14px;
-    font-size: var(--fs-base);
+    font-size: var(--fs-value);
   }
   @media (prefers-reduced-motion: reduce) {
     transition: opacity 100ms;

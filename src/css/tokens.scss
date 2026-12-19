@@ -1,4 +1,12 @@
 :root {
+  --ember: #ff8540;
+  --paper: #ffebc9;
+  --dots: radial-gradient(circle, #050508 1px, transparent 1.4px) 0 0 / 4px 4px;
+  --ink-shadow: 2px 2px #8f2d13, 4px 4px #000;
+  --print-grain: radial-gradient(circle, #0005 0.85px, transparent 1.15px) 0 0 / 4px 4px;
+  --hot-gold: linear-gradient(112deg, #ff7730, #ffca60 45%, #ffa539 82%, #ef5124);
+  --display: 'Barlow Condensed', 'Oswald', Impact, 'Arial Narrow', var(--sans);
+  --brush: url('../assets/market/brush.svg') center / 100% 100% no-repeat;
   /* ---- surfaces ---------------------------------------------------- */
   /* Neutral blacks. Warm tints come from accents and text, not
      from the surfaces themselves — keeps the brown out of the UI. */

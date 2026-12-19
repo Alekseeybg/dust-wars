@@ -142,11 +142,62 @@ function trade() {
   background: transparent;
   border-color: var(--stroke-2);
 }
+.trade .btn--buy:enabled {
+  --paint: linear-gradient(115deg, #54772b, #344e1c 32%, #283e17 78%, #527528);
+  color: #d3ef9a;
+  font-weight: 600;
+}
+.trade .btn--sell:enabled {
+  --paint: linear-gradient(115deg, #922f21, #64221d 32%, #531c19 78%, #8a3026);
+  font-weight: 600;
+}
+.trade .btn--split:enabled {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  text-shadow: 1px 1px 1px #000;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    background: var(--print-grain), var(--paint);
+    mask: var(--brush);
+  }
+}
+.trade .btn--split:enabled:hover {
+  filter: brightness(1.25);
+}
+.trade .btn--split:enabled:active {
+  filter: brightness(0.9);
+}
 .trade .btn--split {
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 1px 5px;
+  border-radius: 3px;
+  padding-block: 5px;
+  font: 800 var(--fs-value)/1 var(--display);
+  letter-spacing: 0.03em;
   min-width: 0;
   white-space: nowrap;
 }
 
+.trade .chip-group {
+  border-radius: 3px;
+  border-color: #ffffff20;
+}
+.trade .chip.is-active:enabled {
+  background: #f1b34d;
+  color: #120f09;
+  mask: var(--brush);
+}
+.trade .chip.is-active:focus-visible {
+  background: #ffdf91;
+  box-shadow: inset 0 0 0 2px #fff3da;
+}
 .trade .chip {
   min-width: calc(28px + 2 * var(--desktop-step));
   padding-inline: 6px;
@@ -177,8 +228,10 @@ function trade() {
     letter-spacing: 0;
   }
   .trade .btn--split {
-    padding-inline: 7px;
-    gap: 4px;
+    font-size: 15px;
+    padding: 3px 4px;
+    gap: 0 3px;
+    letter-spacing: 0;
   }
   .trade .btn__value {
     font-size: 14px;

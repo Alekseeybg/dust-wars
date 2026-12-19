@@ -1,0 +1,23 @@
+@mixin frame {
+  border-color: transparent;
+  border-radius: 0;
+  clip-path: polygon(
+    10px 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    10px 100%,
+    0 calc(100% - 10px),
+    0 10px
+  );
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    z-index: 3;
+    border: 14px solid transparent;
+    border-image: url('/src/assets/market/frame.svg') 14 stretch;
+  }
+}

@@ -10,15 +10,17 @@ import { useLogFeed } from './useLogFeed';
 
 const props = defineProps<{ entries: readonly LogEntry[]; compact?: boolean }>();
 const filter = defineModel<LogFilter>('filter', { default: 'all' });
-const filters = computed(
-  () =>
-    [
-      { value: 'all', label: t('All') },
-      { value: 'trade', label: t('Trades') },
-      { value: 'event', label: t('Events') },
-      { value: 'market', label: t('Market News') },
-    ] as const,
-);
+const filters = computed(() => {
+  const all = { value: 'all', label: t('All') } as const;
+  const categories = [
+    { value: 'trade', label: t('Trades') },
+    { value: 'event', label: t('Events') },
+    { value: 'market', label: t('Market News') },
+  ] as const;
+  return props.compact
+    ? [{ value: 'latest', label: t('Latest') } as const, ...categories, all]
+    : [all, ...categories];
+});
 
 const { counts, visibleEntries } = useLogFeed(() => props.entries, filter);
 const body = ref<HTMLElement>();
@@ -70,7 +72,7 @@ const emptyMessage = computed(() => {
         <strong>{{
           filter === 'market'
             ? t('No market news yet')
-            : filter === 'all'
+            : filter === 'all' || filter === 'latest'
               ? t('No activity yet')
               : filter === 'trade'
                 ? t('No trades yet')
@@ -206,6 +208,15 @@ const emptyMessage = computed(() => {
 }
 @container dialog (max-width:600px) {
   @include compact-log;
+}
+
+@container street-log (max-width: 700px) {
+  @include compact-log;
+  .log-feed__filter:last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+    min-width: 40%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

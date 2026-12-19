@@ -52,6 +52,8 @@ The map waits for the travel animation before calling the engine. First visits u
 
 ## Balance research
 
+Use the [economy reference](GAME_ECONOMY.md) to trace live rules and [simulation archive](SIMULATION_RESULTS.md) to interpret past comparisons.
+
 Run npm run simulate to generate the full historical grid of 25 strategies, 64 seeds starting at 13001, four debts and five deadlines. This produces 32,000 campaigns. For a smaller grid, npm run simulate -- 8 20000 75 runs eight seeds for each strategy at $20,000 over 75 days.
 
 The POLICY environment variable accepts review, immediate or ignore. Review sells inventory before settling, immediate attempts collection first, and ignore deliberately misses. Reports under .tmp/simulation include one CSV per combination and a per-strategy summary. Rerunning the same policy overwrites its summary. The tools use Node module hooks and load the engine without Vue or Pinia. Strategy code should use observed market history and public commands. Never duplicate market or collection rules in the runner.

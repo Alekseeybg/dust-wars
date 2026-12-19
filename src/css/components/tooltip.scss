@@ -1,77 +1,68 @@
-/**
- * Custom styling for Quasar QTooltip.
- *
- * Arrow: two stacked triangles — a larger one in the border colour,
- * a smaller one in the surface colour on top. Produces a real 1px
- * border along the arrow edges that matches the tooltip box, rather
- * than the flat black triangle the previous version had.
- */
-
-.q-tooltip.dust-tip {
+.q-tooltip.dust-tip,
+.q-menu.price-history-menu {
+  --edge: #956136;
+  --surface: #121214;
   overflow: visible;
-  padding: 14px 16px 15px;
-  max-width: 340px;
-
-  font-family: var(--sans);
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-  letter-spacing: 0.01em;
+  padding: 14px 16px;
+  max-width: min(340px, calc(100vw - 24px));
+  font: 500 var(--fs-control)/1.5 var(--sans);
   color: var(--text);
-
-  background:
-    linear-gradient(105deg, rgba(184, 137, 63, 0.11), transparent 46%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 55%), #11120f;
-  border: 1px solid rgba(184, 137, 63, 0.34);
-  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
   box-shadow:
-    0 20px 42px -14px rgba(0, 0, 0, 0.94),
-    0 5px 14px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    0 12px 30px #000b,
+    inset 0 0 0 2px #070708;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    left: var(--pointer-x, 50%);
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-inline: 9px solid transparent;
+    top: -9px;
+    border-bottom: 9px solid var(--edge);
+  }
+  &::after {
+    top: -7px;
+    border-inline-width: 8px;
+    border-bottom-color: var(--surface);
+  }
+  &[data-pointer-side='bottom'] {
+    &::before,
+    &::after {
+      top: auto;
+      bottom: -9px;
+      border-top: 9px solid var(--edge);
+      border-bottom: none;
+    }
+    &::after {
+      bottom: -7px;
+      border-top-color: var(--surface);
+    }
+  }
 }
 
-/* Arrow: outer triangle in the border colour. */
-.q-tooltip.dust-tip::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -8px;
-  transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 8px solid transparent;
-  border-right: 8px solid transparent;
-  border-top: 8px solid rgba(184, 137, 63, 0.28);
+.q-menu.price-history-menu {
+  min-width: min(274px, calc(100vw - 24px));
 }
 
-/* Arrow: inner triangle in the surface colour, overlaying the outer
-   one and leaving a 1px border visible on the two sloped edges. */
-.q-tooltip.dust-tip::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -6px;
-  transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 7px solid transparent;
-  border-right: 7px solid transparent;
-  border-top: 7px solid #11120f;
-}
-
-.dust-tip__name {
-  padding: 0 0 9px;
-  margin-bottom: 10px;
-  font-size: var(--fs-label);
-  font-weight: 700;
-  letter-spacing: 0.2em;
+.dust-tip__name,
+.price-history-menu__head {
+  padding: 0 0 8px;
+  margin-bottom: 9px;
+  font: 800 var(--fs-value)/1.15 var(--display);
+  letter-spacing: 0.035em;
   text-transform: uppercase;
-  color: var(--gold-soft);
-  line-height: 1.1;
-  border-bottom: 1px solid rgba(214, 204, 184, 0.12);
+  color: var(--paper);
+  text-shadow: 1px 2px #802d16;
+  border-bottom: 1px solid #ff854060;
+  background: linear-gradient(100deg, #121214 40%, transparent), var(--print-grain);
 }
 
 .dust-tip__desc {
-  font-size: var(--fs-control);
   line-height: 1.55;
-  color: var(--text);
 }

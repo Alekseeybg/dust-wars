@@ -5,16 +5,15 @@ import { computed, ref } from 'vue';
 import { mapMarker } from './markers';
 import { CITIES, getCity } from 'data/cities';
 import type { City, CityId } from 'types';
-import mapUrl from 'src/assets/districts.png';
+import CityArtwork from './CityArtwork.vue';
 import { discoveryStatus, travelRoute } from 'domain/travel';
 import { vDragScroll } from 'components/dragScroll';
 import { useMapZoom } from './useMapZoom';
-import { coastlines, districts } from './districts';
+import { districts } from './districts';
 
 const props = defineProps<{ origin: City; destination: City; visited: CityId[] }>();
 const status = (id: CityId) => discoveryStatus(props.visited, id);
 const markers = CITIES.map(mapMarker);
-const visibleDistricts = computed(() => markers.filter((city) => status(city.id) !== 'locked'));
 const emit = defineEmits<{ select: [id: CityId] }>();
 const hovered = ref<CityId>();
 const { viewport, zoom, maxZoom, wheel, resetGesture, touchMove, resize } = useMapZoom();
@@ -22,8 +21,12 @@ const frame = { left: 100, top: 100, width: 1710, height: 1235 };
 const routes = markers.flatMap((from) =>
   from.links.filter((id) => id > from.id).map((id) => ({ from, to: mapMarker(getCity(id)) })),
 );
+const route = computed(() =>
+  travelRoute(props.origin.id, props.destination.id, props.visited).map(mapMarker),
+);
+const routePoints = computed(() => route.value.map(({ x, y }) => x + ',' + y).join(' '));
 const legs = computed(() => {
-  const stops = travelRoute(props.origin.id, props.destination.id, props.visited).map(mapMarker);
+  const stops = route.value;
   return stops.slice(1).map((to, index) => {
     const from = stops[index]!;
     return {
@@ -49,7 +52,8 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
       ref="viewport"
       v-drag-scroll
       class="viewport"
-      :class="{ zoomed: zoom > 1 }"
+      :data-zoomed="zoom > 1"
+      @dragstart.prevent
       @wheel="wheel"
       @touchstart.passive="resetGesture"
       @touchmove="touchMove"
@@ -62,60 +66,6 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
           aria-hidden="true"
         >
           <defs>
-            <image id="streets" :href="mapUrl" width="1490" height="1055" />
-            <clipPath id="district-shapes">
-              <polygon
-                v-for="city in markers"
-                :key="city.id"
-                :points="districts[city.id].outline"
-              />
-            </clipPath>
-            <linearGradient id="shore-fade">
-              <stop stop-color="black" />
-              <stop offset=".08" stop-color="white" />
-              <stop offset=".92" stop-color="white" />
-              <stop offset="1" stop-color="black" />
-            </linearGradient>
-            <linearGradient id="shore-fade-y" href="#shore-fade" x2="0" y2="1" />
-            <mask id="shore-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1490" height="1055">
-              <rect width="1490" height="1055" fill="url(#shore-fade)" />
-              <rect
-                width="1490"
-                height="1055"
-                fill="url(#shore-fade-y)"
-                style="mix-blend-mode: multiply"
-              />
-              <rect width="1490" height="1055" fill="white" clip-path="url(#district-shapes)" />
-            </mask>
-            <g id="city-art">
-              <use href="#streets" mask="url(#shore-mask)" />
-              <g clip-path="url(#district-shapes)">
-                <use href="#streets" transform="scale(-1 1)" />
-                <use href="#streets" transform="scale(1 -1)" />
-                <use
-                  href="#streets"
-                  transform="translate(1490 0) matrix(-1 .45 0 1 0 0) translate(-1490 0)"
-                />
-                <use href="#streets" transform="translate(0 2110) scale(1 -1)" />
-                <use href="#streets" transform="translate(0 2110) scale(-1 -1)" />
-              </g>
-              <polyline
-                v-for="edge in coastlines"
-                :key="edge"
-                :points="edge"
-                fill="none"
-                stroke="#fff4cf"
-                stroke-width="5"
-                stroke-linejoin="round"
-              />
-            </g>
-            <clipPath id="revealed-districts">
-              <polygon
-                v-for="city in visibleDistricts"
-                :key="city.id"
-                :points="districts[city.id].outline"
-              />
-            </clipPath>
             <marker
               id="arrow"
               viewBox="0 0 10 10"
@@ -128,13 +78,27 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
               <path fill="#ffcf66" d="M0 0L10 5 0 10 3 5Z" />
             </marker>
           </defs>
-          <use href="#city-art" style="filter: grayscale(1) brightness(0.42)" />
-          <use href="#city-art" clip-path="url(#revealed-districts)" opacity=".9" />
+          <CityArtwork :visited="visited" :selected="destination.id" :hovered="hovered" />
+          <g transform="translate(115 58)" stroke="#bca87c" fill="none">
+            <circle r="33" stroke-opacity=".5" />
+            <path d="M-43 0H43M0 40V-40" />
+            <path d="M-10 22 0-33 10 22 0 11Z" fill="#ddc595" />
+            <path d="M0-33V11L10 22Z" fill="#11212b" />
+            <text
+              y="-49"
+              fill="#ddc595"
+              stroke="none"
+              text-anchor="middle"
+              font-weight="700"
+              font-size="18"
+            >
+              {{ t('N') }}
+            </text>
+          </g>
           <polygon
             v-for="city in markers"
             :key="city.id"
             :points="districts[city.id].outline"
-            :class="{ highlight: hovered === city.id, frontier: status(city.id) === 'accessible' }"
             @click="emit('select', city.id)"
             @mouseenter="hovered = city.id"
             @mouseleave="hovered = undefined"
@@ -154,6 +118,14 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
             class="route"
             :points="leg.points"
             marker-mid="url(#arrow)"
+          />
+          <polyline
+            v-if="legs.length"
+            :key="routePoints"
+            class="pulse"
+            :points="routePoints"
+            pathLength="1000"
+            :style="{ animationDuration: 1.7 + legs.length * 0.65 + 's' }"
           />
         </svg>
         <button
@@ -178,6 +150,8 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
           :aria-current="city.id === origin.id ? 'location' : undefined"
           :aria-pressed="city.id === destination.id"
           @click="emit('select', city.id)"
+          @mouseenter="hovered = city.id"
+          @mouseleave="hovered = undefined"
           @focus="hovered = city.id"
           @blur="hovered = undefined"
         >
@@ -223,7 +197,8 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
   flex-wrap: wrap;
   gap: 6px 16px;
   padding: 12px 6px;
-  font-size: var(--fs-note);
+  font: 700 var(--fs-base)/1.2 var(--display);
+  background: #090a0d;
   color: var(--muted);
   border-top: 1px solid var(--stroke);
 }
@@ -255,9 +230,17 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
   touch-action: pan-y;
   background: #070707;
 }
-.viewport.zoomed {
+.viewport[data-zoomed='true'] {
   touch-action: none;
   cursor: grab;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+}
+.viewport.is-dragging :deep(*) {
+  animation-play-state: paused;
+}
+.viewport.is-dragging .atlas {
+  pointer-events: none;
 }
 .atlas {
   position: relative;
@@ -269,11 +252,6 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
 }
 line.faint {
   opacity: 0.35;
-}
-.frontier {
-  stroke: #ffcf66;
-  stroke-width: 3;
-  stroke-linejoin: round;
 }
 .stop[data-status='locked'] {
   .dot {
@@ -308,11 +286,6 @@ line.faint {
 .atlas > svg > polygon {
   cursor: pointer;
   fill: transparent;
-  transition: fill 0.15s;
-}
-.atlas > svg > polygon:hover,
-.atlas > svg > .highlight {
-  fill: #fff2;
 }
 line,
 .route {
@@ -327,7 +300,37 @@ line,
   stroke-dasharray: none;
   stroke-width: 6;
   fill: none;
-  filter: drop-shadow(0 0 6px #ff9600) drop-shadow(0 1px 3px #000);
+  filter: drop-shadow(0 1px 3px #000);
+}
+.pulse {
+  pointer-events: none;
+  fill: none;
+  stroke: #fff9ce;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 78 1100;
+  filter: drop-shadow(0 0 5px #ffd26b);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pulse {
+    animation: travel-pulse linear infinite;
+  }
+}
+@keyframes travel-pulse {
+  from {
+    stroke-dashoffset: 78;
+    opacity: 0;
+  }
+  12%,
+  76% {
+    opacity: 1;
+  }
+  90%,
+  to {
+    stroke-dashoffset: -1000;
+    opacity: 0;
+  }
 }
 .stop {
   position: absolute;
@@ -337,7 +340,7 @@ line,
   background: none;
   color: white;
   cursor: pointer;
-  font: 600 clamp(11px, 1.52cqw, var(--fs-value))/1.2 var(--sans);
+  font: 800 clamp(12px, 1.75cqw, var(--fs-value))/1.15 var(--display);
 }
 .dot {
   display: block;
@@ -353,12 +356,24 @@ line,
   top: 50%;
   left: 85%;
   transform: translateY(-50%);
-  background: #090909ef;
+  background: #09090cf5;
+  clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
   border: 1px solid #ffffff50;
-  border-radius: 6px;
+  border-radius: 0;
   white-space: nowrap;
   padding: 0.28em 0.62em;
   box-shadow: 0 2px 6px #0009;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .label {
+    transition:
+      color 125ms ease,
+      background-color 125ms ease;
+  }
+}
+.stop:focus-visible .dot {
+  outline: 2px solid white;
+  outline-offset: 2px;
 }
 .west .label {
   right: 85%;
@@ -384,15 +399,15 @@ small {
   letter-spacing: 0.08em;
   font-size: 0.7em;
 }
-.stop:hover,
-.stop:focus-visible,
-.hovered,
-.selected {
+.stop:is(:hover, :focus-visible, .hovered, .selected) {
   z-index: 1;
   outline: none;
   .label {
-    border-color: #ffca60;
-    color: #ffce70;
+    background: #ffb047;
+    color: #0c0907;
+    small {
+      color: inherit;
+    }
   }
 }
 .zoom {
@@ -401,21 +416,25 @@ small {
   right: 10px;
   z-index: 2;
   display: grid;
-  border-radius: 7px;
+  border-radius: 2px;
   overflow: hidden;
   border: 1px solid #fff4;
   background: #101010;
 }
 .zoom button {
   background: none;
-  color: white;
+  color: var(--paper);
   border: 0;
   font: 20px/34px var(--sans);
   width: 36px;
   cursor: pointer;
 }
-.zoom button:hover {
-  color: #ffca60;
+.zoom button:hover:enabled {
+  background: var(--ember);
+  color: black;
+}
+.zoom button:disabled {
+  opacity: 0.45;
 }
 .zoom button + button {
   border-top: 1px solid #fff3;

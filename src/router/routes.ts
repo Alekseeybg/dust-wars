@@ -14,4 +14,11 @@ const routes: RouteRecordRaw[] = [
   { path: '/:catchAll(.*)*', redirect: '/market' },
 ];
 
+if (import.meta.env.DEV) {
+  routes.unshift({
+    path: '/lab/territories',
+    component: () => import('pages/territory-lab/index.vue'),
+  });
+}
+
 export default routes;

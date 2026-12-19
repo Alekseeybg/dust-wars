@@ -1,5 +1,7 @@
 # Refactor review
 
+> Historical review. Some findings have since been resolved. Use the [roadmap](../ROADMAP.md) and [known issues](KNOWN_ISSUES.md) for current status.
+
 ## Scope and behavior
 
 Reviewed the maintained source, styles, project configuration, editor files,

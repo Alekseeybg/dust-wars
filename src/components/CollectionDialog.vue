@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import collectorUrl from 'src/assets/events/collector.jpg';
 import { t } from 'src/presentation/i18n';
 
 import { computed, ref } from 'vue';
@@ -35,6 +36,7 @@ function review() {
   <BaseDialog :model-value="true" persistent :title="t('Loan shark')" variant="encounter">
     <template #header="{ titleId }">
       <SectionHeading
+        class="section-heading--ink"
         :title-id="titleId"
         :title="t('Loan shark')"
         :subtitle="
@@ -46,14 +48,10 @@ function review() {
         "
       />
     </template>
-    <div
-      class="portrait"
-      role="img"
-      :aria-label="t('The loan shark waits under the streetlights')"
-    ></div>
+    <img class="portrait" :src="collectorUrl" :alt="t('The loan shark waits in his office')" />
     <div class="collection">
       <p class="quote">{{ dialogue }}</p>
-      <dl>
+      <dl class="event-stats">
         <div>
           <dt>{{ t('Due now') }}</dt>
           <dd class="mono">{{ money(invoice.remaining) }}</dd>
@@ -80,7 +78,7 @@ function review() {
           {{ t('Go back') }}
         </button>
         <button
-          class="section-action section-action--block risk"
+          class="section-action section-action--block section-action--danger"
           @click="game.resolveCollection('miss')"
         >
           {{ penalty.lost ? t('End run') : t('Accept consequence') }}
@@ -122,9 +120,10 @@ function review() {
 .portrait {
   flex: none;
   height: clamp(125px, 25vh, 245px);
-  background:
-    linear-gradient(transparent 78%, #101010),
-    url('../assets/collector.png') center 6% / cover;
+  width: 100%;
+  object-fit: cover;
+  object-position: center 15%;
+  mask-image: linear-gradient(black 78%, transparent);
 }
 .collection {
   display: grid;
@@ -137,22 +136,12 @@ dd {
   margin: 0;
 }
 .quote {
+  padding: 5px 12px;
+  border-left: 3px solid var(--ember);
+  color: var(--paper);
   font-size: var(--fs-sm);
   line-height: 1.55;
 }
-dl {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  background: #191919;
-  border-radius: 8px;
-  padding: 12px 0;
-  text-align: center;
-  margin: 3px 0;
-}
-dl div + div {
-  border-left: 1px solid var(--stroke-2);
-}
-dt,
 .hint {
   font-size: var(--fs-note);
   color: var(--muted);

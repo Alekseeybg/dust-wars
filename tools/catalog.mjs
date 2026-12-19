@@ -16,7 +16,16 @@ const keys = new Set([
   'buy',
   'sell',
   'Quantity',
+  'Independent',
+  'Rival A',
+  'Rival B',
+  'Your organization',
 ]);
+const brooklyn = JSON.parse(readFileSync('src/pages/territory-lab/brooklyn.json', 'utf8'));
+for (const territory of brooklyn.territories) {
+  keys.add(territory.name);
+  keys.add(territory.kind);
+}
 const tables = new Set(['warnings', 'messages', 'labels', 'outcomes']);
 const fields = new Set(['name', 'description', 'tier', 'title', 'story', 'headline']);
 

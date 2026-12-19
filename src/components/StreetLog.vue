@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t } from 'src/presentation/i18n';
 
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from 'stores/game';
 import Panel from './Panel.vue';
@@ -12,13 +12,19 @@ import type { LogFilter } from './log/types';
 
 const { log } = storeToRefs(useGameStore());
 const showDialog = ref(false);
-const filter = ref<LogFilter>('all');
+const filter = ref<LogFilter>('latest');
+const fullFilter = computed({
+  get: () => (filter.value === 'latest' ? 'all' : filter.value),
+  set: (value: LogFilter) => {
+    filter.value = value;
+  },
+});
 </script>
 
 <template>
   <Panel class="street-log" :title="t('Street Log')">
     <template #header>
-      <SectionHeading :title="t('Street Log')" :subtitle="t('Latest activity')">
+      <SectionHeading illustration="log" :title="t('Street Log')" :subtitle="t('Latest activity')">
         <template #action>
           <button
             class="section-action section-action--responsive"
@@ -36,14 +42,13 @@ const filter = ref<LogFilter>('all');
       </SectionHeading>
     </template>
     <LogFeed v-model:filter="filter" :entries="log" compact />
-    <LogDialog v-model="showDialog" v-model:filter="filter" />
+    <LogDialog v-model="showDialog" v-model:filter="fullFilter" />
   </Panel>
 </template>
 
 <style lang="scss" scoped>
 .street-log {
-  border-color: rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
+  container: street-log / inline-size;
   background: #0b0b0d;
 }
 :deep(.panel__head) {
@@ -52,5 +57,13 @@ const filter = ref<LogFilter>('all');
 }
 :deep(.panel__body) {
   padding: 0;
+}
+@container street-log (max-width: 380px) {
+  .street-log :deep(.section-heading[data-art='log']) {
+    padding-inline: 8px;
+    .section-heading__title {
+      font-size: clamp(18px, 7cqw, 26px);
+    }
+  }
 }
 </style>

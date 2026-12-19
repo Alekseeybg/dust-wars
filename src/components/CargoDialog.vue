@@ -223,10 +223,59 @@ function focusDrug() {
 
 <style lang="scss" scoped>
 .check-all {
-  min-width: 90px;
-  font-size: var(--fs-caption);
-  padding-inline: 7px;
-  color: var(--gold-soft);
+  min-width: 100px;
+  padding-inline: 16px;
+  font: 800 var(--fs-base)/1 var(--display);
+  letter-spacing: 0.025em;
+  color: #17120a;
+  border: none;
+  isolation: isolate;
+  position: relative;
+  background: transparent;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(110deg, #e59e33, #ffcf6a);
+    mask: var(--brush);
+  }
+  &:hover:not(:disabled) {
+    background: transparent;
+    color: #000;
+    filter: brightness(1.13);
+  }
+}
+.cargo-details :deep(.cargo-capacity__label),
+.group__metric dt {
+  color: #e1d6c1;
+  font: 800 var(--fs-control)/1.15 var(--display);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+.cargo-details :deep(.cargo-capacity__track) {
+  height: 10px;
+  border-radius: 0;
+  transform: skewX(-14deg);
+  background: #272727;
+  mask-image: repeating-linear-gradient(
+    90deg,
+    black 0 calc(5% - 2px),
+    transparent calc(5% - 2px) 5%
+  );
+}
+.cargo-details :deep(.cargo-capacity__foot) {
+  font-size: var(--fs-note);
+  color: #beb7ab;
+}
+.group__name :deep(.cargo-label) {
+  font: 800 var(--fs-lg)/1.15 var(--display);
+  color: #ffedcc;
+}
+.group__name :deep(.cargo-label__swatch) {
+  height: 25px;
+  transform: skewX(-7deg);
+  mask: var(--brush);
 }
 .cargo-details__summary {
   display: grid;
@@ -253,11 +302,11 @@ function focusDrug() {
   overflow: hidden;
   background: #111113;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 9px;
+  border-radius: 3px;
   scroll-margin-top: 128px;
 }
 .group--selected {
-  border-color: rgba(239, 179, 79, 0.3);
+  border-color: #b69354aa;
 }
 
 .group--sweep::after {
@@ -290,8 +339,11 @@ function focusDrug() {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 14px;
-  background: #111113;
+  padding: 12px 14px;
+  background:
+    linear-gradient(112deg, transparent, #151515 40%),
+    radial-gradient(#ffe3ac17 0.8px, transparent 1px) 0 0/4px 4px,
+    #171717;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -339,7 +391,7 @@ function focusDrug() {
   padding: 9px 12px;
   background: #0c0c0e;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
+  border-radius: 3px;
 }
 .group__metric {
   display: flex;
@@ -351,11 +403,6 @@ function focusDrug() {
   margin-left: 14px;
   padding-left: 14px;
   border-left: 1px solid rgba(255, 255, 255, 0.09);
-}
-.group__metric dt {
-  color: #a6a6ad;
-  font-size: var(--fs-detail);
-  line-height: 1.3;
 }
 .group__cost strong {
   font-size: inherit;
@@ -372,7 +419,10 @@ function focusDrug() {
   border-top: 1px solid var(--stroke);
   background: var(--bg-panel);
   color: var(--muted);
-  font: 500 var(--fs-detail)/1.5 var(--sans);
+  font: 600 var(--fs-detail)/1.5 var(--sans);
+  &:not([aria-expanded='true']) {
+    color: #f2c573;
+  }
   cursor: pointer;
 }
 .market-check:hover {
@@ -413,7 +463,7 @@ function focusDrug() {
   grid-template-columns: auto minmax(0, 1fr) auto 4ch;
   align-items: center;
   gap: 14px;
-  min-height: 58px;
+  min-height: 54px;
   padding: 12px 0;
   color: #e5e1d9;
   font-size: var(--fs-base);
@@ -430,6 +480,9 @@ function focusDrug() {
   color: #efb34f;
   overflow-wrap: anywhere;
 }
+.lot__context {
+  margin-right: 0.3em;
+}
 .lot__context,
 .lot__unit {
   color: #a6a6ad;
@@ -445,9 +498,16 @@ function focusDrug() {
   margin-left: 3px;
 }
 @container dialog (max-width: 400px) {
-  .cargo-details__summary :deep(.cargo-capacity__head) {
-    flex-direction: column;
-    gap: 2px;
+  .cargo-details__summary {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .check-all {
+    justify-self: center;
+  }
+  .group__metric + .group__metric {
+    margin-left: 4px;
+    padding-left: 8px;
   }
   .group {
     scroll-margin-top: 144px;
@@ -472,6 +532,10 @@ function focusDrug() {
   }
   .cargo-details__groups {
     padding: 12px;
+  }
+  .group__summary {
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
   }
   .group__head {
     padding: 12px;

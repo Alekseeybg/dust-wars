@@ -1,0 +1,17 @@
+.map-paint {
+  animation: paint-across var(--paint-duration) ease-in-out both;
+}
+@keyframes paint-across {
+  from {
+    clip-path: polygon(0% 0%, 100% 0%, 100% 100%, -18% 100%) fill-box;
+  }
+  to {
+    clip-path: polygon(118% 0%, 100% 0%, 100% 100%, 100% 100%) fill-box;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-paint {
+    animation: none;
+    visibility: hidden;
+  }
+}

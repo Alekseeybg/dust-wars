@@ -5,6 +5,7 @@ import { ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { notify } from 'src/presentation/notify';
 import { useGameStore } from 'stores/game';
+import RunConfirmation from './RunConfirmation.vue';
 import Panel from './Panel.vue';
 import SectionHeading from './SectionHeading.vue';
 import { CONFIG } from 'data/config';
@@ -19,10 +20,6 @@ watch([day, debt, () => game.seed], () => {
 });
 
 function nextDay() {
-  if (finalDay.value && !confirmingEnd.value) {
-    confirmingEnd.value = true;
-    return;
-  }
   if (game.requestCollection()) return;
   const interest = nextInterest.value;
   game.advanceDay();
@@ -41,7 +38,9 @@ function nextDay() {
 
 <template>
   <Panel class="actions-box" :title="t('Actions')" variant="sidebar">
-    <template #header><SectionHeading :title="t('Actions')" :subtitle="t(city.name)" /></template>
+    <template #header
+      ><SectionHeading illustration="taxi" :title="t('Actions')" :subtitle="t(city.name)"
+    /></template>
     <div class="actions">
       <button
         class="section-action section-action--block actions__button actions__travel"
@@ -57,8 +56,7 @@ function nextDay() {
       <button
         class="section-action section-action--block actions__button"
         type="button"
-        v-if="!confirmingEnd"
-        @click="nextDay"
+        @click="finalDay ? (confirmingEnd = true) : nextDay()"
       >
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M3 4h10v9H3zM5 2v4M11 2v4M3 7h10M8 9v2M7 10h2" />
@@ -66,17 +64,15 @@ function nextDay() {
         <span>{{ finalDay ? t('End final day') : t('Next Day') }}</span>
         <span class="actions__meta mono">{{ finalDay ? t('End run') : t('+1 day') }}</span>
       </button>
-      <div v-else class="confirm-end">
-        <p>
-          {{
-            t('Ending today with unpaid debt ends your run. You can still sell cargo and repay.')
-          }}
-        </p>
-        <button type="button" class="section-action" @click="confirmingEnd = false">
-          {{ t('Go back') }}
-        </button>
-        <button type="button" class="section-action" @click="nextDay">{{ t('End run') }}</button>
-      </div>
+      <RunConfirmation
+        v-model="confirmingEnd"
+        :title="t('End final day')"
+        :message="
+          t('Ending today with unpaid debt ends your run. You can still sell cargo and repay.')
+        "
+        :action="t('End run')"
+        @confirm="nextDay"
+      />
       <button
         v-if="game.canWorkStreetJob"
         type="button"
@@ -106,28 +102,14 @@ function nextDay() {
   letter-spacing: 0;
   text-transform: none;
 }
-.confirm-end {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.confirm-end p {
-  grid-column: 1/-1;
-  margin: 0;
-  color: var(--wine-soft);
-}
-
-.confirm-end p {
-  font-size: var(--fs-note);
-}
 .actions__button {
   min-height: 54px;
   padding-inline: 15px;
   font-size: var(--fs-control);
   color: var(--text);
-  background: linear-gradient(#292929, #191919);
+  background: linear-gradient(115deg, #29292b 0 18%, #1a1a1b 18% 80%, #131314 80%);
   border-color: #414141;
-  border-radius: 9px;
+  border-radius: 3px;
 }
 .actions__button svg {
   width: 21px;
@@ -137,16 +119,17 @@ function nextDay() {
   color: #bcbcbc;
 }
 .actions__travel {
-  min-height: 62px;
+  min-height: 54px;
   color: #1b150b;
-  font-size: var(--fs-base);
-  background: linear-gradient(#ffd27b, #e9a43c);
+  font: 800 var(--fs-lg)/1 var(--display);
+  background: var(--hot-gold);
   border-color: #ffce75;
   box-shadow:
     inset 0 1px #ffe2aa,
     0 3px 10px #0005;
 }
 .actions__travel .actions__meta {
+  font-family: var(--sans);
   color: inherit;
   font-weight: 600;
 }
@@ -167,9 +150,7 @@ function nextDay() {
     min-height: 54px;
     justify-content: center;
   }
-  .actions:has(.confirm-end) .actions__travel,
-  .actions__job,
-  .confirm-end {
+  .actions__job {
     grid-column: 1/-1;
   }
 }

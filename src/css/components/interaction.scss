@@ -1,0 +1,75 @@
+// Keep map pins fixed to their coordinates and leave their drag targets alone.
+:is(.shell, .topbar, .dust-dialog) :is(button, .nav-item):not(.stop) {
+  transition:
+    scale 130ms cubic-bezier(0.2, 0.8, 0.3, 1),
+    filter 120ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    color 120ms ease;
+
+  @media (hover: hover) {
+    &:is(.section-action, .cargo__row, .market-check, .chip):enabled:hover {
+      filter: brightness(1.12);
+    }
+  }
+
+  &:not(:disabled):active {
+    scale: 0.975;
+    transition-duration: 40ms;
+  }
+  &:focus-visible {
+    outline: 2px solid #ffcd72;
+    outline-offset: -2px;
+    &:is(.is-active, .go, .actions__travel, .section-action--accent) {
+      outline-color: #fff3d4;
+      outline-offset: 1px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell .panel {
+    animation: panel-arrive 200ms cubic-bezier(0.2, 0.75, 0.3, 1) backwards;
+  }
+  .shell__sidebar > .panel,
+  .travel > .destination {
+    animation-delay: 35ms;
+  }
+  @keyframes panel-arrive {
+    from {
+      opacity: 0;
+      translate: 0 7px;
+    }
+  }
+
+  .q-transition--dust-enter-active,
+  .q-transition--dust-leave-active {
+    transition: opacity var(--q-transition-duration) ease;
+    > .dust-dialog {
+      transition: transform var(--q-transition-duration) cubic-bezier(0.2, 0.75, 0.3, 1);
+    }
+  }
+  .q-transition--dust-enter-from,
+  .q-transition--dust-leave-to {
+    opacity: 0;
+    > .dust-dialog {
+      transform: translateY(9px) scale(0.98);
+    }
+  }
+  .q-transition--dust-leave-active > .dust-dialog {
+    transition-timing-function: ease-in;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.shell, .topbar, .dust-dialog) :is(button, .nav-item):not(.stop) {
+    transition: none;
+    &::before {
+      transition: none;
+    }
+    &:active:not(:disabled) {
+      scale: none;
+    }
+  }
+}

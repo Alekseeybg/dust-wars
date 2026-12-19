@@ -4,15 +4,28 @@ A browser-based single-player trading game built with Vue 3, Quasar,
 TypeScript and Pinia. Buy and sell on a deterministic, supply-sensitive
 market. Cargo purchases are recorded in batches and sold oldest first (FIFO).
 
+See the [development roadmap](ROADMAP.md) for current work, completed features and upcoming milestones.
+
 ## Screenshots
 
-Plan a route across nine neighborhoods while the clock ticks on a 90-day debt.
+Plan a route across nine neighborhoods while the clock ticks on a 90-day debt. Select a screenshot to view it at full size.
 
 [![Travel map showing the route from Staten Island through Brooklyn and Queens to Long Island](docs/screenshots/travel.jpg)](docs/screenshots/travel.jpg)
 
 | Market and cargo                                                                                                                 | Street encounter                                                                                                                      |
 | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | [![Staten Island market prices, trading controls and cargo inventory](docs/screenshots/market.jpg)](docs/screenshots/market.jpg) | [![Street robbery with three choices affecting cash, health or heat](docs/screenshots/encounter.jpg)](docs/screenshots/encounter.jpg) |
+
+## Project documentation
+
+| Question                                   | Reference                                                                                 |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| What works and what comes next?            | [Roadmap](ROADMAP.md) · [Game design](docs/GAME_DESIGN.md)                                |
+| What should a new screen look like?        | [Art direction](docs/ART_DIRECTION.md) · [Logo](docs/logo.md)                             |
+| How are prices, debt and risks calculated? | [Economy](docs/GAME_ECONOMY.md) · [Balance goals](docs/survival-balance.md)               |
+| Why did we choose these rules?             | [Decisions](docs/DECISIONS.md) · [Simulation results](docs/SIMULATION_RESULTS.md)         |
+| What have players noticed?                 | [Playtesting](docs/PLAYTESTING.md) · [Known issues](docs/KNOWN_ISSUES.md)                 |
+| Where does a change belong?                | [Architecture and localization](docs/architecture.md) · [Project instructions](AGENTS.md) |
 
 ## Playing Survival
 
@@ -34,8 +47,7 @@ Use the UK and Bulgarian flags in the header to switch between English and Bulga
 There is no backend, account system or telemetry. Game state is saved to
 localStorage after trades, day advancement, debug actions and reset. The
 current save key is dust-wars:save and the format version is 4. Version 3 saves retain their existing English log entries. The page
-loads Inter through Google Fonts; an internet connection is needed for that
-font, but gameplay and persistence do not need a server API.
+loads Inter, Barlow Condensed and Oswald through Google Fonts. Uncached web fonts need internet access. Gameplay and persistence do not need a server API.
 
 ## Setup
 
@@ -89,7 +101,7 @@ regenerate IDE configuration. It also runs automatically after installation.
     tools/              Balance runner, Node loader and catalog extraction
     locales/            Translation templates and language files
     tests/              Node tests and a Vue interaction renderer
-    docs/               Refactor findings and UI proposals
+    docs/               Design, economy, development records and screenshots
 
 See [Campaign architecture and localization](docs/architecture.md) for the action flow,
 CSV commands and translation workflow. Vue pages use Pinia and domain queries.
@@ -100,7 +112,7 @@ enforces these boundaries.
 ## Routing and deployment
 
 Routes are maintained in src/router/routes.ts. The root and unknown paths
-redirect to /market. /map and /bank currently show placeholders.
+redirect to /market. The interactive travel screen is at /map. The /bank route is a placeholder. The experimental /lab/territories route is available only in development.
 
 Routing uses HTML5 history. Serve dist/spa over HTTP with a fallback to
 index.html for application routes. Opening the built index.html directly
@@ -108,8 +120,7 @@ from disk does not work. The project targets a client-side SPA.
 
 ## Design and status
 
-The current theme uses antique gold on dark surfaces, with muted green and
-red accents. CSS tokens live in src/css/tokens.scss; Quasar semantic colors
+The graphic novel interface uses inked frames, halftone textures and orange-gold accents on charcoal surfaces. Green and red distinguish trading actions. CSS tokens live in src/css/tokens.scss; Quasar semantic colors
 live in src/css/quasar.variables.scss. Shared buttons, chips, tooltips,
 dialogs and scrollbars are defined in src/css/components.
 
@@ -167,6 +178,4 @@ the actual purchase price (zero for recovered goods) in the FIFO ledger.
 Banking and profile screens are unfinished. The Debug panel is available during development.
 Its cash button adds $2,000 directly to the saved campaign. Avoid it during balance playthroughs.
 
-See [the refactor review](docs/refactor-review.md) for the architecture,
-validation and queued logic findings, and [UI proposals](docs/ui-review.md)
-for suggested visual/interaction changes awaiting approval.
+The [refactor review](docs/refactor-review.md) and [UI review](docs/ui-review.md) are historical snapshots. See [known issues](docs/KNOWN_ISSUES.md) for current risks.

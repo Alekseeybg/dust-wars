@@ -2,7 +2,7 @@
 import { compactMoney } from 'src/presentation/format';
 import { t } from 'src/presentation/i18n';
 
-import { computed, ref } from 'vue';
+import { computed, ref, watchEffect } from 'vue';
 import { QMenu, QTooltip } from 'quasar';
 import type { DrugId, PricePoint, PriceTrend } from 'types';
 import type { MarketRow } from './types';
@@ -27,9 +27,11 @@ const hasHistory = computed(() => props.history.length >= 2);
 const historyTrigger = ref<HTMLButtonElement>();
 const historyHeading = ref<HTMLDivElement>();
 
-function positionHistoryPointer() {
-  const trigger = historyTrigger.value;
-  const popup = historyHeading.value?.closest<HTMLElement>('.price-history-menu');
+const nameBlock = ref<HTMLElement>();
+const tooltipHeading = ref<HTMLElement>();
+
+function positionPointer(trigger?: HTMLElement, heading?: HTMLElement) {
+  const popup = heading?.closest<HTMLElement>('.price-history-menu, .dust-tip');
   if (!trigger || !popup) return;
 
   const anchor = trigger.getBoundingClientRect();
@@ -38,9 +40,29 @@ function positionHistoryPointer() {
     16,
     Math.min(bounds.width - 16, anchor.left + anchor.width / 2 - bounds.left),
   );
-  popup.style.setProperty('--history-pointer-x', `${pointerX}px`);
+  popup.style.setProperty('--pointer-x', `${pointerX}px`);
   popup.dataset.pointerSide = bounds.top < anchor.top ? 'bottom' : 'top';
 }
+// Quasar can shift or flip an open popup when its anchor moves.
+watchEffect((onCleanup) => {
+  if (!historyHeading.value && !tooltipHeading.value) return;
+  let frame = 0;
+  function refreshPointers() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      positionPointer(historyTrigger.value, historyHeading.value);
+      positionPointer(nameBlock.value, tooltipHeading.value);
+    });
+  }
+  window.addEventListener('resize', refreshPointers);
+  window.addEventListener('scroll', refreshPointers, true);
+  onCleanup(() => {
+    cancelAnimationFrame(frame);
+    window.removeEventListener('resize', refreshPointers);
+    window.removeEventListener('scroll', refreshPointers, true);
+  });
+});
+
 const historyRows = computed(() =>
   props.history.map((point, index) => {
     const previous = props.history[index - 1];
@@ -63,7 +85,7 @@ const historyRows = computed(() =>
   <div class="row">
     <span class="row__swatch" :style="{ background: props.row.drug.swatch }" />
 
-    <div class="row__name-block">
+    <div ref="nameBlock" class="row__name-block">
       <span class="row__name">{{ t(props.row.drug.name) }}</span>
       <span class="row__tier">{{ t(props.row.drug.tier) }}</span>
 
@@ -73,8 +95,9 @@ const historyRows = computed(() =>
         self="bottom middle"
         :offset="[0, 12]"
         :delay="340"
+        @show="positionPointer(nameBlock, tooltipHeading)"
       >
-        <div class="dust-tip__name">{{ t(props.row.drug.name) }}</div>
+        <div ref="tooltipHeading" class="dust-tip__name">{{ t(props.row.drug.name) }}</div>
         <div class="dust-tip__desc">{{ t(props.row.drug.description) }}</div>
       </QTooltip>
     </div>
@@ -138,7 +161,7 @@ const historyRows = computed(() =>
             anchor="bottom middle"
             self="top middle"
             :offset="[0, 10]"
-            @show="positionHistoryPointer"
+            @show="positionPointer(historyTrigger, historyHeading)"
           >
             <div ref="historyHeading" class="price-history-menu__head">
               {{ t('Price History') }}
@@ -196,28 +219,25 @@ const historyRows = computed(() =>
   grid-template-columns: var(--cols);
   column-gap: 0;
   align-items: center;
-  min-height: calc(68px + 3 * var(--desktop-step));
+  min-height: calc(55px + 4 * var(--desktop-step));
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.022), transparent 56%),
-    linear-gradient(115deg, rgba(255, 255, 255, 0.012), transparent 42%), #0b0c0b;
-  border: 1px solid rgba(214, 204, 184, 0.075);
-  border-radius: 10px;
+    linear-gradient(115deg, rgba(255, 255, 255, 0.012), transparent 42%), #0c0c0e;
+  border: 1px solid rgba(230, 215, 187, 0.21);
+  border-radius: 2px;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.035),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.32),
+    inset 0 -2px 0 #050505,
     0 4px 10px -10px rgba(0, 0, 0, 0.95);
-  transition:
-    background 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
+  transition: border-color 155ms ease;
 }
 
 .row:nth-child(even) {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent 56%),
-    linear-gradient(115deg, rgba(255, 255, 255, 0.018), transparent 42%), #0d0e0d;
+    linear-gradient(115deg, rgba(255, 255, 255, 0.018), transparent 42%), #121214;
 }
 
 .row::before {
@@ -234,20 +254,22 @@ const historyRows = computed(() =>
   z-index: 1;
 }
 
-.row:hover {
-  transform: translateX(2px);
-  background:
-    radial-gradient(ellipse at 16% 50%, rgba(184, 137, 63, 0.09), transparent 46%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 56%), #10110f;
-  border-color: rgba(184, 137, 63, 0.24);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.055),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-    0 10px 20px -16px rgba(0, 0, 0, 0.95);
+.row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 16% 50%, #ffad4219, transparent 52%);
+  opacity: 0;
+  transition: opacity 155ms ease;
 }
 
-.row:hover::before {
-  opacity: 0.7;
+.row:is(:hover, :focus-within) {
+  border-color: #efb34f80;
+  &::after,
+  &::before {
+    opacity: 1;
+  }
 }
 
 .row__cell {
@@ -266,34 +288,43 @@ const historyRows = computed(() =>
 
 .row__swatch {
   justify-self: center;
-  width: 3px;
-  height: 22px;
+  width: 7px;
+  height: 34px;
+  mask: var(--brush);
+  transform: skewX(-6deg);
   border-radius: 2px;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
   margin: 0 var(--sp-2) 0 var(--sp-5);
-  transition:
-    height 180ms ease,
-    filter 180ms ease;
+  transition: filter 155ms ease;
 }
 
-.row:hover .row__swatch {
-  height: 30px;
+.row:is(:hover, :focus-within) .row__swatch {
   filter: brightness(1.35) saturate(1.15);
 }
 
 .row__name-block {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 10px var(--sp-3) 10px var(--sp-2);
+  gap: 2px;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 -26px;
+    z-index: -1;
+    background: radial-gradient(#ffab6638 1px, transparent 1px) 0 0/4px 4px;
+    mask-image: linear-gradient(110deg, #000, transparent 76%);
+    pointer-events: none;
+  }
+  padding: 6px var(--sp-3) 6px var(--sp-2);
   min-width: 0;
 }
 
 .row__name {
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--text);
+  font: 800 calc(20px + 2 * var(--desktop-step))/1 var(--display);
+  letter-spacing: 0.02em;
+  color: #f4eddd;
   line-height: 1.1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -301,29 +332,26 @@ const historyRows = computed(() =>
   transition: color 180ms ease;
 }
 
-.row:hover .row__name {
-  color: #e5dac3;
+.row:is(:hover, :focus-within) .row__name {
+  color: var(--paper);
 }
 
 .row__tier {
   align-self: flex-start;
-  padding: 1px 6px;
+  padding: 0;
   font-size: var(--fs-caption);
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--muted);
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 3px;
+  color: #c8bead;
   line-height: 1.35;
   transition:
     color 180ms ease,
     background 180ms ease;
 }
 
-.row:hover .row__tier {
-  color: #9a8b78;
-  background: rgba(255, 255, 255, 0.06);
+.row:is(:hover, :focus-within) .row__tier {
+  color: #ffda92;
 }
 
 .row__owned {
@@ -340,7 +368,7 @@ const historyRows = computed(() =>
   color: var(--muted-2);
 }
 
-.row:hover .row__owned--empty {
+.row:is(:hover, :focus-within) .row__owned--empty {
   color: var(--muted);
 }
 
@@ -361,16 +389,16 @@ const historyRows = computed(() =>
 }
 
 .row__price {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--gold-soft);
+  font-size: var(--fs-value);
+  font-weight: 800;
+  color: #ffc461;
   transition:
     color 180ms ease,
     text-shadow 180ms ease;
 }
 
-.row:hover .row__price {
-  color: #e8bf76;
+.row:is(:hover, :focus-within) .row__price {
+  color: #ffda92;
   text-shadow: 0 0 12px rgba(212, 168, 96, 0.35);
 }
 
@@ -468,73 +496,6 @@ const historyRows = computed(() =>
   list-style: none;
 }
 
-:global(.price-history-menu) {
-  --history-surface: #12120f;
-  --history-surface-top: #1a1a17;
-  --history-border: #372c1a;
-  overflow: visible;
-  min-width: 274px;
-  padding: 14px;
-  color: var(--text);
-  background: linear-gradient(180deg, var(--history-surface-top), var(--history-surface) 50%);
-  border: 1px solid var(--history-border);
-  border-radius: 10px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.055),
-    0 20px 38px -14px rgba(0, 0, 0, 0.96);
-}
-
-:global(.price-history-menu::before) {
-  position: absolute;
-  top: -9px;
-  left: var(--history-pointer-x, 50%);
-  width: 0;
-  height: 0;
-  content: '';
-  border-right: 9px solid transparent;
-  border-bottom: 9px solid var(--history-border);
-  border-left: 9px solid transparent;
-  transform: translateX(-50%);
-}
-
-:global(.price-history-menu::after) {
-  position: absolute;
-  top: -7px;
-  left: var(--history-pointer-x, 50%);
-  width: 0;
-  height: 0;
-  content: '';
-  border-right: 8px solid transparent;
-  border-bottom: 8px solid var(--history-surface-top);
-  border-left: 8px solid transparent;
-  transform: translateX(-50%);
-}
-
-:global(.price-history-menu[data-pointer-side='bottom']::before) {
-  top: auto;
-  bottom: -9px;
-  border-top: 9px solid var(--history-border);
-  border-bottom: 0;
-}
-
-:global(.price-history-menu[data-pointer-side='bottom']::after) {
-  top: auto;
-  bottom: -7px;
-  border-top: 8px solid var(--history-surface);
-  border-bottom: 0;
-}
-
-:global(.price-history-menu__head) {
-  padding: 1px 2px 10px;
-  margin-bottom: 9px;
-  color: var(--gold-soft);
-  font-size: var(--fs-caption);
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  border-bottom: 1px solid rgba(214, 204, 184, 0.1);
-}
-
 .price-history__row {
   display: grid;
   grid-template-columns: 48px 1fr auto;
@@ -583,11 +544,11 @@ const historyRows = computed(() =>
   color: var(--muted-2);
 }
 
-.row:hover .trade--buy:not(.trade--disabled) {
+.row:is(:hover, :focus-within) .trade--buy:not(.trade--disabled) {
   background: rgba(92, 122, 63, 0.11);
 }
 
-.row:hover .trade--sell:not(.trade--disabled) {
+.row:is(:hover, :focus-within) .trade--sell:not(.trade--disabled) {
   background: rgba(138, 42, 42, 0.11);
 }
 
@@ -686,6 +647,14 @@ const historyRows = computed(() =>
   }
   .row__owned {
     font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .row::before,
+  .row::after,
+  .row :is(.row__name, .row__tier, .row__swatch, .row__owned, .row__price, .trade) {
+    transition: none;
   }
 }
 </style>

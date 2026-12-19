@@ -48,4 +48,17 @@ defineProps<{ day: number; size?: 'compact' | 'regular' }>();
   color: #e5e1d9;
   font-size: var(--fs-base);
 }
+:is(.street-log, .dust-dialog--window) .day-badge {
+  font: 800 var(--fs-detail)/1.5 var(--display);
+  letter-spacing: 0.035em;
+  border: 0;
+  color: #e7c585;
+  background: #252320;
+  border-radius: 0;
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  strong {
+    color: #fff3dd;
+    font-weight: 700;
+  }
+}
 </style>

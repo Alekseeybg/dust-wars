@@ -45,13 +45,23 @@ function updateHeight({ height }: { height: number }) {
 
         <dl class="topbar__stats">
           <div class="stat">
-            <dt class="stat__label">{{ t('Cash') }}</dt>
+            <dt class="stat__label">
+              <svg class="stat__icon" aria-hidden="true" viewBox="0 0 32 32">
+                <path d="M3 9 25 4l4 16-22 5zM4 13l-2 2 4 13 21-4" />
+                <circle cx="16" cy="14" r="4" />
+                <path d="m8 13 2-.4m12-2 2-.4" /></svg
+              >{{ t('Cash') }}
+            </dt>
             <dd class="stat__value stat__value--gold mono" :title="cashLabel">
               <CashFeedback />
             </dd>
           </div>
           <div class="stat">
-            <dt class="stat__label">{{ t('Debt') }}</dt>
+            <dt class="stat__label">
+              <svg class="stat__icon" aria-hidden="true" viewBox="0 0 32 32">
+                <path d="m8 4 17 2-3 23-5-4-4 3-3-4-5 2zM12 10l8 1m-9 4 8 1m-9 4 4 .5" /></svg
+              >{{ t('Debt') }}
+            </dt>
             <dd
               :class="{ 'stat__value--wine': debt > 0 }"
               class="stat__value mono"
@@ -63,7 +73,11 @@ function updateHeight({ height }: { height: number }) {
             </dd>
           </div>
           <div class="stat">
-            <dt class="stat__label">{{ finalDay ? t('Final day') : t('Day') }}</dt>
+            <dt class="stat__label">
+              <svg class="stat__icon" aria-hidden="true" viewBox="0 0 32 32">
+                <path d="M4 7h24l-2 20H3zM5 13h22M11 3l-1 6m12-6-1 6M10 19l3 3 8-6" /></svg
+              >{{ finalDay ? t('Final day') : t('Day') }}
+            </dt>
             <dd class="stat__value mono">
               <Transition name="value"
                 ><span :key="day">{{ day }}</span></Transition
@@ -71,13 +85,24 @@ function updateHeight({ height }: { height: number }) {
             </dd>
           </div>
           <div class="stat stat--location">
-            <dt class="stat__label">{{ t('Location') }}</dt>
+            <dt class="stat__label">
+              <svg class="stat__icon" aria-hidden="true" viewBox="0 0 32 32">
+                <path d="M16 29S6 19 6 13a10 10 0 1 1 20 0c0 6-10 16-10 16Z" />
+                <circle cx="16" cy="13" r="3.5" /></svg
+              >{{ t('Location') }}
+            </dt>
             <dd class="stat__value stat__value--location" :title="t(city.name)">
               {{ t(city.name) }}
             </dd>
           </div>
           <div class="stat stat--heat">
-            <dt class="sr-only">{{ t('Heat') }}</dt>
+            <dt class="stat__label stat__label--heat">
+              <svg class="stat__icon" aria-hidden="true" viewBox="0 0 32 32">
+                <path
+                  d="M12 28C-1 21 12 13 10 9l5 4c3-4 2-9 1-11 13 8 15 21 4 26 2-6-2-9-3-10-1 5-6 5-5 10Z"
+                /></svg
+              ><span class="sr-only">{{ t('Heat') }}</span>
+            </dt>
             <dd><HeatMeter :level="heat" :max="CONFIG.HEAT_MAX" /></dd>
           </div>
         </dl>
@@ -112,11 +137,11 @@ function updateHeight({ height }: { height: number }) {
 <style lang="scss" scoped>
 .topbar {
   --header-text: #eee9df;
-  --header-muted: #aaa69d;
+  --header-muted: #c3bdb3;
   --header-amber: #efb34f;
-  --header-coral: #dc877a;
-  --header-stroke: rgba(214, 204, 184, 0.12);
-  padding: 14px 20px 0;
+  --header-coral: #f37465;
+  --header-stroke: rgba(214, 204, 184, 0.24);
+  padding: 8px 20px 0;
   color: var(--header-text);
   background: linear-gradient(180deg, rgba(7, 7, 6, 0.99), rgba(7, 7, 6, 0.92));
   backdrop-filter: blur(18px);
@@ -131,7 +156,7 @@ function updateHeight({ height }: { height: number }) {
     radial-gradient(ellipse at 0% 0%, rgba(239, 179, 79, 0.045), transparent 45%),
     linear-gradient(145deg, #191916, #121310 65%, #0d0e0d);
   border: 1px solid var(--header-stroke);
-  border-radius: 12px;
+  border-radius: 3px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     0 12px 28px -18px rgba(0, 0, 0, 0.9);
@@ -153,10 +178,10 @@ function updateHeight({ height }: { height: number }) {
 
 .topbar__inner {
   display: grid;
-  grid-template-columns: minmax(238px, 0.85fr) minmax(0, 2.35fr);
+  grid-template-columns: minmax(238px, 0.68fr) minmax(0, 2.52fr);
   align-items: center;
   gap: 32px;
-  padding: 16px 20px;
+  padding: 9px 16px;
 }
 
 .brand {
@@ -180,7 +205,9 @@ function updateHeight({ height }: { height: number }) {
     radial-gradient(ellipse at 50% 0%, rgba(239, 179, 79, 0.1), transparent 80%),
     linear-gradient(160deg, #212019, #131411);
   border: 1px solid rgba(239, 179, 79, 0.24);
-  border-radius: 10px;
+  border-radius: 0;
+  border-image: url(../assets/market/frame.svg) 14 stretch;
+  border-image-width: 12px;
   box-shadow:
     inset 0 1px 0 rgba(255, 226, 177, 0.07),
     0 2px 6px rgba(0, 0, 0, 0.18);
@@ -199,21 +226,36 @@ function updateHeight({ height }: { height: number }) {
 }
 
 .brand__text {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
+.brand__text::after {
+  content: '';
+  position: absolute;
+  right: -12%;
+  bottom: 0;
+  width: 36%;
+  height: 4px;
+  transform: rotate(-6deg);
+  background: linear-gradient(100deg, var(--ember), var(--header-amber));
+  mask: var(--brush);
+}
 .brand__name {
   color: var(--header-amber);
-  font-family: 'Barlow Condensed', 'Arial Narrow', var(--sans);
-  font-size: calc(29px + var(--desktop-step));
+  font-family: var(--display);
+  font-size: calc(34px + 2 * var(--desktop-step));
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
+  transform: skewX(-7deg);
   line-height: 1;
   text-transform: uppercase;
   white-space: nowrap;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  text-shadow:
+    2px 2px #76290e,
+    3px 3px #000;
 }
 
 .brand__sub {
@@ -238,77 +280,60 @@ function updateHeight({ height }: { height: number }) {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 7px;
+  gap: 4px;
   min-width: 0;
   min-height: 64px;
-  padding: 11px 14px 10px;
+  padding: 8px 10px 8px 52px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 46%),
-    linear-gradient(135deg, #151613, #0c0d0c);
-  border: 1px solid rgba(214, 204, 184, 0.13);
-  border-radius: 10px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.055),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.36),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.18),
-    0 5px 12px -9px rgba(0, 0, 0, 0.85);
+    linear-gradient(112deg, #27272a 0 22%, #09090a 22% 24%, transparent 24.5%),
+    linear-gradient(165deg, #191919, #090909);
+  border: 1px solid #bca57766;
+  border-radius: 3px;
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
 }
-
 .stat::before {
-  position: absolute;
-  top: 0;
-  right: 16px;
-  left: 16px;
-  z-index: 0;
-  height: 1px;
   content: '';
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.11), transparent);
-}
-
-.stat::after {
   position: absolute;
-  right: 14px;
-  bottom: 8px;
-  left: 14px;
-  z-index: 0;
-  height: 18px;
-  content: '';
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.18), transparent 72%);
+  inset: 0;
+  background: radial-gradient(#ffb56a42 0.9px, transparent 1px) 0 0/4px 4px;
+  mask-image: linear-gradient(105deg, black, transparent 44%);
   pointer-events: none;
+  z-index: -1;
 }
-
-.stat > * {
-  position: relative;
-  z-index: 1;
+.stat__icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 31px;
+  fill: #0d0d0d;
+  stroke: #ffca68;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(1px 2px #000);
 }
-
+.stat:has(.stat__value--wine) .stat__icon,
+.stat--heat .stat__icon {
+  stroke: var(--header-coral);
+}
 .stat dd {
   margin: 0;
 }
-
 .stat__label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--header-muted);
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  line-height: 1;
+  color: #e4d8c6;
+  font: 800 var(--fs-control)/1 var(--display);
+  letter-spacing: 0.075em;
   text-transform: uppercase;
 }
-
-.stat__label::after {
-  flex: 1 1 auto;
-  height: 1px;
-  min-width: 8px;
-  content: '';
-  background: linear-gradient(90deg, rgba(214, 204, 184, 0.14), transparent);
+.stat__label--heat {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
-
 .stat__value {
   overflow: hidden;
-  font-size: var(--fs-lg);
+  font-size: calc(22px + var(--desktop-step));
   font-weight: 600;
   line-height: 1.2;
   text-overflow: ellipsis;
@@ -322,7 +347,7 @@ function updateHeight({ height }: { height: number }) {
   color: var(--header-coral);
 }
 .stat__value--location {
-  font-size: var(--fs-value);
+  font: 800 var(--fs-lg)/1.2 var(--display);
 }
 .stat__of {
   color: var(--header-muted);
@@ -355,53 +380,66 @@ function updateHeight({ height }: { height: number }) {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 42px;
+  min-height: 38px;
   min-width: 0;
   padding: 8px 12px;
   color: var(--header-muted);
   font: inherit;
-  font-size: var(--fs-control);
-  font-weight: 600;
+  font-size: var(--fs-base);
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
+  isolation: isolate;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 6px;
-  transition:
-    color var(--t-fast),
-    background var(--t-fast),
-    border-color var(--t-fast);
+  transition: color var(--t-fast);
 }
-
-.nav-item:not(:disabled):hover {
-  color: var(--header-text);
-  background: rgba(231, 219, 194, 0.045);
-  border-color: var(--header-stroke);
-}
-
-.nav-item.is-active,
-.nav-item.is-active:hover {
-  color: var(--header-amber);
-  background: linear-gradient(180deg, #272116, #17140f);
-  border-color: rgba(239, 179, 79, 0.2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.045),
-    0 2px 3px rgba(0, 0, 0, 0.16);
-}
-
-.nav-item.is-active::after {
+.nav-item::before {
   content: '';
   position: absolute;
-  inset: auto 12px -1px;
-  height: 3px;
-  background: linear-gradient(180deg, #f1c773, #c58b32);
-  border-radius: 2px 2px 0 0;
-  box-shadow: 0 -2px 10px rgba(239, 179, 79, 0.08);
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, #de942d, #ffcf68 38%, #e7a639 85%, #ffda80);
+  mask: var(--brush);
+  opacity: 0;
+  clip-path: inset(0 100% 0 0);
+  transition:
+    clip-path 175ms cubic-bezier(0.2, 0.7, 0.3, 1),
+    opacity 120ms ease,
+    filter 110ms ease;
+}
+.nav-item:not(:disabled):is(:hover, :focus-visible) {
+  color: #fff1cf;
+  &::before {
+    clip-path: inset(0);
+    opacity: 0.22;
+  }
+}
+.nav-item.is-active,
+.nav-item.is-active:is(:hover, :focus-visible) {
+  color: #100d08;
+  font-weight: 800;
+  &::before {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+.nav-item.is-active:hover::before {
+  filter: brightness(1.12);
+}
+.nav-item:not(:disabled):active::before {
+  filter: brightness(0.85);
+}
+.nav-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  height: 75%;
+  width: 1px;
+  transform: skewX(-35deg);
+  background: linear-gradient(transparent, #c6aa76, transparent);
 }
 
-.nav-item:not(:disabled):active {
-  background: #15130f;
-}
 .nav-item:disabled {
   cursor: not-allowed;
   color: var(--header-muted);
@@ -437,6 +475,31 @@ function updateHeight({ height }: { height: number }) {
   border: 0;
 }
 
+@media (max-width: 1399px) {
+  .stat {
+    padding-inline: 10px;
+    background: linear-gradient(165deg, #191919, #090909);
+  }
+  .stat__label:not(.stat__label--heat) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stat__icon {
+    position: static;
+    width: 16px;
+    transform: none;
+  }
+  .stat--heat .stat__icon {
+    display: none;
+  }
+  .stat__value {
+    font-size: var(--fs-lg);
+  }
+  .stat__value--location {
+    font-size: var(--fs-base);
+  }
+}
 @media (max-width: 1180px) {
   .topbar__inner {
     grid-template-columns: minmax(220px, 0.75fr) minmax(0, 2.35fr);
@@ -497,6 +560,9 @@ function updateHeight({ height }: { height: number }) {
     gap: 6px;
     padding: 8px;
   }
+  .brand__text::after {
+    display: none;
+  }
   .brand__seal {
     flex-basis: 40px;
     width: 40px;
@@ -525,7 +591,7 @@ function updateHeight({ height }: { height: number }) {
     border-radius: 6px;
   }
   .stat__label {
-    font-size: 10px;
+    font-size: 12px;
   }
   .stat__value {
     font-size: clamp(15px, 4.5vw, 18px);
@@ -538,7 +604,7 @@ function updateHeight({ height }: { height: number }) {
     grid-column: span 3;
   }
   .stat__value--location {
-    font-size: 16px;
+    font-size: 14px;
   }
   .topbar__nav {
     gap: 4px;
@@ -555,10 +621,8 @@ function updateHeight({ height }: { height: number }) {
     padding: 2px 5px;
     font-size: 10px;
   }
-  .nav-item.is-active::after {
-    right: 8px;
-    left: 8px;
-    height: 2px;
+  .nav-item:not(:last-child)::after {
+    display: none;
   }
 }
 
@@ -575,7 +639,8 @@ function updateHeight({ height }: { height: number }) {
 }
 @media (prefers-reduced-motion: reduce) {
   .brand__seal,
-  .nav-item {
+  .nav-item,
+  .nav-item::before {
     transition: none;
   }
 }
