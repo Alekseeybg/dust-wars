@@ -18,6 +18,13 @@ import type { CampaignSave } from 'src/services/campaignSave';
 import { normal, type Difficulty } from 'data/difficulties';
 import { outcomeMessage } from 'src/presentation/encounters';
 import { createLogPresenter, logCategory } from 'src/presentation/log';
+import {
+  bankTransferLimit,
+  bankWeek,
+  transferBank,
+  unlockBank,
+  type BankTransfer,
+} from 'domain/bank';
 
 export type Discovery = Arrival & {
   encounter?: { id: EncounterOutcome['id']; message: string };
@@ -90,6 +97,7 @@ export const useGameStore = defineStore('game', () => {
         install(next);
       }
       playing.value = true;
+      if (unlockBank(state)) persist();
       return true;
     } finally {
       pending.value = false;
@@ -177,6 +185,17 @@ export const useGameStore = defineStore('game', () => {
     if (!problem.value) install(next);
     return !problem.value;
   }
+  function bankTransfer(direction: BankTransfer, amount: number) {
+    if (!playing.value || problem.value || collecting.value) return false;
+    if (!transferBank(state, direction, amount)) return false;
+    persist();
+    return true;
+  }
+  function dismissBankNotice() {
+    if (!playing.value || problem.value || !state.bank.unlockNoticePending) return;
+    state.bank.unlockNoticePending = false;
+    persist();
+  }
   return {
     ...toRefs(state),
     status,
@@ -192,6 +211,11 @@ export const useGameStore = defineStore('game', () => {
     weekly,
     collecting,
     cargoUsed,
+    bankWeek: computed(() => bankWeek(state)),
+    maxDeposit: computed(() => (collecting.value ? 0 : bankTransferLimit(state, 'deposit'))),
+    maxWithdrawal: computed(() => (collecting.value ? 0 : bankTransferLimit(state, 'withdraw'))),
+    bankTransfer,
+    dismissBankNotice,
     city: computed(() => getCity(state.cityId)),
     tradeCount: computed(
       () =>

@@ -10,6 +10,7 @@ import { refreshMarket } from './game';
 import { advanceMarkets } from './markets';
 import { prepareTrade } from './trading';
 import { planTravel, revealedByVisit } from './travel';
+import { advanceBankDay, unlockBank } from './bank';
 
 function blocked(state: GameState): FailureCode | '' {
   if (state.phase === 'lost') return 'lost';
@@ -42,6 +43,7 @@ export function trade(
     profit: plan.profit,
   });
   refreshMarket(state);
+  unlockBank(state);
   return { ok: true };
 }
 
@@ -108,6 +110,7 @@ function updateMarkets(state: GameState) {
 function tick(state: GameState) {
   state.debt += nextInterest(state);
   state.day++;
+  advanceBankDay(state);
   state.openingPrices = null;
   const invoice = beginCollectionDay(state);
   if (invoice && (invoice.daysLeft === 0 || (invoice.daysLeft === 2 && invoice.remaining))) {
@@ -118,6 +121,7 @@ function tick(state: GameState) {
   if (state.debt && [30, 14, 7, 3, 1, 0].includes(daysLeft))
     record(state, { type: 'warning', daysLeft });
   updateMarkets(state);
+  unlockBank(state);
 }
 
 export function advanceDay(state: GameState) {
@@ -135,7 +139,7 @@ export function canWorkStreetJob(state: GameState) {
     !state.pendingEncounter &&
     !isFinalDay(state) &&
     !weeklyPayment(state)?.dueNow &&
-    state.cash < CONFIG.JOB_CASH_LIMIT &&
+    state.cash + state.bank.balance < CONFIG.JOB_CASH_LIMIT &&
     !totalHeld(state.cargoLots)
   );
 }
@@ -178,6 +182,7 @@ export function chooseEncounter(state: GameState, index: number) {
   if (!result) return;
   Object.assign(state, result.update);
   record(state, { type: 'encounter', outcome: result.outcome });
+  unlockBank(state);
   return result.outcome;
 }
 
@@ -185,5 +190,6 @@ export function debugAddMoney(state: GameState, amount: number) {
   if (blocked(state) || !Number.isSafeInteger(amount) || amount <= 0) return false;
   state.cash += amount;
   record(state, { type: 'debug', amount });
+  unlockBank(state);
   return true;
 }

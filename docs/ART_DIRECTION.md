@@ -8,6 +8,8 @@ The approved direction is a gritty New York crime graphic novel. Use the existin
 
 The campaign menu uses the Bronx skyline, protagonist, original seal and a tilted gold masthead. The illustration moves above the choices on narrow screens. Serve local English and Cyrillic font subsets with their licenses. Preserve the PNG and JPEG originals alongside optimized WebP derivatives, including full-resolution map textures.
 
+The [Bank](screenshots/bank.jpg) uses the wallet illustration in its masthead, charcoal panels and a prominent gold bank balance with accrued interest and the next payout. Cash on hand is secondary. One compact transfer form provides a Deposit/Withdraw selector, quick amounts and projected balances. The deposit allowance meter shows deposited, remaining and reset values in Deposit mode. The ledger sits alongside the transfer form when enough space is available. Deposits use moss, withdrawals use wine and interest credits use amber. The account and ledger stack on narrow screens. Unlock progress and the [illustrated notification](screenshots/bank-unlock.jpg) use the same presentation as other campaign milestones.
+
 ## Illustration
 
 Use believable anatomy, angular silhouettes and readable staging. Draw heavy irregular ink contours with thinner interior details. Separate warm orange and red light from deep midnight-blue shadows. Use hard shadow shapes, visible halftone dots, selective cross-hatching and distressed paper. Leave quiet areas around faces, captions and controls.

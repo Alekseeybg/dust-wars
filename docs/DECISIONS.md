@@ -24,6 +24,8 @@ Reviewed 19 December 2026. This record explains why a choice was made and when t
 - **D15 · New Game.** Use an explicit Continue menu at the root and resume valid gameplay links on refresh. One local save keeps the choice simple. Require confirmation and a successful write before replacing it, including after defeat. Revisit multiple slots if players need parallel campaigns.
 - **D16 · Delivery.** Use local font subsets and WebP derivatives of the original illustrations. In local Chrome the Market payload fell from about 6 MB to 1.7 MB. Keep the sources for future crops and review fine grain at full map zoom when re-encoding.
 
+- **D17 · Personal banking (implemented 20 December 2026).** Unlock permanently from day 10 with $5,000 cash. Free transfers in every neighborhood, cash-only loan repayments, $5,000 gross deposits per seven-day account period and 2% weekly interest on daily closing balances. The initial comparison supports the provisional rate. Consider financial scrutiny when large balances or frequent deposits become significant in actual play. No banking-related Heat increase has been introduced.
+
 ## Approved direction awaiting implementation
 
 - **D12 · Progression.** The first Building milestone is delegated income from a useful asset and an employee. The path into Empire should depend on organizational growth. Revisit chapter boundaries after the first management loop is playable.

@@ -27,6 +27,8 @@ Start a fresh campaign in an isolated browser profile. Capture the build, rules,
 
 Compare first-time and returning players separately. Record the chosen preset. Do not combine 90-day legacy runs with 60-day Normal. Ask about readability, challenge and enjoyment independently.
 
+For banking, record the unlock day, first deposit amount, how much working cash the player retains, any withdrawals for debt collection and whether the allowance and interest date were understood. Compare whether protected savings encourage useful planning or delaying repayment.
+
 ## Session record
 
 Copy this table for each session. Leave unknown fields explicitly unknown.

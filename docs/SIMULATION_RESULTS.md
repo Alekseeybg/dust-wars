@@ -1,6 +1,22 @@
 # Survival simulation results
 
-Historical evidence consolidated 19 December 2026. No campaigns were rerun for this documentation update. The [economy reference](GAME_ECONOMY.md) describes the current implementation. [Human playtesting](PLAYTESTING.md) covers enjoyment and comprehension.
+Historical evidence consolidated 19 December 2026, with a new banking comparison on 20 December. The [economy reference](GAME_ECONOMY.md) describes the current implementation. [Human playtesting](PLAYTESTING.md) covers enjoyment and comprehension.
+
+## Banking interest comparison
+
+On 20 December 2026, the banking sweep ran 1,920 campaigns using 32 seeds (13001–13032), three strategies (memory, basket and cautious) and four banking policies across the five approved presets. Command: `node --import ./tools/register.mjs tools/simulation/banking.mjs 32`.
+
+The banking policies target $3,000 cash after sales, deposit excess cash up to the $5,000 weekly allowance and withdraw for collections, working capital and a full payoff. The control strategies do not use banking. All banking-policy campaigns unlocked their accounts, with a mean unlock day of 14.7.
+
+| Difficulty | No banking | 1% weekly | 2% weekly | 3% weekly | Mean interest at 2% |
+| ---------- | ---------: | --------: | --------: | --------: | ------------------: |
+| Casual     |      82/96 |     83/96 |     85/96 |     87/96 |                $318 |
+| Normal     |      53/96 |     58/96 |     58/96 |     60/96 |                $643 |
+| Hard       |      34/96 |     36/96 |     37/96 |     38/96 |                $967 |
+| Very Hard  |      23/96 |     22/96 |     23/96 |     23/96 |              $1,220 |
+| Hardcore   |      11/96 |     12/96 |     12/96 |     12/96 |                $644 |
+
+Keep 2% as the initial rate. It provides modest improvements in these strategies while preserving the difficulty ordering. This sample measures a specific savings policy against trading-only behavior on matched seeds. It does not establish optimal banking strategies or human win rates. Revisit after playtesting and before financial scrutiny is introduced.
 
 ## What the experiments found
 

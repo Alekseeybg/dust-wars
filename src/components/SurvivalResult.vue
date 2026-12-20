@@ -76,6 +76,10 @@ function proceed() {
           <dt>{{ t('Cash') }}</dt>
           <dd>{{ money(game.cash) }}</dd>
         </div>
+        <div v-if="game.unlockedFeatures.bank">
+          <dt>{{ t('Bank balance') }}</dt>
+          <dd>{{ money(game.bank.balance) }}</dd>
+        </div>
         <div>
           <dt>{{ t('Cargo at local prices') }}</dt>
           <dd>{{ money(cargoValue) }}</dd>

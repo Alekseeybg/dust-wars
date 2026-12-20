@@ -1,5 +1,6 @@
 import type { GameState } from 'types';
 import { newCollections } from './collections';
+import { newBankAccount } from './bank';
 import { getCity } from 'data/cities';
 import { CONFIG } from 'data/config';
 import { createDistricts } from './markets';
@@ -15,6 +16,7 @@ export function createGame(seed: number, overrides: Partial<CampaignRules> = {})
     seed,
     day: 1,
     collections: newCollections(),
+    bank: newBankAccount(),
     cash: CONFIG.START_CASH,
     debt: rules.startingDebt,
     cityId: CONFIG.START_CITY,

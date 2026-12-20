@@ -36,13 +36,20 @@ const paymentAmount = computed(() => (/^\d+$/.test(amount.value) ? Number(amount
 const payment = computed(() => prepareDebtPayment(game, paymentAmount.value));
 const paymentHint = computed(() => {
   if (!debt.value) return t('Debt cleared. Keep what you earn.');
-  if (!cash.value) return t('Earn some cash to repay your debt.');
+  if (!cash.value)
+    return game.bank.balance
+      ? t('Withdraw cash from the bank to repay your debt.')
+      : t('Earn some cash to repay your debt.');
   if (amount.value === '')
     return t('Available to repay · {amount}', { amount: money(maxDebtPayment.value) });
   const plan = payment.value;
   if (!plan.ok) return failureText(plan.reason);
   if (!plan.update.debt) return t('Clears the debt and starts the Building phase.');
-  if (plan.update.cash < CONFIG.JOB_CASH_LIMIT && !game.cargoUsed && !game.finalDay)
+  if (
+    plan.update.cash + game.bank.balance < CONFIG.JOB_CASH_LIMIT &&
+    !game.cargoUsed &&
+    !game.finalDay
+  )
     return t('Low cash after payment. A street job costs one day.');
   return t('After payment: {debt} owed, {cash} cash.', {
     debt: money(plan.update.debt),
@@ -88,6 +95,9 @@ function payDebt() {
             amount: money(nextInterest),
           })
         }}</template>
+        <span v-if="game.unlockedFeatures.bank" class="cash-rule">{{
+          t('The loan shark accepts cash only.')
+        }}</span>
       </p>
       <div
         v-if="weekly"
@@ -197,6 +207,13 @@ function payDebt() {
   color: #c0bdb7;
   font-size: var(--fs-note);
   line-height: 1.5;
+}
+.cash-rule {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-note);
+  line-height: 1.4;
 }
 .terms {
   font-size: var(--fs-note);

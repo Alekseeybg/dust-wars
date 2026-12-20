@@ -8,6 +8,7 @@ import { encounterChoices } from 'domain/encounters';
 import { CITIES } from 'data/cities';
 import { DRUGS } from 'data/drugs';
 import { makeRng } from 'utils/rng';
+import { bankTransferLimit, transferBank } from 'domain/bank';
 const ids = DRUGS.map((d) => d.id);
 const tour = [
   'harlem',
@@ -98,7 +99,7 @@ function memoryPlan(game, mode, known, rng) {
   return candidates[Math.floor(rng() * candidates.length)] ?? ranked[0];
 }
 
-export function play(seed, mode, rules, policy = 'review') {
+export function play(seed, mode, rules, policy = 'review', banking = false) {
   const game = createGame(seed, rules);
   let visits = 0;
   const rng = makeRng(seed + 99);
@@ -107,6 +108,15 @@ export function play(seed, mode, rules, policy = 'review') {
     if (!result.ok) throw Error(result.reason);
   };
   const pay = (n) => act(engine.payDebt(game, n));
+  const withdrawFor = (cashNeeded) => {
+    if (!banking) return;
+    const amount = Math.min(
+      Math.max(0, cashNeeded - game.cash),
+      bankTransferLimit(game, 'withdraw'),
+    );
+    if (amount) transferBank(game, 'withdraw', amount);
+  };
+  const totalCash = () => game.cash + (banking ? game.bank.balance : 0);
   const buy = (id, quantity) => {
     if (quantity > 0) act(engine.trade(game, 'buy', id, quantity));
   };
@@ -127,6 +137,7 @@ export function play(seed, mode, rules, policy = 'review') {
       if (policy !== 'immediate' && policy !== 'ignore') {
         sell(true);
       }
+      if (policy !== 'ignore') withdrawFor(invoice.remaining);
       const choice =
         policy === 'ignore'
           ? 'miss'
@@ -139,7 +150,8 @@ export function play(seed, mode, rules, policy = 'review') {
       if (game.phase !== 'survival') break;
     }
     sell();
-    if (game.cash >= game.debt && (!long || day === game.rules.deadline)) {
+    if (totalCash() >= game.debt && (!long || day === game.rules.deadline)) {
+      withdrawFor(game.debt);
       pay(game.debt);
       break;
     }
@@ -148,6 +160,11 @@ export function play(seed, mode, rules, policy = 'review') {
       break;
     }
     if (mode.startsWith('partial') && game.cash > 3000) pay(game.cash - 3000);
+    if (banking && game.unlockedFeatures.bank) {
+      withdrawFor(3000);
+      const amount = Math.min(Math.max(0, game.cash - 3000), bankTransferLimit(game, 'deposit'));
+      if (amount) transferBank(game, 'deposit', amount);
+    }
     if (engine.canWorkStreetJob(game)) {
       engine.workStreetJob(game);
       continue;
@@ -209,7 +226,7 @@ export function play(seed, mode, rules, policy = 'review') {
     for (const [id, n] of best.order) buy(id, n);
     go(best.to);
   }
-  return {
+  const result = {
     seed,
     mode,
     win: Number(game.phase === 'building'),
@@ -219,6 +236,14 @@ export function play(seed, mode, rules, policy = 'review') {
     cash: game.cash,
     debt: game.debt,
   };
+  if (banking) {
+    result.unlockDay = game.events.find((event) => event.type === 'bankUnlocked')?.day ?? 0;
+    result.bank = game.bank.balance;
+    result.interest = game.events
+      .filter((event) => event.type === 'bankInterest')
+      .reduce((sum, event) => sum + event.amount, 0);
+  }
+  return result;
 }
 
 export const modes =

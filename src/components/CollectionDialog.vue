@@ -27,9 +27,9 @@ const dialogue = computed(() => {
     ? t('Every seven days, I collect. Have you got my money?')
     : t('Every {days} days, I collect. Have you got my money?', { days: game.rules.interval });
 });
-function review() {
+function review(destination = '/market') {
   game.resolveCollection('review');
-  void router.push('/market');
+  void router.push(destination);
 }
 </script>
 <template>
@@ -92,8 +92,19 @@ function review() {
         >
           {{ t('Pay {amount}', { amount: money(invoice.remaining) }) }}
         </button>
-        <button v-if="game.cargoUsed" class="section-action section-action--block" @click="review">
+        <button
+          v-if="game.cargoUsed"
+          class="section-action section-action--block"
+          @click="review()"
+        >
           {{ t('Sell cargo first') }}
+        </button>
+        <button
+          v-if="game.unlockedFeatures.bank && game.bank.balance"
+          class="section-action section-action--block"
+          @click="review('/bank')"
+        >
+          {{ t('Withdraw from bank first') }}
         </button>
         <button
           v-if="invoice.canExtend"

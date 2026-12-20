@@ -9,8 +9,12 @@ import { createDistricts } from 'domain/markets';
 import { restoreVisits } from 'domain/travel';
 import { campaignRules } from 'domain/rules';
 import { refreshMarket } from 'domain/game';
+import { newBankAccount } from 'domain/bank';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
+export function supportsSaveVersion(version: number) {
+  return version === 3 || version === 4 || version === SAVE_VERSION;
+}
 export interface CampaignSave {
   state: GameState;
   previousLog: LogEntry[];
@@ -27,7 +31,7 @@ function isRecord(value: unknown) {
 }
 
 export function restoreCampaign(file: CampaignSave & { version: number }): CampaignSave | null {
-  if (file.version !== 3 && file.version !== SAVE_VERSION) return null;
+  if (!supportsSaveVersion(file.version)) return null;
   const saved: LegacyState = file.state;
   if (!saved || !Number.isSafeInteger(saved.day) || !Number.isSafeInteger(saved.seed)) return null;
   const previousLog = file.version === 3 ? (saved.log ?? []) : (file.previousLog ?? []);
@@ -43,6 +47,10 @@ export function restoreCampaign(file: CampaignSave & { version: number }): Campa
   saved.openingPrices ??= null;
   saved.marketHistory ??= {};
   saved.collections ??= newCollections();
+  if (file.version < SAVE_VERSION) {
+    saved.bank = newBankAccount();
+    saved.unlockedFeatures = { ...saved.unlockedFeatures, bank: false };
+  }
   saved.pendingEncounter ??= null;
 
   if (!saved.recentEncounters) {
@@ -78,6 +86,15 @@ const validPrices = (prices: Record<DrugId, number>) =>
 function validCampaign(s: GameState) {
   const { health, collections } = s;
   if (
+    !s.bank ||
+    !nonnegative(s.bank.balance) ||
+    !nonnegative(s.bank.depositedThisWeek) ||
+    !nonnegative(s.bank.accruedUnits) ||
+    typeof s.bank.unlockNoticePending !== 'boolean' ||
+    typeof s.unlockedFeatures?.bank !== 'boolean' ||
+    (s.unlockedFeatures.bank
+      ? !positive(s.bank.nextSettlementDay ?? 0) || (s.bank.nextSettlementDay ?? 0) <= s.day
+      : s.bank.nextSettlementDay !== null) ||
     ![s.supply, s.districts, s.cargoLots, s.marketHistory].every(isRecord) ||
     !CITY_BY_ID.has(s.cityId) ||
     !['survival', 'building', 'lost'].includes(s.phase) ||

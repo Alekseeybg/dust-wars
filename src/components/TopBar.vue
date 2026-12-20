@@ -13,7 +13,8 @@ import CashFeedback from './CashFeedback.vue';
 import HeatMeter from './HeatMeter.vue';
 
 const emit = defineEmits<{ resize: [height: number] }>();
-const { cash, debt, day, heat, city, rules, finalDay } = storeToRefs(useGameStore());
+const { cash, debt, day, heat, city, rules, finalDay, unlockedFeatures } =
+  storeToRefs(useGameStore());
 const cashLabel = computed(() => money(cash.value));
 const debtLabel = computed(() => money(debt.value));
 
@@ -121,9 +122,10 @@ function updateHeight({ height }: { height: number }) {
             to="/bank"
             class="nav-item"
             exact-active-class="is-active"
-            :aria-label="t('Bank — coming soon')"
+            :aria-label="unlockedFeatures.bank ? t('Bank') : t('Bank — locked')"
           >
-            {{ t('Bank') }} <span class="nav-item__badge">{{ t('Soon') }}</span>
+            {{ t('Bank') }}
+            <span v-if="!unlockedFeatures.bank" class="nav-item__badge">{{ t('Locked') }}</span>
           </router-link>
           <button class="nav-item" type="button" disabled>
             {{ t('Profile') }} <span class="nav-item__badge">{{ t('Soon') }}</span>

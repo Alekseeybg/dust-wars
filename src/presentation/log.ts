@@ -84,6 +84,14 @@ export function presentEvent(e: CampaignEvent): LogEntry {
     };
   }
   switch (e.type) {
+    case 'bankUnlocked':
+      return entry('good', t('Banking unlocked. Keep your savings safe.'));
+    case 'bankDeposit':
+      return entry('info', t('Deposited {amount} at the bank.', { amount: money(e.amount) }));
+    case 'bankWithdrawal':
+      return entry('info', t('Withdrew {amount} from the bank.', { amount: money(e.amount) }));
+    case 'bankInterest':
+      return entry('good', t('Bank credited {amount} in interest.', { amount: money(e.amount) }));
     case 'start':
       return entry(
         'info',

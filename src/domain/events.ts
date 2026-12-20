@@ -29,6 +29,8 @@ type EventData =
       profit: number;
     }
   | { type: 'payment'; paid: number; remaining: number }
+  | { type: 'bankUnlocked' }
+  | { type: 'bankDeposit' | 'bankWithdrawal' | 'bankInterest'; amount: number; balance: number }
   | { type: 'settled'; week: number }
   | { type: 'cleared' | 'deadline' }
   | { type: 'extension'; remaining: number; due: number }

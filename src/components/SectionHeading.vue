@@ -3,7 +3,8 @@ import collectorUrl from 'src/assets/events/collector.webp';
 import taxi from 'src/assets/market/taxi.webp';
 import bag from 'src/assets/market/bag.webp';
 import log from 'src/assets/market/log.webp';
-const pictures = { taxi, bag, log, collector: collectorUrl };
+import wallet from 'src/assets/events/wallet.webp';
+const pictures = { taxi, bag, log, wallet, collector: collectorUrl };
 defineProps<{
   title: string;
   subtitle?: string;
@@ -144,6 +145,13 @@ defineProps<{
         center,
         right 8%;
     }
+  }
+  &[data-art='wallet']::before {
+    width: min(76%, 620px);
+    background-position:
+      center,
+      center,
+      right 76%;
   }
   .section-heading__titles {
     align-items: flex-start;

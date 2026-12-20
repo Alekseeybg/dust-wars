@@ -66,6 +66,9 @@ function requestStart() {
               >{{ t('Cash') }} <b>{{ money(game.cash) }}</b> · {{ t('Debt') }}
               <b>{{ money(game.debt) }}</b></span
             >
+            <span v-if="game.unlockedFeatures.bank"
+              >{{ t('Bank balance') }} <b>{{ money(game.bank.balance) }}</b></span
+            >
           </div>
           <SaveNotice />
           <router-link

@@ -153,8 +153,18 @@ export interface CollectionHistory {
   missedDay: number | null;
 }
 
+export interface BankAccount {
+  balance: number;
+  depositedThisWeek: number;
+  nextSettlementDay: number | null;
+  // Whole-dollar interest is credited weekly. Carry the fractional remainder.
+  accruedUnits: number;
+  unlockNoticePending: boolean;
+}
+
 export interface GameState {
   collections: CollectionHistory;
+  bank: BankAccount;
   seed: number;
   day: number;
   cash: number;

@@ -45,9 +45,17 @@ An accessible destination can be visited. An unlocked destination has been visit
 - A player stranded with cargo can sell locally or wait if time permits. An eligible player with no inventory can work for cash. Poor liquidity is an intended tradeoff.
 - Health and heat already affect choices and encounters. Broader medical and police systems remain open design work.
 
+### Personal banking
+
+On day 10 or later, holding at least $5,000 in cash permanently unlocks banking. A one-time illustrated dialog introduces the account. Before unlocking, the Bank screen shows both requirements. Banking is free, instantaneous and accessible in every neighborhood.
+
+The player can deposit up to $5,000 over each seven-day period starting on the unlock day. Withdrawals do not replenish the allowance. Interest at 2% weekly accrues on the closing daily bank balance and is credited when the next banking week begins. Savings are protected from street encounters. Trading, travel and loan repayments require cash on hand. If the collector is due, the player can withdraw before paying.
+
+The bank balance carries into Building and appears in the campaign results. Banking does not currently change personal Heat.
+
 ### Chapter handoff
 
-The results screen shows trade count, cash, cargo at local prices and remaining debt. Repayment preserves the campaign, inventory, discoveries, market knowledge, health and heat. Continued trading works today. Management systems below are planned.
+The results screen shows trade count, cash, bank balance when unlocked, cargo at local prices and remaining debt. Repayment preserves the campaign, inventory, discoveries, market knowledge, bank account, health and heat. Continued trading works today. Management systems below are planned.
 
 ## Chapter II — Rise of the Syndicate
 

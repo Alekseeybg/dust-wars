@@ -17,7 +17,7 @@ import merchant from 'src/assets/events/merchant.jpg';
 import rumors from 'src/assets/events/rumors.jpg';
 import clinic from 'src/assets/events/clinic.jpg';
 import shift from 'src/assets/events/shift.jpg';
-import wallet from 'src/assets/events/wallet.jpg';
+import wallet from 'src/assets/events/wallet.webp';
 import diner from 'src/assets/events/diner.jpg';
 
 const illustrations = {

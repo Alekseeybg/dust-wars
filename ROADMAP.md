@@ -9,7 +9,7 @@ Updated 20 December 2026 · Browser game · Chapter I — Dust Wars
 | Priority          | Status                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------ |
 | Current milestone | Finish Survival. The trading and debt campaign is playable from the Bronx through repayment or defeat.       |
-| Just completed    | New Game, Continue, five difficulty presets, save protection and lighter artwork.                            |
+| Just completed    | Personal banking, weekly deposit allowance and interest, bank ledger and unlock dialog.                      |
 | In progress       | Survival verification and balance review.                                                                    |
 | Next step         | Compare representative campaigns, review personal heat and health and gather human playtest feedback.        |
 | After that        | Profile long saves, log rendering, map gestures and offscreen animation before expanding management systems. |
@@ -49,6 +49,7 @@ The presets come from section 4 of the [design baseline](docs/Power_Above_All_Ga
 | Travel            | Nine neighborhoods, Bronx start, progressive discovery, direct trips to revealed destinations, distance fares and one day per trip. Map zoom, pan, route previews and first-visit summaries. |
 | Markets           | Independent neighborhood price cycles, local demand, market events, rumors and remembered prices marked current or outdated.                                                                 |
 | Debt and recovery | Daily interest, voluntary repayments, weekly collections, escalating missed-payment consequences, an extension and emergency street jobs.                                                    |
+| Banking           | Permanent unlock, private savings, cash transfers, weekly interest and deposits, allowance progress and transaction ledger.                                                                  |
 | Encounters        | Ten illustrated encounters with choices, repeat protection and consequences for cash, cargo, health and heat.                                                                                |
 | Street Log        | Trade locations, events and market news. Latest 10, category filters, full history and movable, resizable log and cargo windows.                                                             |
 | Survival outcome  | Illustrated win and loss summaries, restart after defeat and continued trading after repayment. The Building management loop is still planned.                                               |
@@ -65,7 +66,7 @@ The following order is proposed. The exact boundary between Survival and Buildin
 | Health and recovery          | Partial               | Encounters and missed payments affect health. Decide what low health changes and which recovery options should always be available.                                   |
 | Profile and progression      | Planned               | Start with character status and run statistics. Decide when reputation and skills become useful.                                                                      |
 | Equipment and cargo upgrades | Proposed for Survival | Choose the first useful upgrades and measure how extra capacity affects repayment.                                                                                    |
-| Banking and ledger           | Planned               | Begin with deposits, withdrawals and transaction history. Decide when access opens.                                                                                   |
+| Banking and ledger           | Implemented           | Day 10 + $5,000 cash unlock, $5,000 weekly allowance and 2% weekly interest. Playtest financial decisions and later scrutiny.                                         |
 | Balance and chapter handoff  | Planned               | Review repayment timing, recovery after mistakes, viable strategies, encounter fatigue and reasons to travel after full discovery. Verify what carries into Building. |
 
 ## Later chapters

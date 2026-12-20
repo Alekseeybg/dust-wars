@@ -1,4 +1,9 @@
-import { restoreCampaign, SAVE_VERSION, type CampaignSave } from './campaignSave';
+import {
+  restoreCampaign,
+  SAVE_VERSION,
+  supportsSaveVersion,
+  type CampaignSave,
+} from './campaignSave';
 
 export const SAVE_KEY = 'dust-wars:save';
 export type SaveStatus = 'empty' | 'ready' | 'invalid' | 'unsupported' | 'unavailable';
@@ -21,11 +26,7 @@ export function campaignSlot() {
     if (snapshot === null) return { status: 'empty' };
     try {
       const file = JSON.parse(snapshot);
-      if (
-        Number.isSafeInteger(file?.version) &&
-        file.version !== 3 &&
-        file.version !== SAVE_VERSION
-      )
+      if (Number.isSafeInteger(file?.version) && !supportsSaveVersion(file.version))
         return { status: 'unsupported' };
       const campaign = restoreCampaign(file);
       if (!campaign) return { status: 'invalid' };

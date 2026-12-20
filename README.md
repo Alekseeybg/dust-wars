@@ -12,6 +12,8 @@ Choose a deadline and plan a route across nine neighborhoods. Select a screensho
 
 [![New Game with five difficulty options and Normal selected](docs/screenshots/new-game.jpg)](docs/screenshots/new-game.jpg)
 
+[![Personal bank account with weekly allowance and transaction ledger](docs/screenshots/bank.jpg)](docs/screenshots/bank.jpg)
+
 [![Travel map showing the route from Staten Island through Brooklyn and Queens to Long Island](docs/screenshots/travel.jpg)](docs/screenshots/travel.jpg)
 
 | Market and cargo                                                                                                                             | Street encounter                                                                                                                      |
@@ -39,6 +41,7 @@ Choose **Continue** to resume a saved campaign. Select the Dust Wars logo during
 - Drag the title bar or resize the expanded Cargo Hold and Street Log windows to keep them alongside the market.
 - First visits show a discovery recap. Return trips show a brief arrival notice. The cash counter tracks gains and expenses as they happen.
 - Enable reduced motion on your device to skip the travel delay and see cash balances update instantly.
+- From day 10, carrying at least $5,000 unlocks the Bank permanently. Deposit or withdraw from any neighborhood. The account accepts up to $5,000 in deposits every seven days and earns 2% weekly interest on daily closing balances. Withdraw cash before paying the loan shark.
 
 ## Language
 
@@ -47,7 +50,7 @@ Use the UK and Bulgarian flags in the header to switch between English and Bulga
 ## Local saves
 
 There is no backend, account system or telemetry. Game state is saved to
-localStorage when a campaign starts and after successful gameplay actions. The save key is dust-wars:save. Version 4 also accepts version 3 saves with their existing English log entries. Older 90-day campaigns retain their terms. Use one gameplay tab at a time. If a save fails, keep the page open and retry. Download a copy of an unreadable save before replacing it.
+localStorage when a campaign starts and after successful gameplay actions. The save key is dust-wars:save. Version 5 accepts version 3 and 4 saves, retaining existing log entries and campaign terms. Older campaigns start with an empty bank account and unlock banking when eligible. Use one gameplay tab at a time. If a save fails, keep the page open and retry. Download a copy of an unreadable save before replacing it.
 
 The game serves Inter, Barlow Condensed and Oswald locally. Gameplay and persistence do not need a server API.
 
@@ -93,7 +96,7 @@ regenerate IDE configuration. It also runs automatically after installation.
       data/             City/drug catalogs and balance constants
       domain/           Headless engine, campaign rules, events and gameplay modules
       layouts/          Application shell
-      pages/            Market, travel and the bank placeholder
+      pages/            Market, travel, bank and campaign menu
       presentation/     Localized messages, log styling and encounter text
       router/           Manual nested route table and router creation
       services/         Browser localStorage persistence
@@ -113,8 +116,7 @@ enforces these boundaries.
 
 ## Routing and deployment
 
-Routes are maintained in src/router/routes.ts. The root and unknown paths
-redirect to /market. The interactive travel screen is at /map. The /bank route is a placeholder. The experimental /lab/territories route is available only in development.
+Routes are maintained in src/router/routes.ts. The root opens the campaign menu and unknown paths redirect there. The interactive travel screen is at /map. The /bank route shows the account or its unlock requirements. The experimental /lab/territories route is available only in development.
 
 Routing uses HTML5 history. Serve dist/spa over HTTP with a fallback to
 index.html for application routes. Opening the built index.html directly
@@ -177,7 +179,7 @@ An unresolved encounter is saved on arrival. Choices and outcomes survive a
 reload, and the Street Log records each resolution. Encounter cargo uses
 the actual purchase price (zero for recovered goods) in the FIFO ledger.
 
-Banking and profile screens are unfinished. The Debug panel is available only in development builds.
+The profile screen is unfinished. The Debug panel is available only in development builds.
 Its cash button adds $2,000 directly to the saved campaign. Avoid it during balance playthroughs.
 
 The [refactor review](docs/refactor-review.md) and [UI review](docs/ui-review.md) are historical snapshots. See [known issues](docs/KNOWN_ISSUES.md) for current risks.

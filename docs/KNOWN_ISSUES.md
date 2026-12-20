@@ -27,7 +27,7 @@ Reviewed 20 December 2026 against the browser source. These are source findings 
 - Spending the fare while carrying cargo is an intended liquidity risk. See [PT02](PLAYTESTING.md#observations-from-development-play).
 - A price-history point records a changed observation. Multiple entries on the same day are possible.
 - Older imported log lines can remain English when the locale changes. New structured entries translate.
-- Banking, profile and full Building management belong on the [roadmap](../ROADMAP.md).
+- Profile, financial scrutiny and full Building management belong on the [roadmap](../ROADMAP.md).
 
 ## Triage
 
