@@ -7,16 +7,30 @@ import { QHeader, QResizeObserver } from 'quasar';
 import { useGameStore } from 'stores/game';
 import { CONFIG } from 'data/config';
 import { money } from 'src/presentation/format';
+import { reputationRank } from 'domain/reputation';
+import { reputationName } from 'src/presentation/reputation';
 import logoUrl from 'src/assets/dust-wars-mark.webp';
 import LanguagePicker from './LanguagePicker.vue';
 import CashFeedback from './CashFeedback.vue';
 import HeatMeter from './HeatMeter.vue';
 
 const emit = defineEmits<{ resize: [height: number] }>();
-const { cash, debt, day, heat, heatActivity, city, rules, finalDay, unlockedFeatures } =
-  storeToRefs(useGameStore());
+const {
+  cash,
+  bank,
+  reputation,
+  debt,
+  day,
+  heat,
+  heatActivity,
+  city,
+  rules,
+  finalDay,
+  unlockedFeatures,
+} = storeToRefs(useGameStore());
 const cashLabel = computed(() => money(cash.value));
 const debtLabel = computed(() => money(debt.value));
+const rankName = computed(() => reputationName(reputationRank(reputation.value.points).id));
 
 function updateHeight({ height }: { height: number }) {
   emit('resize', height);
@@ -45,7 +59,7 @@ function updateHeight({ height }: { height: number }) {
         </router-link>
 
         <dl class="topbar__stats">
-          <div class="stat">
+          <div class="stat stat--finances">
             <dt class="stat__label">
               <svg class="stat__icon" aria-hidden="true" viewBox="0 0 32 32">
                 <path d="M3 9 25 4l4 16-22 5zM4 13l-2 2 4 13 21-4" />
@@ -55,6 +69,14 @@ function updateHeight({ height }: { height: number }) {
             </dt>
             <dd class="stat__value stat__value--gold mono" :title="cashLabel">
               <CashFeedback />
+            </dd>
+            <dd
+              v-if="unlockedFeatures.bank"
+              class="stat__bank"
+              :title="t('Bank balance') + ' ' + money(bank.balance)"
+            >
+              <span>{{ t('Bank') }}</span
+              ><strong class="mono">{{ money(bank.balance) }}</strong>
             </dd>
           </div>
           <div class="stat">
@@ -94,6 +116,23 @@ function updateHeight({ height }: { height: number }) {
             </dt>
             <dd class="stat__value stat__value--location" :title="t(city.name)">
               {{ t(city.name) }}
+            </dd>
+          </div>
+          <div class="stat stat--reputation">
+            <dt class="stat__label">
+              <svg class="stat__icon" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="m16 3 4 8 9 2-6 7 1 9-8-4-8 4 1-9-6-7 9-2z" />
+              </svg>
+              {{ t('Reputation') }}
+            </dt>
+            <dd class="stat__rank" :title="rankName">{{ rankName }}</dd>
+            <dd class="stat__reputation-progress">
+              <progress
+                :value="reputation.points"
+                :max="CONFIG.REPUTATION_MAX"
+                :aria-label="t('Reputation')"
+              />
+              <span class="mono">{{ reputation.points }}/{{ CONFIG.REPUTATION_MAX }}</span>
             </dd>
           </div>
           <div class="stat stat--heat">
@@ -187,9 +226,9 @@ function updateHeight({ height }: { height: number }) {
 
 .topbar__inner {
   display: grid;
-  grid-template-columns: minmax(238px, 0.68fr) minmax(0, 2.52fr);
+  grid-template-columns: minmax(238px, 0.54fr) minmax(0, 2.66fr);
   align-items: center;
-  gap: 32px;
+  gap: 20px;
   padding: 9px 16px;
 }
 
@@ -197,7 +236,7 @@ function updateHeight({ height }: { height: number }) {
   display: inline-flex;
   align-items: center;
   justify-self: start;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
   color: inherit;
   text-decoration: none;
@@ -207,9 +246,9 @@ function updateHeight({ height }: { height: number }) {
 .brand__seal {
   display: grid;
   place-items: center;
-  flex: 0 0 64px;
-  width: 64px;
-  height: 64px;
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(239, 179, 79, 0.1), transparent 80%),
     linear-gradient(160deg, #212019, #131411);
@@ -227,6 +266,8 @@ function updateHeight({ height }: { height: number }) {
 
 .brand__mark {
   display: block;
+  width: 48px;
+  height: 48px;
   object-fit: contain;
 }
 
@@ -255,7 +296,7 @@ function updateHeight({ height }: { height: number }) {
 .brand__name {
   color: var(--header-amber);
   font-family: var(--display);
-  font-size: calc(34px + 2 * var(--desktop-step));
+  font-size: calc(29px + 2 * var(--desktop-step));
   font-weight: 800;
   letter-spacing: 0.06em;
   transform: skewX(-7deg);
@@ -278,7 +319,9 @@ function updateHeight({ height }: { height: number }) {
 
 .topbar__stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr) minmax(112px, 1fr);
+  grid-template-columns:
+    minmax(0, 1.32fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.07fr) minmax(0, 1.15fr)
+    minmax(112px, 1.08fr);
   gap: 8px;
   margin: 0;
 }
@@ -357,6 +400,61 @@ function updateHeight({ height }: { height: number }) {
 }
 .stat__value--location {
   font: 800 var(--fs-lg)/1.2 var(--display);
+}
+.stat--finances,
+.stat--reputation {
+  gap: 2px;
+  padding-block: 4px;
+}
+.stat__bank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  font-size: var(--fs-note);
+  line-height: 1.15;
+  color: var(--header-muted);
+}
+.stat__bank strong {
+  color: #e4d8c6;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.stat--finances .stat__value {
+  font-size: calc(20px + var(--desktop-step));
+}
+.stat__rank {
+  font: 800 var(--fs-base)/1.15 var(--display);
+  color: var(--header-amber);
+  overflow-wrap: anywhere;
+}
+.stat__reputation-progress {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-label);
+  color: var(--header-muted);
+  white-space: nowrap;
+}
+.stat__reputation-progress progress {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 5px;
+  border: 0;
+  accent-color: var(--header-amber);
+  background: #080808;
+}
+.stat__reputation-progress progress::-webkit-progress-bar {
+  background: #262522;
+  border-radius: 2px;
+}
+.stat__reputation-progress progress::-webkit-progress-value {
+  background: #bf9855;
+  border-radius: 2px;
 }
 .stat__of {
   color: var(--header-muted);
@@ -484,7 +582,7 @@ function updateHeight({ height }: { height: number }) {
   border: 0;
 }
 
-@media (max-width: 1399px) {
+@media (max-width: 1899px) {
   .stat {
     padding-inline: 10px;
     background: linear-gradient(165deg, #191919, #090909);
@@ -509,10 +607,10 @@ function updateHeight({ height }: { height: number }) {
     font-size: var(--fs-base);
   }
 }
-@media (max-width: 1180px) {
+@media (max-width: 1260px) {
   .topbar__inner {
-    grid-template-columns: minmax(220px, 0.75fr) minmax(0, 2.35fr);
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
     padding-inline: 16px;
   }
   .stat {
@@ -524,17 +622,6 @@ function updateHeight({ height }: { height: number }) {
   .brand__name {
     font-size: 27px;
   }
-}
-
-@media (681px <= width <= 1180px) {
-  .topbar__stats:lang(bg) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr) minmax(142px, 1fr);
-  }
-  .stat:lang(bg) {
-    padding-inline: 8px;
-  }
-}
-@media (max-width: 1000px) {
   .topbar__nav-wrap {
     padding-right: 0;
   }
@@ -543,13 +630,14 @@ function updateHeight({ height }: { height: number }) {
     bottom: auto;
     right: 16px;
   }
+}
 
-  .topbar__inner {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
+@media (max-width: 900px) {
   .topbar__stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr) minmax(112px, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stat__value--location {
+    white-space: normal;
   }
 }
 
@@ -589,18 +677,21 @@ function updateHeight({ height }: { height: number }) {
     font-size: 10px;
   }
   .topbar__stats {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px;
   }
   .stat {
-    grid-column: span 2;
-    gap: 6px;
+    gap: 4px;
     min-height: 44px;
     padding: 5px 7px;
     border-radius: 6px;
   }
   .stat__label {
-    font-size: 12px;
+    font-size: 11px;
+    letter-spacing: 0.025em;
+  }
+  .stat__label .stat__icon {
+    width: 13px;
+    flex: none;
   }
   .stat__value {
     font-size: clamp(15px, 4.5vw, 18px);
@@ -608,9 +699,18 @@ function updateHeight({ height }: { height: number }) {
   .stat__of {
     font-size: 11px;
   }
-  .stat--location,
-  .stat--heat {
-    grid-column: span 3;
+  .stat--finances .stat__value {
+    font-size: clamp(14px, 4.2vw, 18px);
+  }
+  .stat__rank {
+    font-size: 14px;
+  }
+  .stat__bank {
+    font-size: 11px;
+  }
+  .stat__reputation-progress {
+    font-size: 11px;
+    gap: 3px;
   }
   .stat__value--location {
     font-size: 14px;
@@ -636,6 +736,9 @@ function updateHeight({ height }: { height: number }) {
 }
 
 @media (max-width: 350px) {
+  .stat--reputation .stat__label .stat__icon {
+    display: none;
+  }
   .brand {
     gap: 8px;
   }

@@ -9,6 +9,8 @@ import { storyText, productInSentence } from './markets';
 import { locale } from './locale';
 import { t } from './i18n';
 import { warnings } from './warnings';
+import { reputationName } from './reputation';
+import { skillName } from './skills';
 const logSegment = (text: string, opts: Omit<LogSegment, 'text'> = {}): LogSegment => ({
   text,
   ...opts,
@@ -156,6 +158,19 @@ export function presentEvent(e: CampaignEvent): LogEntry {
       );
     case 'healthLost':
       return entry('bad', t('Your injuries ended the run.'));
+    case 'reputationPromoted':
+      return entry(
+        'good',
+        t('Reputation increased to {rank} ({points}/100).', {
+          rank: reputationName(e.rank),
+          points: e.points,
+        }),
+      );
+    case 'skillLevel':
+      return entry(
+        'good',
+        t('{skill} reached level {level}.', { skill: skillName(e.skill), level: e.level }),
+      );
     case 'bankUnlocked':
       return entry('good', t('Banking unlocked. Keep your savings safe.'));
     case 'bankDeposit':

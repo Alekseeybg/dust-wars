@@ -56,3 +56,42 @@ export function missedPayment(state: GameState) {
   const damage = lost ? 0 : injuryDamage(state.health, Math.max(0, count - 2) * 5);
   return { count, lost, debt, damage };
 }
+
+/** Includes early settlements from saves that predate explicit early-payment events. */
+export function historicalSettlements(state: GameState) {
+  const settledWeeks = new Map<number, number>();
+  const paidByWeek = new Map<number, number>();
+  const missedDays = new Set<number>();
+  let extensionDay: number | null = null;
+  const { interval, deadline, firstPayment, increase } = state.rules;
+
+  function settle(week: number, day: number) {
+    if (!settledWeeks.has(week)) settledWeeks.set(week, day);
+  }
+
+  for (const event of state.events) {
+    switch (event.type) {
+      case 'extension':
+        extensionDay = event.due;
+        break;
+      case 'miss':
+        missedDays.add(event.day);
+        break;
+      case 'settled':
+        settle(event.week, event.day);
+        break;
+      case 'payment': {
+        const scheduled =
+          extensionDay === event.day ? event.day - 1 : Math.ceil(event.day / interval) * interval;
+        if (scheduled >= deadline || missedDays.has(event.day)) break;
+        const week = scheduled / interval;
+        const paid = (paidByWeek.get(week) ?? 0) + event.paid;
+        paidByWeek.set(week, paid);
+        if (paid >= firstPayment + (week - 1) * increase || event.remaining === 0)
+          settle(week, event.day);
+        break;
+      }
+    }
+  }
+  return settledWeeks;
+}

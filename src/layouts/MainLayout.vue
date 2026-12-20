@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import CollectionDialog from 'components/CollectionDialog.vue';
 import { useGameStore } from 'stores/game';
 import EncounterDialog from 'components/EncounterDialog.vue';
@@ -12,15 +12,41 @@ import DebugPanel from 'components/DebugPanel.vue';
 import BankUnlockDialog from 'components/BankUnlockDialog.vue';
 import PoliceDialog from 'components/PoliceDialog.vue';
 import EmergencyTreatmentDialog from 'components/EmergencyTreatmentDialog.vue';
+import ReputationPromotionDialog from 'components/ReputationPromotionDialog.vue';
+import { SKILLS } from 'data/skills';
+import { skillLevel } from 'domain/skills';
+import { skillName } from 'src/presentation/skills';
+import { t } from 'src/presentation/i18n';
+import { notify } from 'src/presentation/notify';
 
 const game = useGameStore();
 const headerHeight = ref(0);
+const resultVisible = ref(false);
 const development = import.meta.env.DEV;
+watch(
+  () => SKILLS.map(({ id }) => skillLevel(game.skills[id].experience).level),
+  (levels, previous) => {
+    const improved = SKILLS.filter((_, index) => levels[index]! > previous[index]!);
+    if (!improved.length || !game.playing || game.problem) return;
+    notify({
+      type: 'positive',
+      message: t('Skill level increased'),
+      caption: improved
+        .map(({ id }) =>
+          t('{skill} · Level {level}', {
+            skill: skillName(id),
+            level: skillLevel(game.skills[id].experience).level,
+          }),
+        )
+        .join(' · '),
+    });
+  },
+);
 </script>
 
 <template>
   <q-layout view="hHh lpR fFf" :style="{ '--app-header-height': `${headerHeight}px` }">
-    <SurvivalResult />
+    <SurvivalResult @visibility="resultVisible = $event" />
     <EncounterDialog>
       <PoliceDialog v-if="game.heatActivity.policeNotice && game.phase !== 'lost'" />
       <EmergencyTreatmentDialog
@@ -42,6 +68,16 @@ const development = import.meta.env.DEV;
       <BankUnlockDialog
         v-else-if="
           game.bank.unlockNoticePending &&
+          (!game.discovery || $route.name !== 'market') &&
+          !game.collecting &&
+          !game.problem &&
+          game.phase !== 'lost'
+        "
+      />
+      <ReputationPromotionDialog
+        v-else-if="
+          game.reputation.pendingRank &&
+          !resultVisible &&
           (!game.discovery || $route.name !== 'market') &&
           !game.collecting &&
           !game.problem &&

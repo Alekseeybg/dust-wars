@@ -13,6 +13,7 @@ import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
 
 const game = useGameStore();
+const emit = defineEmits<{ visibility: [visible: boolean] }>();
 const router = useRouter();
 const lost = computed(() => game.phase === 'lost');
 const healthLost = computed(
@@ -28,11 +29,13 @@ const title = computed(() =>
         : t('Deadline missed'),
 );
 const visible = ref(lost.value);
+watch(visible, (value) => emit('visibility', value), { immediate: true, flush: 'sync' });
 watch(
   () => game.phase,
   (phase, previous) => {
     visible.value = phase === 'lost' || (previous === 'survival' && phase === 'building');
   },
+  { flush: 'sync' },
 );
 const cargoValue = computed(() =>
   game.cargoGroups.reduce(

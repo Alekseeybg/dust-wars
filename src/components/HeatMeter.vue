@@ -242,6 +242,26 @@ const progressPercent = computed(
     font-size: 11px;
   }
 }
+@container (width < 100px) {
+  .heat__head {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .heat__label {
+    font-size: 10px;
+    letter-spacing: 0.025em;
+  }
+  .heat__value,
+  .heat__value span {
+    font-size: 10px;
+  }
+  .heat {
+    gap: 5px;
+  }
+  .meter {
+    gap: 2px;
+  }
+}
 @media (max-width: 600px) {
   .heat__label {
     font-size: 12px;

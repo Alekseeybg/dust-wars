@@ -30,7 +30,7 @@ The main menu offers New Game and, when a campaign exists, Continue or View resu
 | Cargo Hold   | Purchase day, origin, lot price and seven local profit bands                              | A partial sale uses FIFO. The full-holding hint does not predict that partial result. |
 | Travel       | Accessible routes, fare, arrival, encounter odds, typical demand and last observed quotes | Old quotes remain visible with a freshness warning.                                   |
 | Street Log   | Trades, local results, market shifts and headlines                                        | News gives leads without a live citywide price list.                                  |
-| Paid rumors  | Directional comparisons for three products                                                | No exact remote quotes or refresh of the visited-market record.                       |
+| Paid rumors  | Directional comparisons for three to seven products, based on Connections.                | No exact remote quotes or refresh of the visited-market record.                       |
 
 ### Geography and progression
 
@@ -46,12 +46,33 @@ The Travel screen initially selects the current neighborhood. Public market news
 - Weekly payments count toward the loan. Paying early reduces interest. The player can request one extension per run. Misses accumulate even after later successful payments.
 - A player stranded with cargo can sell locally or wait if time permits. An eligible player with no inventory can work for cash. Poor liquidity is an intended tradeoff.
 - Health starts at 50. Robbery, checkpoint choices, physical work and repeated missed loan payments can cause injury. At half health or below, injuries cause 25% more damage rounded up. At 20% or below, physical work is unavailable. Ordinary trading, travel and waiting do not automatically damage health.
-- Recovery is available from the Actions panel in every neighborhood. Lie Low costs one day and restores up to 5 health while reducing Heat by up to three. Medical Treatment costs $150 cash and one day for up to 20 health. Both advance the usual calendar. The night clinic and diner encounters still offer smaller, immediate healing.
+- Recovery is available from the Actions panel in every neighborhood. Lie Low costs one day and restores up to 5 health while reducing Heat by up to three. Medical Treatment costs $150 cash before Negotiation discounts and one day for up to 20 health. Both advance the usual calendar. The night clinic and diner encounters still offer smaller, immediate healing.
 - The first time health reaches zero, emergency treatment immediately restores up to 15 health, takes up to $500 from available cash and displays a persistent illustrated notice. A second collapse ends the campaign, including after debt repayment. Players can review dangerous choice consequences before committing.
 
 ### Player profile and progression
 
-The Profile tab shows health condition, injury warnings, emergency treatment status, Heat, day and trade count. The approved direction is lightweight RPG progression through relevant activities. Reputation opens opportunities and contacts independently of Heat. The original design proposes Trading, Negotiation, Street Smarts, Connections, Leadership and Management. With later chapters on hold, the Chapter I skill set, progression thresholds and effects remain to be decided.
+The Profile tab shows health condition, injury warnings, emergency treatment status, Heat, day, trade count and permanent reputation. Reputation is earned through productive gameplay and exploration, using a citywide score from 0 to 100. It persists after repayment and loss of cash or cargo. The top bar shows the current rank and score, plus cash and bank savings once banking unlocks. Promotion notifications and Street Log entries acknowledge new ranks. The Profile shows rank progress, the earning rules and planned equipment/contact requirements.
+
+| Reputation | Rank          | Planned opportunities                        |
+| ---------: | ------------- | -------------------------------------------- |
+|       0–14 | Unknown       | Starting equipment                           |
+|      15–34 | Familiar Face | First equipment vendor                       |
+|      35–59 | Established   | Intermediate equipment and contacts          |
+|      60–99 | Respected     | Advanced equipment and special opportunities |
+|        100 | City Legend   | Highest-tier equipment after debt repayment  |
+
+See [reputation earnings](GAME_ECONOMY.md#reputation) for the provisional point values. Reputation represents connections and standing, independently of personal Heat.
+
+Four Chapter I skills advance automatically from Beginner through Apprentice, Experienced, Expert and Master at 0, 5, 12, 22 and 35 experience. Every skill can gain one experience point on a qualifying campaign day. There are no spendable skill points or debt-based mastery requirements. The Profile displays the current benefit, next benefit and progress toward the next threshold.
+
+| Skill         | Earn experience                                                                    | Effect at Master                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Trading       | Profitable sales                                                                   | Selling spread falls from 5% to 4%, retaining the $1 minimum deduction.                              |
+| Negotiation   | Paid encounter services and merchant offers, medical treatment and loan agreements | 12% discount on eligible services and deals. The same rate will apply to future equipment purchases. |
+| Street Smarts | Resolved street encounters                                                         | Safe outcome chance rises from 50% to 60% for the risky robbery and checkpoint choices.              |
+| Connections   | First neighborhood visits and paid rumors or merchant offers                       | Price rumors describe up to seven products, using directional comparisons.                           |
+
+Level increases appear in the Street Log and a subtle notification. Progress continues after repayment. Leadership and Management belong to the broader design on hold. The numerical [skill benefits](GAME_ECONOMY.md#skills) are provisional pending final balance.
 
 Equipment progression is planned around cargo capacity, protection, communication and travel benefits. Reputation unlocks equipment progressively, with the highest tier reserved for debt-free players. The preferred proposal uses vendors in selected neighborhoods and allows resale for 30–40% of the price paid. Vendor locations, prices, capacity tiers and effects still require design and balance work.
 

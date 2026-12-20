@@ -13,6 +13,7 @@ import { DRUGS, productBalance } from 'data/drugs';
 import { CONFIG } from 'data/config';
 import { MARKET_STORIES } from 'data/marketStories';
 import { clamp } from 'utils/math';
+import { sellingSpread, skillLevel } from './skills';
 
 // -----------------------------------------------------------------------------
 // Supply
@@ -147,7 +148,10 @@ export function tradeQuote(
   const factor = effectiveFactors(state.districts[state.cityId])[id];
   const spot = spotPrice(factor, supplyAt(state.supply, state.cityId, id), id);
   const reference = Math.min(spot, state.openingPrices?.[id] ?? spot);
-  const spread = Math.max(1, Math.round(reference * CONFIG.SELL_SPREAD));
+  const spread = Math.max(
+    1,
+    Math.round(reference * sellingSpread(skillLevel(state.skills.trading.experience).level)),
+  );
   const price = Math.max(1, reference - spread);
   return { price, total: price * quantity };
 }

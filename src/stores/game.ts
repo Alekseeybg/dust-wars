@@ -180,6 +180,11 @@ export const useGameStore = defineStore('game', () => {
     if (!playing.value || problem.value || !engine.acknowledgeEmergencyTreatment(state)) return;
     persist();
   }
+  function dismissReputationNotice() {
+    if (!playing.value || problem.value || state.reputation.pendingRank === null) return;
+    state.reputation.pendingRank = null;
+    persist();
+  }
   function resolvePoliceNotice() {
     const notice = state.heatActivity.policeNotice;
     if (!playing.value || problem.value || !notice) return false;
@@ -279,6 +284,7 @@ export const useGameStore = defineStore('game', () => {
     advanceDay,
     recover,
     dismissEmergencyNotice,
+    dismissReputationNotice,
     resolvePoliceNotice,
     dismissHeatWarning,
     chooseEncounter,

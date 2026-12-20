@@ -6,13 +6,13 @@ Updated 21 December 2026 · Browser game · Chapter I — Dust Wars
 
 ## Current status
 
-| Priority          | Status                                                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Current milestone | Finish Survival. The trading and debt campaign is playable from the Bronx through repayment or defeat.                    |
-| Just completed    | Health and recovery, including two day-consuming recovery choices, injury consequences and emergency treatment.           |
-| In progress       | Define the remaining Chapter I gameplay systems.                                                                          |
-| Next step         | Agree on and implement reputation ranks, earnings and unlocks, with a compact Reputation and Bank display in the top bar. |
-| After that        | Develop skills, equipment and campaign goals, then balance and playtest the complete Chapter I gameplay loop.             |
+| Priority          | Status                                                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Current milestone | Finish Survival. The trading and debt campaign is playable from the Bronx through repayment or defeat.                     |
+| Just completed    | Four automatic skills with five levels, gameplay benefits, illustrated Profile cards and saved experience.                 |
+| In progress       | Define the remaining Chapter I gameplay systems.                                                                           |
+| Next step         | Define and implement reputation-gated equipment vendors and cargo upgrades, including resale and post-repayment equipment. |
+| After that        | Develop campaign goals and the Chapter I completion experience, then balance and playtest the complete gameplay loop.      |
 
 **Done** means implemented in the browser project. It does not imply a public release. **Planned** indicates an agreed direction. **Proposed** items need a design decision. **Prototype** means isolated experimental work.
 
@@ -42,36 +42,37 @@ The presets come from section 4 of the [design baseline](docs/Power_Above_All_Ga
 
 ## Chapter I — What works today
 
-| Area                | Implemented                                                                                                                                                                                    |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Trading             | Ten products, single-price orders, selling spread, supply pressure, price history and quantity controls.                                                                                       |
-| Cargo               | Purchase batches with origin and cost, oldest-first sales, seven profit or loss bands and Check All.                                                                                           |
-| Travel              | Nine neighborhoods, Bronx start, progressive discovery, direct trips to revealed destinations, distance fares and one day per trip. Map zoom, pan, route previews and first-visit summaries.   |
-| Markets             | Independent neighborhood price cycles, local demand, product-specific pressure and recovery, temporary opportunities, paid rumors and remembered prices marked current or outdated.            |
-| Debt and recovery   | Daily interest, voluntary repayments, weekly collections, escalating missed-payment consequences, an extension and emergency street jobs.                                                      |
-| Banking             | Permanent unlock, private savings, cash transfers, weekly interest and deposits, allowance progress and transaction ledger.                                                                    |
-| Encounters          | Ten illustrated encounters with choices, repeat protection and consequences for cash, cargo, health and heat.                                                                                  |
-| Personal Heat       | Product-weighted trading exposure, passive cooling, Lie Low, targeted police stops and arrests, and weekly banking scrutiny.                                                                   |
-| Health and recovery | Condition tiers, injury damage, recovery choices, one emergency treatment per campaign, and health-specific defeat.                                                                            |
-| Profile preview     | Illustrated character status and run statistics, with progression details awaiting implementation.                                                                                             |
-| Street Log          | Trade locations, events and market news. Latest 10, category filters, full history and movable, resizable log and cargo windows.                                                               |
-| Survival outcome    | Illustrated win and loss summaries, restart after defeat and continued trading after repayment.                                                                                                |
-| Presentation        | English and Bulgarian, responsive graphic novel UI, money feedback, illustrated map with subtle atmosphere, notifications, tooltips, confirmations, keyboard focus and reduced-motion support. |
-| Engineering         | Seeded simulation separated from presentation, headless balance tools and versioned local saves.                                                                                               |
+| Area                   | Implemented                                                                                                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trading                | Ten products, single-price orders, selling spread, supply pressure, price history and quantity controls.                                                                                       |
+| Cargo                  | Purchase batches with origin and cost, oldest-first sales, seven profit or loss bands and Check All.                                                                                           |
+| Travel                 | Nine neighborhoods, Bronx start, progressive discovery, direct trips to revealed destinations, distance fares and one day per trip. Map zoom, pan, route previews and first-visit summaries.   |
+| Markets                | Independent neighborhood price cycles, local demand, product-specific pressure and recovery, temporary opportunities, paid rumors and remembered prices marked current or outdated.            |
+| Debt and recovery      | Daily interest, voluntary repayments, weekly collections, escalating missed-payment consequences, an extension and emergency street jobs.                                                      |
+| Banking                | Permanent unlock, private savings, cash transfers, weekly interest and deposits, allowance progress and transaction ledger.                                                                    |
+| Encounters             | Ten illustrated encounters with choices, repeat protection and consequences for cash, cargo, health and heat.                                                                                  |
+| Personal Heat          | Product-weighted trading exposure, passive cooling, Lie Low, targeted police stops and arrests, and weekly banking scrutiny.                                                                   |
+| Health and recovery    | Condition tiers, injury damage, recovery choices, one emergency treatment per campaign, and health-specific defeat.                                                                            |
+| Profile and reputation | Illustrated character status, run statistics, permanent reputation ranks, earnings and promotion notifications.                                                                                |
+| Skills                 | Automatic trading, negotiation, street smarts and connections experience, five levels, gameplay benefits and level-up notifications.                                                           |
+| Street Log             | Trade locations, events and market news. Latest 10, category filters, full history and movable, resizable log and cargo windows.                                                               |
+| Survival outcome       | Illustrated win and loss summaries, restart after defeat and continued trading after repayment.                                                                                                |
+| Presentation           | English and Bulgarian, responsive graphic novel UI, money feedback, illustrated map with subtle atmosphere, notifications, tooltips, confirmations, keyboard focus and reduced-motion support. |
+| Engineering            | Seeded simulation separated from presentation, headless balance tools and versioned local saves.                                                                                               |
 
 ## Chapter I — Remaining decisions and work
 
 Chapter I is the active development scope. Chapters II and III are on hold until the project owner revisits them.
 
-| Feature                         | Status              | Next decision                                                                                                                                                                  |
-| ------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Personal Heat                   | Implemented         | Playtest product-specific exposure, cooling, police consequences and recent market changes.                                                                                    |
-| Health and recovery             | Implemented         | Balance medical costs, incident severity and the time cost of recovery against completed progression systems.                                                                  |
-| Profile and progression         | Preview implemented | The illustrated Profile displays existing state. Decide when reputation and skills become useful.                                                                              |
-| Equipment and cargo upgrades    | Planned             | Reputation-gated upgrades, progressive neighborhood vendors, partial resale and the highest tier after repayment.                                                              |
-| Campaign goals                  | Planned             | Define twenty permanent campaign milestones, show completion in Profile and repayment results, and celebrate 100% completion.                                                  |
-| Banking and ledger              | Implemented         | Day 10 + $5,000 cash unlock, $5,000 weekly allowance and 2% weekly interest. Playtest financial decisions and weekly scrutiny.                                                 |
-| Survival balance and completion | Planned             | Review repayment timing, recovery after mistakes, viable strategies, encounter fatigue and reasons to travel after full discovery. Polish the Chapter I completion experience. |
+| Feature                         | Status                            | Next decision                                                                                                                                                                  |
+| ------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Personal Heat                   | Implemented                       | Playtest product-specific exposure, cooling, police consequences and recent market changes.                                                                                    |
+| Health and recovery             | Implemented                       | Balance medical costs, incident severity and the time cost of recovery against completed progression systems.                                                                  |
+| Profile and progression         | Reputation and skills implemented | Connect reputation rank requirements and Negotiation's discount to planned vendors and contacts.                                                                               |
+| Equipment and cargo upgrades    | Planned                           | Reputation-gated upgrades, progressive neighborhood vendors, partial resale and the highest tier after repayment.                                                              |
+| Campaign goals                  | Planned                           | Define twenty permanent campaign milestones, show completion in Profile and repayment results, and celebrate 100% completion.                                                  |
+| Banking and ledger              | Implemented                       | Day 10 + $5,000 cash unlock, $5,000 weekly allowance and 2% weekly interest. Playtest financial decisions and weekly scrutiny.                                                 |
+| Survival balance and completion | Planned                           | Review repayment timing, recovery after mistakes, viable strategies, encounter fatigue and reasons to travel after full discovery. Polish the Chapter I completion experience. |
 
 ## Later chapters — on hold
 
@@ -102,16 +103,18 @@ The following plans are retained for future consideration. Development currently
 
 ## Development history
 
-| Milestone                       | What changed                                                                                                                                                                                                                      |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Trading and travel              | The neighborhood map gained colors and borders. Travel evolved from direct connections only to discovery followed by distance-priced trips along the route network.                                                               |
-| Survival and market information | Debt, random encounters, cargo profit hints and local market memory gave players more reasons to plan trips. Independent market cycles replaced synchronized changes.                                                             |
-| Balance and recovery            | Simulation work exposed same-market arbitrage and dominant routes. Pricing, carrying capacity and recovery options changed. Weekly collections added shorter deadlines.                                                           |
-| Browser foundations             | Simulation and presentation were separated, local saves gained versioning, and Bulgarian joined English.                                                                                                                          |
-| Graphic novel redesign          | The Brooklyn experiment informed map effects. Market, Travel, log, cargo, encounters and results received a shared visual style and interaction pass. Market banners and trade controls were refined for readability and density. |
-| Personal banking and Heat       | Personal savings and a weekly ledger added a cash-management choice. Simulated Heat rules introduced trading exposure, cooling, police confiscation and arrests, and financial reviews.                                           |
-| Illustrated Travel map          | The isometric city atlas introduced distinct landmarks and neighborhoods with subtle window and harbor animation while retaining the existing travel mechanics.                                                                   |
-| Health and recovery             | Added condition-dependent damage and work restrictions, an illustrated Recovery dialog and a persistent emergency-treatment and health-defeat flow.                                                                               |
+| Milestone                        | What changed                                                                                                                                                                                                                      |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trading and travel               | The neighborhood map gained colors and borders. Travel evolved from direct connections only to discovery followed by distance-priced trips along the route network.                                                               |
+| Survival and market information  | Debt, random encounters, cargo profit hints and local market memory gave players more reasons to plan trips. Independent market cycles replaced synchronized changes.                                                             |
+| Balance and recovery             | Simulation work exposed same-market arbitrage and dominant routes. Pricing, carrying capacity and recovery options changed. Weekly collections added shorter deadlines.                                                           |
+| Browser foundations              | Simulation and presentation were separated, local saves gained versioning, and Bulgarian joined English.                                                                                                                          |
+| Graphic novel redesign           | The Brooklyn experiment informed map effects. Market, Travel, log, cargo, encounters and results received a shared visual style and interaction pass. Market banners and trade controls were refined for readability and density. |
+| Personal banking and Heat        | Personal savings and a weekly ledger added a cash-management choice. Simulated Heat rules introduced trading exposure, cooling, police confiscation and arrests, and financial reviews.                                           |
+| Illustrated Travel map           | The isometric city atlas introduced distinct landmarks and neighborhoods with subtle window and harbor animation while retaining the existing travel mechanics.                                                                   |
+| Health and recovery              | Added condition-dependent damage and work restrictions, an illustrated Recovery dialog and a persistent emergency-treatment and health-defeat flow.                                                                               |
+| Reputation                       | Added permanent gameplay-earned ranks, saved progression, illustrated promotions, Profile rank details and the combined cash and bank HUD.                                                                                        |
+| Skills and character development | Added four automatically improving skills, active bonuses, localized level-up feedback and illustrated Profile cards.                                                                                                             |
 
 ## Keeping this document current
 

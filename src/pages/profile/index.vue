@@ -1,15 +1,22 @@
 ﻿<script setup lang="ts">
+import { computed, ref } from 'vue';
 import { useGameStore } from 'stores/game';
 import { CONFIG } from 'data/config';
 import { healthStatus } from 'domain/health';
 import { healthLabel, healthWarning } from 'src/presentation/health';
+import { reputationRank, nextReputationRank } from 'domain/reputation';
+import { REPUTATION_RANKS } from 'data/reputation';
 import { t } from 'src/presentation/i18n';
 import Panel from 'components/Panel.vue';
 import SectionHeading from 'components/SectionHeading.vue';
 import DestinationArt from 'components/DestinationArt.vue';
 import protagonist from 'src/assets/market/protagonist.webp';
+import SkillsPanel from './SkillsPanel.vue';
 
 const game = useGameStore();
+const view = ref<'overview' | 'skills'>('overview');
+const rank = computed(() => reputationRank(game.reputation.points));
+const nextRank = computed(() => nextReputationRank(game.reputation.points));
 </script>
 
 <template>
@@ -18,10 +25,30 @@ const game = useGameStore();
       <SectionHeading
         class="section-heading--ink"
         :title="t('Profile')"
-        :subtitle="t('Player overview')"
+        :subtitle="view === 'overview' ? t('Player overview') : t('Character skills')"
       />
     </template>
-    <div class="profile-content">
+    <nav class="profile-views" :aria-label="t('Profile sections')">
+      <button
+        type="button"
+        class="section-action profile-view"
+        :class="{ 'is-active': view === 'overview' }"
+        :aria-pressed="view === 'overview'"
+        @click="view = 'overview'"
+      >
+        {{ t('Overview') }}
+      </button>
+      <button
+        type="button"
+        class="section-action profile-view"
+        :class="{ 'is-active': view === 'skills' }"
+        :aria-pressed="view === 'skills'"
+        @click="view = 'skills'"
+      >
+        {{ t('Skills') }}
+      </button>
+    </nav>
+    <div v-if="view === 'overview'" class="profile-content">
       <div class="portrait">
         <DestinationArt class="portrait-city" :city="game.cityId" />
         <img :src="protagonist" alt="" width="864" height="790" />
@@ -47,6 +74,69 @@ const game = useGameStore();
           </div>
           <progress :value="game.heat" :max="CONFIG.HEAT_MAX" :aria-label="t('Heat')" />
         </div>
+        <section class="reputation-panel" aria-labelledby="profile-reputation">
+          <div class="condition__heading">
+            <h3 id="profile-reputation">{{ t('Reputation') }}</h3>
+            <strong class="mono">{{ game.reputation.points }} / {{ CONFIG.REPUTATION_MAX }}</strong>
+          </div>
+          <strong class="reputation-rank">{{ t(rank.name) }}</strong>
+          <progress
+            :value="game.reputation.points"
+            :max="CONFIG.REPUTATION_MAX"
+            :aria-label="t('Reputation')"
+          />
+          <div v-if="nextRank" class="reputation-next">
+            <span>{{ t('Next rank: {rank}', { rank: t(nextRank.name) }) }}</span>
+            <span class="mono">{{
+              t('{points} points to go', { points: nextRank.minimum - game.reputation.points })
+            }}</span>
+          </div>
+          <p v-else>{{ t('Maximum reputation reached.') }}</p>
+          <details class="reputation-details">
+            <summary>{{ t('Reputation ranks and rewards') }}</summary>
+            <div class="rank-list">
+              <div
+                v-for="entry in REPUTATION_RANKS"
+                :key="entry.id"
+                :class="{ 'rank-current': entry.id === rank.id }"
+              >
+                <span>{{ t(entry.name) }}</span
+                ><span class="mono">{{ entry.minimum }}</span>
+                <small>{{ t(entry.description) }}</small>
+              </div>
+            </div>
+            <p>
+              {{ t('Equipment and contact unlocks are planned for upcoming gameplay milestones.') }}
+            </p>
+            <h4>{{ t('How to earn reputation') }}</h4>
+            <dl class="earnings-list">
+              <div>
+                <dt>{{ t('Profitable trading day') }}</dt>
+                <dd class="mono">+{{ CONFIG.REPUTATION_PROFITABLE_DAY }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('First profitable sale in a neighborhood') }}</dt>
+                <dd class="mono">+{{ CONFIG.REPUTATION_FIRST_LOCAL_SALE }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('Discover a neighborhood') }}</dt>
+                <dd class="mono">+{{ CONFIG.REPUTATION_DISCOVERY }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('Complete a street job or dock shift') }}</dt>
+                <dd class="mono">+{{ CONFIG.REPUTATION_JOB }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('Meet a weekly loan payment') }}</dt>
+                <dd class="mono">+{{ CONFIG.REPUTATION_WEEKLY_PAYMENT }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('Repay the loan') }}</dt>
+                <dd class="mono">+{{ CONFIG.REPUTATION_DEBT_CLEARED }}</dd>
+              </div>
+            </dl>
+          </details>
+        </section>
         <dl class="profile-stats">
           <div>
             <dt>{{ t('Day') }}</dt>
@@ -59,20 +149,46 @@ const game = useGameStore();
         </dl>
         <div class="progression">
           <h3>
-            {{ t('Progression') }} <span>{{ t('Coming soon') }}</span>
+            {{ t('Equipment') }} <span>{{ t('Coming soon') }}</span>
           </h3>
-          <div>{{ t('Reputation') }}</div>
-          <div>{{ t('Skills') }}</div>
-          <div>{{ t('Equipment') }}</div>
         </div>
       </section>
     </div>
+    <SkillsPanel v-else />
   </Panel>
 </template>
 
 <style scoped lang="scss">
 .profile-panel :deep(.panel__body) {
   padding: clamp(12px, 2vw, 22px);
+}
+.profile-views {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--stroke-2);
+}
+.profile-view {
+  min-width: 130px;
+  min-height: 36px;
+  border-radius: 3px;
+  font-size: var(--fs-note);
+}
+.profile-view.is-active {
+  color: var(--gold-soft);
+  border-color: #9e7944;
+  background: linear-gradient(160deg, #30302d, #171717);
+  box-shadow: inset 0 -2px #bf9855;
+}
+@media (max-width: 560px) {
+  .profile-views {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .profile-view {
+    min-width: 0;
+  }
 }
 .profile-content {
   display: grid;
@@ -192,6 +308,123 @@ h3 {
   color: var(--muted);
   line-height: 1.4;
 }
+.reputation-panel {
+  padding: 12px;
+  border: 1px solid #6c5940;
+  background: linear-gradient(160deg, #242424, #101010);
+}
+.reputation-rank {
+  display: block;
+  margin: 4px 0 8px;
+  color: var(--gold-soft);
+  font: 800 var(--fs-lg)/1.2 var(--display);
+  text-transform: uppercase;
+}
+.reputation-panel progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  accent-color: var(--gold-soft);
+  border: 0;
+  background: #080808;
+}
+.reputation-panel progress::-webkit-progress-bar {
+  background: #080808;
+  border-radius: 2px;
+}
+.reputation-panel progress::-webkit-progress-value {
+  background: #bf9855;
+  border-radius: 2px;
+}
+.reputation-next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: var(--fs-note);
+}
+.reputation-panel p {
+  margin: 8px 0;
+  font-size: var(--fs-note);
+  color: var(--muted);
+  line-height: 1.4;
+}
+.reputation-details {
+  margin-top: 10px;
+  border-top: 1px solid var(--stroke);
+  padding-top: 8px;
+}
+.reputation-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--gold-soft);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.reputation-details summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+  flex: none;
+  margin-right: 3px;
+}
+.reputation-details[open] summary::after {
+  transform: rotate(225deg);
+}
+.reputation-details summary:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 3px;
+}
+.rank-list {
+  margin-top: 8px;
+  display: grid;
+  gap: 4px;
+}
+.rank-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px;
+  padding: 6px 8px;
+  background: #111;
+  border: 1px solid var(--stroke);
+}
+.rank-list .rank-current {
+  border-color: #b28e4e;
+  color: var(--gold-soft);
+}
+.rank-list small {
+  grid-column: 1/-1;
+  color: var(--muted);
+  font-size: var(--fs-note);
+}
+.reputation-details h4 {
+  margin: 10px 0 4px;
+  font: 800 var(--fs-base)/1.3 var(--display);
+  color: var(--paper);
+}
+.earnings-list {
+  margin: 0;
+  font-size: var(--fs-note);
+}
+.earnings-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-top: 1px solid var(--stroke);
+}
+.earnings-list dd {
+  margin: 0;
+  color: var(--forest-soft);
+  white-space: nowrap;
+}
 .condition--heat progress {
   accent-color: #bd7d4d;
 }
@@ -240,12 +473,6 @@ h3 {
   color: var(--muted);
   text-transform: none;
   letter-spacing: 0;
-}
-.progression > div {
-  padding: 10px;
-  border: 1px solid var(--stroke-2);
-  color: #aaa59a;
-  background: linear-gradient(160deg, #1d1d1d, #141414);
 }
 @media (max-width: 720px) {
   .profile-content {

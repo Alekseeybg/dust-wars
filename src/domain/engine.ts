@@ -12,6 +12,8 @@ import { prepareTrade } from './trading';
 import { planTravel, revealedByVisit } from './travel';
 import { advanceBankDay, unlockBank } from './bank';
 import { healthStatus, injuryDamage, recoveryGain, stabilizeHealth } from './health';
+import { awardReputation } from './reputation';
+import { awardSkillExperience, negotiatedCost } from './skills';
 import {
   advanceHeatDay,
   applyBankScrutiny,
@@ -32,6 +34,12 @@ function blocked(state: GameState): FailureCode | '' {
   return '';
 }
 
+function recordProgress(state: GameState, event: Parameters<typeof record>[1]) {
+  const recorded = record(state, event);
+  awardReputation(state, recorded);
+  awardSkillExperience(state, recorded);
+}
+
 export function trade(
   state: GameState,
   direction: TradeDirection,
@@ -48,7 +56,7 @@ export function trade(
   if (!plan.ok) return plan;
   state.openingPrices ??= state.market?.prices ?? null;
   Object.assign(state, plan.update);
-  record(state, {
+  recordProgress(state, {
     type: 'trade',
     city: state.cityId,
     direction,
@@ -72,13 +80,13 @@ export function payDebt(state: GameState, amount = Math.min(state.cash, state.de
   Object.assign(state, plan.update);
   if (invoice && !invoice.missed) {
     state.collections.paid = Math.min(invoice.target, invoice.paid + plan.paid);
-    if (invoice.dueNow && plan.paid >= invoice.remaining)
-      record(state, { type: 'settled', week: invoice.week });
+    if (invoice.remaining > 0 && plan.paid >= invoice.remaining)
+      recordProgress(state, { type: 'settled', week: invoice.week });
   }
   record(state, { type: 'payment', paid: plan.paid, remaining: state.debt });
   if (!state.debt) {
     state.phase = 'building';
-    record(state, { type: 'cleared' });
+    recordProgress(state, { type: 'cleared' });
   }
   return { ok: true as const, paid: plan.paid };
 }
@@ -177,7 +185,7 @@ export function recoveryPlan(
     resting ? CONFIG.HEALTH_REST_GAIN : CONFIG.HEALTH_TREATMENT_GAIN,
   );
   const heat = resting ? Math.min(state.heat, heatRules.lieLowReduction) : 0;
-  const cost = resting ? 0 : CONFIG.HEALTH_TREATMENT_COST;
+  const cost = resting ? 0 : negotiatedCost(state, CONFIG.HEALTH_TREATMENT_COST);
   const reason: FailureCode | '' =
     blocked(state) ||
     (weeklyPayment(state)?.dueNow ? 'collection' : '') ||
@@ -194,7 +202,7 @@ export function recover(state: GameState, method: RecoveryMethod, heatRules = pe
   state.health.current += plan.gain;
   if (method === 'lieLow') coolHeat(state, heatRules);
   if (plan.gain || plan.cost)
-    record(state, {
+    recordProgress(state, {
       type: 'recovery',
       method,
       gain: plan.gain,
@@ -254,7 +262,7 @@ export function workStreetJob(state: GameState, heatRules = personalHeatRules) {
   state.cash += CONFIG.JOB_PAY;
   const damage = injuryDamage(state.health, CONFIG.HEALTH_JOB_DAMAGE);
   state.health.current -= damage;
-  record(state, { type: 'job', amount: CONFIG.JOB_PAY, damage });
+  recordProgress(state, { type: 'job', amount: CONFIG.JOB_PAY, damage });
   stabilizeHealth(state);
   if (state.phase !== 'lost') tick(state, heatRules);
   return true;
@@ -281,7 +289,7 @@ export function travel(state: GameState, destination: CityId, heatRules = person
   // Price comparisons are meaningful only within one district.
   state.market = null;
   tick(state, heatRules);
-  record(state, arrival);
+  recordProgress(state, arrival);
   if (!resolvePoliceArrival(state, departureHeat, heatRules))
     state.pendingEncounter = rollEncounter(state, departureHeat);
   return { ...trip, ok: true as const, arrivalEvent: arrival };
@@ -294,7 +302,7 @@ export function chooseEncounter(state: GameState, index: number) {
   const previousHeat = state.heat;
   Object.assign(state, result.update);
   updateHeatWarning(state, previousHeat);
-  record(state, { type: 'encounter', outcome: result.outcome });
+  recordProgress(state, { type: 'encounter', outcome: result.outcome });
   stabilizeHealth(state);
   unlockBank(state);
   return result.outcome;

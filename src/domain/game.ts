@@ -3,6 +3,8 @@ import { newCollections } from './collections';
 import { newBankAccount } from './bank';
 import { newHeatActivity } from './heat';
 import { newHealth } from './health';
+import { newReputation } from './reputation';
+import { newSkills } from './skills';
 import { getCity } from 'data/cities';
 import { CONFIG } from 'data/config';
 import { createDistricts } from './markets';
@@ -44,6 +46,8 @@ export function createGame(seed: number, overrides: Partial<CampaignRules> = {})
     phase: 'survival',
     unlockedFeatures: { bank: false, profile: false },
     health: newHealth(),
+    reputation: newReputation(),
+    skills: newSkills(),
     supply: emptySupply(),
     market: null,
     openingPrices: null,

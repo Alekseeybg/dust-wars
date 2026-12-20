@@ -6,6 +6,8 @@ import type { CampaignEvent } from 'domain/events';
 
 import type { MarketStoryId } from 'data/marketStories';
 import type { EncounterId } from 'data/encounters';
+import type { ReputationRankId } from 'data/reputation';
+import type { SkillId } from 'data/skills';
 
 export type DrugId =
   'weed' | 'hash' | 'speed' | 'shrooms' | 'acid' | 'oxy' | 'opium' | 'coke' | 'heroin' | 'fentanyl';
@@ -148,6 +150,20 @@ export interface PlayerHealth {
   emergencyNotice: number | null;
 }
 
+export interface PlayerReputation {
+  points: number;
+  lastProfitableDay: number | null;
+  profitableCities: CityId[];
+  pendingRank: ReputationRankId | null;
+}
+
+export interface SkillProgress {
+  experience: number;
+  lastEarnedDay: number | null;
+}
+
+export type PlayerSkills = Record<SkillId, SkillProgress>;
+
 export interface CollectionHistory {
   paid: number;
   misses: number;
@@ -214,6 +230,8 @@ export interface GameState {
   phase: GamePhase;
   unlockedFeatures: UnlockedFeatures;
   health: PlayerHealth;
+  reputation: PlayerReputation;
+  skills: PlayerSkills;
 
   supply: SupplyState;
   market: MarketPrices | null;

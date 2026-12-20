@@ -1,5 +1,7 @@
 import type { CityId, ConfiscatedCargo, DrugId, GameState, TradeDirection } from 'types';
 import type { MarketStoryId } from 'data/marketStories';
+import type { ReputationRankId } from 'data/reputation';
+import type { SkillId } from 'data/skills';
 import type { resolveEncounter } from './encounters';
 import type { missedPayment } from './collections';
 
@@ -38,6 +40,8 @@ type EventData =
   | { type: 'recovery'; method: 'lieLow' | 'treatment'; gain: number; cost: number; health: number }
   | { type: 'emergencyTreatment'; cost: number; health: number }
   | { type: 'healthLost' }
+  | { type: 'reputationPromoted'; rank: ReputationRankId; points: number }
+  | { type: 'skillLevel'; skill: SkillId; level: number }
   | { type: 'settled'; week: number }
   | { type: 'cleared' | 'deadline' }
   | { type: 'extension'; remaining: number; due: number }
@@ -54,5 +58,7 @@ type EventData =
 
 export type CampaignEvent = EventData & { day: number };
 export function record(state: GameState, event: EventData) {
-  state.events.push({ ...event, day: state.day });
+  const recorded: CampaignEvent = { ...event, day: state.day };
+  state.events.push(recorded);
+  return recorded;
 }

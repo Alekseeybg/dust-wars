@@ -60,7 +60,7 @@ These are inputs to [district markets](../src/domain/markets.ts), not promises o
 | Opium and Coke      |                      1.05× |            18% |               1.5 |
 | Heroin and Fentanyl |                      1.25× |            16% |                 2 |
 
-- Spot is the rounded event-adjusted factor divided by that divisor, with a $1 floor. Capture the day's reference prices on the first trade. A purchase uses the higher of spot and opening quote. A sale starts from the lower, subtracts 5% rounded to the nearest dollar with a $1 minimum deduction, then floors the unit price at $1.
+- Spot is the rounded event-adjusted factor divided by that divisor, with a $1 floor. Capture the day's reference prices on the first trade. A purchase uses the higher of spot and opening quote. A sale starts from the lower, subtracts the character's selling spread (5% at level 1 through 4% at level 5), rounded to the nearest dollar with a $1 minimum deduction, then floors the unit price at $1.
 - Example with an opening quote of $14 and unchanged underlying conditions. A 20 g purchase costs $280. Even if the next quote rises, immediately reselling pays at most $13 per gram, or $260. Splitting orders does not reset pressure.
 - [FIFO cargo](../src/domain/cargo.ts) merges consecutive purchases of the same product at the same price, place and day. Realized profit is proceeds less the purchase cost of units removed. Travel and interest remain separate expenses.
 - Full-holding hints use the absolute change against purchase cost. Zero change is even. Small is below 10%, moderate starts at 10%, big starts at 25%. Gains and losses use the same thresholds. Positive proceeds on zero-cost goods count as a big gain.
@@ -97,7 +97,7 @@ At each bank settlement, add one Heat if gross deposits were at least $4,000 in 
 | Robbery or bet        | Stake is 2.5% of cash plus cargo purchase cost, rounded and limited to $25–$500.                                                                                                                                  |
 | Checkpoint inspection | Up to 3% of cargo cost, rounded and capped at available cash.                                                                                                                                                     |
 | Crate or merchant     | Up to 2 g of free Hash with +1 heat, or up to 3 g of Acid at 80% of the local quote rounded down, minimum $1.                                                                                                     |
-| Rumors                | $15 for directional intelligence.                                                                                                                                                                                 |
+| Rumors                | $15 base cost for directional intelligence about 3–7 products, depending on Connections.                                                                                                                          |
 | Clinic or diner       | $30 for 6 health or $12 for 2 health. Health caps at 50.                                                                                                                                                          |
 | Dock shift or wallet  | Shift pays $45 for 4 base health. Keeping a wallet pays up to $150 and adds heat.                                                                                                                                 |
 | Emergency street job  | $100 for one day and 2 base health, including interest. Survival only, before the deadline, below $200 combined cash and savings, empty cargo, no pending encounter or due collection, and above critical health. |
@@ -106,12 +106,41 @@ The [encounter rules](../src/domain/encounters.ts) define alternate outcomes and
 
 ## Health and recovery
 
-Health ranges from zero to the character's maximum of 50. Healthy means above 50%, Injured means above 20% through 50%, and Critical means 20% or less. When injured or critical, incoming base damage is multiplied by 1.25, rounded up, and capped at current health. Critical health blocks the dock shift and emergency street job. The robbery escape has a 50% chance of 8 base damage, while the risky checkpoint choice has a 50% chance of 10 base damage.
+Health ranges from zero to the character's maximum of 50. Healthy means above 50%, Injured means above 20% through 50%, and Critical means 20% or less. When injured or critical, incoming base damage is multiplied by 1.25, rounded up, and capped at current health. Critical health blocks the dock shift and emergency street job. At Street Smarts level 1, the robbery escape has a 50% chance of 8 base damage, while the risky checkpoint choice has a 50% chance of 10 base damage. Mastery reduces both injury chances to 40%.
 
-| Recovery            |               Cash cost | Health restored | Time                    |
-| ------------------- | ----------------------: | --------------: | ----------------------- |
-| Lie Low             |                      $0 |         Up to 5 | 1 day                   |
-| Medical Treatment   |                    $150 |        Up to 20 | 1 day                   |
-| Emergency Treatment | Up to $500 cash on hand |        Up to 15 | Immediate, once per run |
+| Recovery            |                     Cash cost | Health restored | Time                    |
+| ------------------- | ----------------------------: | --------------: | ----------------------- |
+| Lie Low             |                            $0 |         Up to 5 | 1 day                   |
+| Medical Treatment   | $150 base, before Negotiation |        Up to 20 | 1 day                   |
+| Emergency Treatment |       Up to $500 cash on hand |        Up to 15 | Immediate, once per run |
 
 Lie Low also reduces Heat by up to three before ordinary daily changes. Recovery cannot be used to bypass a due collection or the final unpaid day. Medical Treatment requires missing health and sufficient cash. Lie Low requires missing health or removable Heat. Both normal choices cap health at maximum. Emergency treatment charges available cash up to the cap, leaves savings intact and records a persistent notice. The next collapse ends the run. All values are provisional for final Chapter I balancing. See [health rules](../src/domain/health.ts) and [recovery commands](../src/domain/engine.ts).
+
+## Reputation
+
+Reputation starts at zero and is capped at 100. Earned points are permanent. Reputation awards are independent of trade quantity, holding cash and Heat. One action can qualify for several different milestones.
+
+| Activity                                            | Points | Limit                                                     |
+| --------------------------------------------------- | -----: | --------------------------------------------------------- |
+| Make a profitable sale                              |      1 | Once per day                                              |
+| First profitable sale in a neighborhood             |      3 | Once per neighborhood                                     |
+| Discover a neighborhood                             |      2 | Once per neighborhood, excluding the starting Bronx visit |
+| Complete an emergency street job or paid dock shift |      2 | Per completed job                                         |
+| Meet the current weekly loan payment                |      2 | Once per collection period, including early payments      |
+| Repay the loan in full                              |     10 | Once per campaign                                         |
+
+Rank thresholds are 0, 15, 35, 60 and 100. A profitable sale must have a positive realized FIFO trading profit. A weekly payment reward requires crossing that week's remaining target, including an allowed extension. Repeating purchases, splitting profitable sales on the same day or paying additional amounts after satisfying the weekly target gives no extra points for those milestones. The highest equipment tier will additionally require repayment. See [domain reputation](../src/domain/reputation.ts) and [rank catalog](../src/data/reputation.ts). Values are provisional until the final balance pass.
+
+## Skills
+
+Each skill earns one XP per qualifying day, capped at 35. Levels 1–5 begin at 0, 5, 12, 22 and 35 XP. Awards use the actual resolved events and take effect on subsequent actions. Four skills can independently gain XP on the same day, but repeated actions cannot exceed each skill's daily cap.
+
+| Level | Selling spread | Negotiation discount | Safe risky-escape probability | Products per rumor |
+| ----: | -------------: | -------------------: | ----------------------------: | -----------------: |
+|     1 |             5% |                   0% |                           50% |                  3 |
+|     2 |          4.75% |                   3% |                         52.5% |                  4 |
+|     3 |           4.5% |                   6% |                           55% |                  5 |
+|     4 |          4.25% |                   9% |                         57.5% |                  6 |
+|     5 |             4% |                  12% |                           60% |                  7 |
+
+Trading earns XP on positive realized sales. Negotiation earns XP on paid merchant purchases, rumors, clinic and diner services, medical treatment, weekly settlement or loan clearance. Discounts apply to those optional purchases and services, rounded to the nearest dollar with a $1 minimum. Loan obligations, emergency treatment and required payments retain their own rules. Street Smarts earns XP when a street encounter resolves, including safe choices, and improves the favorable alternate outcome for risky robbery and checkpoint choices. Bets and targeted police arrival odds retain their current probabilities. Connections earns XP from first visits and paid rumors or merchant purchases. Rumors retain the three base products and use seeded selection without replacement for additional products. They report relative price directions and preserve remembered remote prices. See [skill domain](../src/domain/skills.ts) and [level catalog](../src/data/skills.ts).

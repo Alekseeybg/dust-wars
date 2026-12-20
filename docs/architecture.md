@@ -2,20 +2,22 @@
 
 ## Where changes belong
 
-| Responsibility                                                  | Location                                        |
-| --------------------------------------------------------------- | ----------------------------------------------- |
-| New campaign, initial district observations and market refresh  | src/domain/game.ts                              |
-| Commands, ordering of a day, forced decisions and phase changes | src/domain/engine.ts                            |
-| Pricing, inventory, debt, collections, encounters and routes    | Individual modules in src/domain                |
-| Heat exposure, cooling, scrutiny, police risk and confiscation  | src/domain/heat.ts                              |
-| Health condition, damage and emergency treatment                | src/domain/health.ts                            |
-| Campaign rules and event payloads                               | src/domain/rules.ts and src/domain/events.ts    |
-| Balance defaults and static catalogs                            | src/data                                        |
-| Converting event data to translated, styled text                | src/presentation                                |
-| Vue bindings, save calls and transient dialogs                  | src/stores/game.ts                              |
-| Browser storage and save upgrades                               | src/services/gameStorage.ts and campaignSave.ts |
-| Artwork positions, district outlines and zoom                   | src/pages/map                                   |
-| Strategy decisions and balance reports                          | tools/simulation                                |
+| Responsibility                                                  | Location                                            |
+| --------------------------------------------------------------- | --------------------------------------------------- |
+| New campaign, initial district observations and market refresh  | src/domain/game.ts                                  |
+| Commands, ordering of a day, forced decisions and phase changes | src/domain/engine.ts                                |
+| Pricing, inventory, debt, collections, encounters and routes    | Individual modules in src/domain                    |
+| Heat exposure, cooling, scrutiny, police risk and confiscation  | src/domain/heat.ts                                  |
+| Health condition, damage and emergency treatment                | src/domain/health.ts                                |
+| Reputation earnings, ranks and migration                        | src/domain/reputation.ts and src/data/reputation.ts |
+| Skill experience, effects and level catalog                     | src/domain/skills.ts and src/data/skills.ts         |
+| Campaign rules and event payloads                               | src/domain/rules.ts and src/domain/events.ts        |
+| Balance defaults and static catalogs                            | src/data                                            |
+| Converting event data to translated, styled text                | src/presentation                                    |
+| Vue bindings, save calls and transient dialogs                  | src/stores/game.ts                                  |
+| Browser storage and save upgrades                               | src/services/gameStorage.ts and campaignSave.ts     |
+| Artwork positions, district outlines and zoom                   | src/pages/map                                       |
+| Strategy decisions and balance reports                          | tools/simulation                                    |
 
 ## Running the engine
 
@@ -47,6 +49,10 @@ The [storage service](../src/services/gameStorage.ts) holds a Web Lock during ga
 Version 8 additionally stores whether emergency treatment has been used and the pending treatment notice. Versions 3–7 preserve their existing health and begin with emergency treatment unused. Version 7 stores the campaign, its rules, bank account, weighted Heat exposure including half-points, pending police and warning state, new market story IDs and append-only event history. Version 6 retains its existing exposure as the starting point for the weighted rules. Versions 3 and 4 migrate to an empty account and can unlock banking on continuation. Version 5 retains existing savings and allowance, initializes the review peak to the current balance and starts without a previous large-deposit period. Older campaigns initialize trade exposure to zero. The simulation owns bank transfers, interest settlement, unlock eligibility, weekly allowance and financial review in [bank.ts](../src/domain/bank.ts). The ledger derives from structured banking events, and the saved notification flag prevents repeat unlock dialogs. Events use IDs, amounts and outcomes. Keep their payloads independent of mutable market data. The log presenter caches each language separately. Changing the language rerenders the current campaign without modifying it. Paid rumor reports are reused from the saved encounter outcome in the market log and selected destination panel. Pending encounters, police incidents, emergency treatment and collection history survive reload. A dismissed panel, discovery recap and cargo review mode are temporary. Reloading an unpaid collection brings the collector back.
 
 Recovery quotes and commands belong in the engine, which uses the same calendar rollover as travel and Next Day. [Health rules](../src/domain/health.ts) calculate injury damage, healing limits and collapse consequences. The store persists the completed action and the emergency acknowledgment. The Recovery dialog and Profile present the same condition and consequences using translated domain results.
+
+Version 9 stores reputation points, the last rewarded profitable day, profitable neighborhoods and the pending promotion rank. Older versions reconstruct earnings from saved discoveries and structured events, including early weekly repayments, without replaying presentation notifications. Legacy translated log text cannot reliably restore old transaction-level earnings. Engine commands award reputation for committed actions using the same domain rules in the browser and simulations. Profile and HUD derive their labels from the shared rank catalog, and the store persists acknowledgment of promotion dialogs.
+
+Version 10 adds skill experience and the last qualifying day for each skill. Earlier saves recover one point per recorded qualifying day and skill without replaying level-up notifications. Reputation and skill migration share the historical settlement reconstruction in [collections.ts](../src/domain/collections.ts). Relevant engine commands apply both progression systems from the same committed event. Skill effects are computed by the domain and reused by order quotes, recovery previews, encounter choices and Profile benefit details. Directional rumors and the resolved outcomes remain structured saved events.
 
 Trade events capture the city ID when the order fills. Older entries without a location display the original trade details. The presenter never infers a past location from the current neighborhood.
 

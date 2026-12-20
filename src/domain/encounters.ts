@@ -1,6 +1,7 @@
 import { CONFIG } from 'data/config';
 import { ENCOUNTERS, ENCOUNTER_CHANCE, type EncounterId } from 'data/encounters';
 import { getCity } from 'data/cities';
+import { DRUGS } from 'data/drugs';
 
 import type { FailureCode, CityId, DrugId, GameState } from 'types';
 import { clamp } from 'utils/math';
@@ -10,6 +11,7 @@ import { addLot, totalHeld, groupCargo } from './cargo';
 import { isFinalDay } from './debt';
 import { calculateMarket } from './pricing';
 import { healthStatus, injuryDamage } from './health';
+import { negotiatedCost, rumorProductCount, skillLevel, streetSuccessChance } from './skills';
 
 export type Effect = {
   cash?: number;
@@ -69,6 +71,13 @@ function rumor(state: GameState): Choice {
   const city = getCity(others[Math.floor(draw(state, 'tip') * others.length)]!);
   const { prices } = calculateMarket(city.id, state.districts[city.id], state.supply);
   const products: DrugId[] = ['hash', 'acid', 'oxy'];
+  const count = rumorProductCount(skillLevel(state.skills.connections.experience).level);
+  const extra = DRUGS.map(({ id }) => id).filter((id) => !products.includes(id));
+  const rng = makeRng(hashSeed('encounter', state.seed, state.day, state.cityId, 'rumor-products'));
+  while (products.length < count && extra.length) {
+    const [id] = extra.splice(Math.floor(rng() * extra.length), 1);
+    if (id) products.push(id);
+  }
   const tips = products.map((id) => {
     const local = state.market!.prices[id];
     const direction = prices[id] > local ? 'higher' : prices[id] < local ? 'lower' : 'similar';
@@ -77,7 +86,7 @@ function rumor(state: GameState): Choice {
   return {
     label: 'askAbout',
     effect: {
-      cash: -15,
+      cash: -negotiatedCost(state, 15),
       report: { city: city.id, local: state.cityId, tips },
     },
   };
@@ -133,7 +142,7 @@ function offers(state: GameState, id: EncounterId): Choice[] {
       ];
     case 'merchant': {
       const qty = Math.min(3, state.capacity - totalHeld(state.cargoLots));
-      const price = Math.max(1, Math.floor(state.market!.prices.acid * 0.8));
+      const price = negotiatedCost(state, Math.max(1, Math.floor(state.market!.prices.acid * 0.8)));
       return [
         {
           label: 'buyTheRemainingStock',
@@ -145,7 +154,10 @@ function offers(state: GameState, id: EncounterId): Choice[] {
     case 'rumors':
       return [rumor(state), leave];
     case 'clinic':
-      return [{ label: 'getPatchedUp', effect: { cash: -30, health: 6 } }, leave];
+      return [
+        { label: 'getPatchedUp', effect: { cash: -negotiatedCost(state, 30), health: 6 } },
+        leave,
+      ];
     case 'shift':
       return [
         { label: 'takeTheShift', effect: { cash: 45, health: -CONFIG.HEALTH_SHIFT_DAMAGE } },
@@ -158,7 +170,7 @@ function offers(state: GameState, id: EncounterId): Choice[] {
       ];
     case 'diner':
       return [
-        { label: 'orderAHotMeal', effect: { cash: -12, health: 2 } },
+        { label: 'orderAHotMeal', effect: { cash: -negotiatedCost(state, 12), health: 2 } },
         { label: 'keepALowProfile', effect: { heat: -1 } },
         leave,
       ];
@@ -206,7 +218,11 @@ function availableChoices(state: GameState, id: EncounterId) {
       (choice.alternate ? unavailableReason(state, choice.alternate) : '');
     const effect = limitEffect(state, choice.effect);
     const alternate = choice.alternate && limitEffect(state, choice.alternate);
-    return { label: choice.label, effect, alternate, blocked };
+    const riskyEscape = choice.label === 'pushThroughTheCrowd' || choice.label === 'makeARunForIt';
+    const alternateChance = riskyEscape
+      ? streetSuccessChance(skillLevel(state.skills.streetSmarts.experience).level)
+      : 50;
+    return { label: choice.label, effect, alternate, alternateChance, blocked };
   });
 }
 
@@ -220,7 +236,9 @@ export function resolveEncounter(state: GameState, index: number) {
   const choice = encounterChoices(state)[index];
   if (!choice || choice.blocked) return null;
   const effect =
-    choice.alternate && draw(state, 'outcome') < 0.5 ? choice.alternate : choice.effect;
+    choice.alternate && draw(state, 'outcome') * 100 < choice.alternateChance
+      ? choice.alternate
+      : choice.effect;
   const cargo = effect.cargo;
   return {
     outcome: { id, label: choice.label, effect },

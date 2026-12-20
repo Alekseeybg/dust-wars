@@ -33,6 +33,8 @@ The original options remain useful when comparing new balance proposals.
 - Weekly payments can reduce interest enough to offset added cash pressure. Compare voluntary payers, players who wait, and deliberate misses separately.
 - The [PT06 follow-up](SIMULATION_RESULTS.md#implemented-market-risk-balance) added weighted personal Heat, faster local refreshes, and temporary shortage and surplus stories for affordable products. Compare repeated premium routes, broader product selection and recovery-focused strategies in the next playthrough.
 - Health and recovery use provisional treatment costs, injury damage and one emergency treatment per campaign. Include recovery days, medical spending, critical-health work restrictions and injury defeats in the complete Chapter I balance pass. Earlier simulation results precede this system.
+- Reputation uses permanent, capped points and a once-per-day profitable-sale award. Compare rank timing against equipment and skill availability, the loan deadline and the post-repayment goals when all systems are implemented.
+- Four automatically improving skills affect margins, service costs, risky encounter outcomes and market intelligence. Evaluate how their progression interacts with each difficulty, vendor discounts and the goals needed for 100% completion. Historical simulations predate these skill benefits.
 
 ## Weekly collection simulation
 

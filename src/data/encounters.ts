@@ -42,7 +42,7 @@ export const ENCOUNTERS = {
   rumors: {
     title: 'Market rumors',
     story:
-      'A contact has word from another neighborhood. For a fee, they will tell you how three products compare with the local market today.',
+      'A contact has word from another neighborhood. For a fee, they will tell you how selected products compare with the local market today.',
   },
   clinic: {
     title: 'Night clinic',

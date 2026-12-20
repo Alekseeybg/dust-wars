@@ -2,7 +2,7 @@ import { failureText } from './errors';
 import { getCity } from 'data/cities';
 import { productInSentence } from './markets';
 import { getDrug } from 'data/drugs';
-import { money } from 'src/presentation/format';
+import { money, probability } from 'src/presentation/format';
 import { encounterChoices, type Effect, type ChoiceId } from 'domain/encounters';
 import type { GameState } from 'types';
 import type { EncounterOutcome } from 'domain/events';
@@ -46,14 +46,23 @@ function describe(effect: Effect) {
 
 export function presentChoices(state: GameState) {
   const preview = (effect: Effect) =>
-    [describe(effect), collapseWarning(state.health, -(effect.health ?? 0))]
+    [
+      describe(effect),
+      effect.report ? t('{count} products in report', { count: effect.report.tips.length }) : '',
+      collapseWarning(state.health, -(effect.health ?? 0)),
+    ]
       .filter(Boolean)
       .join(' · ');
-  return encounterChoices(state).map(({ label, effect, alternate, blocked }) => ({
+  return encounterChoices(state).map(({ label, effect, alternate, alternateChance, blocked }) => ({
     label: choiceText(label, effect),
     blocked: blocked ? failureText(blocked) : '',
     hint: alternate
-      ? t('50% {first} · 50% {second}', { first: preview(effect), second: preview(alternate) })
+      ? t('{firstChance} {first} · {secondChance} {second}', {
+          firstChance: probability(100 - alternateChance),
+          first: preview(effect),
+          secondChance: probability(alternateChance),
+          second: preview(alternate),
+        })
       : preview(effect),
   }));
 }

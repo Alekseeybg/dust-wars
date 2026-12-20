@@ -12,8 +12,11 @@ import { refreshMarket } from 'domain/game';
 import { newBankAccount } from 'domain/bank';
 import { heatTier, newHeatActivity } from 'domain/heat';
 import { CONFIG } from 'data/config';
+import { reputationRank, restoreReputation } from 'domain/reputation';
+import { restoreSkills } from 'domain/skills';
+import { SKILLS, MAX_SKILL_EXPERIENCE } from 'data/skills';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 10;
 export function supportsSaveVersion(version: number) {
   return (
     version === 3 ||
@@ -21,6 +24,8 @@ export function supportsSaveVersion(version: number) {
     version === 5 ||
     version === 6 ||
     version === 7 ||
+    version === 8 ||
+    version === 9 ||
     version === SAVE_VERSION
   );
 }
@@ -84,6 +89,8 @@ export function restoreCampaign(file: CampaignSave & { version: number }): Campa
   saved.visitedCities = restoreVisits(saved);
   saved.cargoLots = saved.cargoLots ?? {};
   if (saved.phase === 'survival' && saved.debt === 0) saved.phase = 'building';
+  if (file.version < 9) saved.reputation = restoreReputation(saved);
+  if (file.version < 10) saved.skills = restoreSkills(saved);
 
   if (
     !validCampaign(saved) ||
@@ -105,7 +112,7 @@ const validPrices = (prices: Record<DrugId, number>) =>
   DRUGS.every(({ id }) => Number.isFinite(prices[id]) && prices[id] > 0);
 
 function validCampaign(s: GameState) {
-  const { health, collections } = s;
+  const { health, collections, reputation } = s;
   if (
     !s.bank ||
     !nonnegative(s.bank.balance) ||
@@ -139,6 +146,29 @@ function validCampaign(s: GameState) {
     !positive(health?.max) ||
     !nonnegative(health.current) ||
     health.current > health.max ||
+    !reputation ||
+    !isRecord(s.skills) ||
+    !SKILLS.every(({ id }) => {
+      const progress = s.skills[id];
+      return (
+        !!progress &&
+        nonnegative(progress.experience) &&
+        progress.experience <= MAX_SKILL_EXPERIENCE &&
+        (progress.experience === 0
+          ? progress.lastEarnedDay === null
+          : positive(progress.lastEarnedDay ?? 0) && (progress.lastEarnedDay ?? 0) <= s.day)
+      );
+    }) ||
+    !nonnegative(reputation.points) ||
+    reputation.points > CONFIG.REPUTATION_MAX ||
+    (reputation.lastProfitableDay !== null &&
+      (!positive(reputation.lastProfitableDay) || reputation.lastProfitableDay > s.day)) ||
+    !Array.isArray(reputation.profitableCities) ||
+    new Set(reputation.profitableCities).size !== reputation.profitableCities.length ||
+    !reputation.profitableCities.every((city) => CITY_BY_ID.has(city)) ||
+    (reputation.pendingRank !== null &&
+      (reputation.pendingRank === 'unknown' ||
+        reputation.pendingRank !== reputationRank(reputation.points).id)) ||
     (s.phase !== 'lost' && health.current === 0) ||
     typeof health.emergencyUsed !== 'boolean' ||
     (health.emergencyNotice !== null &&

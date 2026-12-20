@@ -16,6 +16,10 @@ Travel markers use readable sans-serif names in charcoal plates with restrained 
 
 The [Recovery dialog](screenshots/recovery.jpg) pairs the existing diner and clinic illustrations with compact health, Heat, time and cash previews. Health condition uses muted moss, amber or wine, paired with a text status. Emergency treatment uses the clinic illustration and established encounter framing.
 
+The top bar uses a compact combined financial card with cash emphasized and the bank balance visible after unlock. Reputation has its own gold rank and thin progress meter, with six HUD cards arranged into two rows of three on mobile. Profile contains rank details and a restrained disclosure for earning rules and upcoming unlocks. [Promotions](screenshots/reputation-promotion.jpg) reuse the neighborhood illustration and established encounter dialog frame.
+
+The [skill cards](screenshots/skills.jpg) have a dedicated Skills view within Profile, available alongside Overview. They retain existing noir illustrations, a prominent level number, compact experience meter and clear present and next benefits. They use the same charcoal surfaces and restrained gold, moss and paper typography. Two columns on wider screens collapse to one on narrow screens. Level-up notifications reuse the existing gameplay notice treatment.
+
 ## Illustration
 
 Use believable anatomy, angular silhouettes and readable staging. Draw heavy irregular ink contours with thinner interior details. Separate warm orange and red light from deep midnight-blue shadows. Use hard shadow shapes, visible halftone dots, selective cross-hatching and distressed paper. Leave quiet areas around faces, captions and controls.

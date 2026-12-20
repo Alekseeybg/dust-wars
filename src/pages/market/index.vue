@@ -10,7 +10,7 @@ import { useGameStore } from 'stores/game';
 import { headline } from 'src/presentation/markets';
 import { DRUGS } from 'data/drugs';
 import { marketPriceChange, supplyAt, supplyPressure } from 'domain/pricing';
-import { CONFIG } from 'data/config';
+import { sellingSpread, skillLevel } from 'domain/skills';
 
 import type { DrugId, PricePoint } from 'types';
 import Panel from 'components/Panel.vue';
@@ -18,7 +18,7 @@ import DestinationArt from 'components/DestinationArt.vue';
 import SectionHeading from 'components/SectionHeading.vue';
 import StreetLog from 'components/StreetLog.vue';
 import BaseDialog from 'components/BaseDialog.vue';
-import { money } from 'src/presentation/format';
+import { money, number } from 'src/presentation/format';
 import { tradeQuote } from 'domain/pricing';
 import DiscoveryDialog from './DiscoveryDialog.vue';
 import DrugRow from 'components/market/DrugRow.vue';
@@ -185,7 +185,11 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
           <span>{{
             t(
               'The listed buy price applies to the whole order. Selling spread {percent}% (minimum $1/g).',
-              { percent: CONFIG.SELL_SPREAD * 100 },
+              {
+                percent: number(
+                  sellingSpread(skillLevel(game.skills.trading.experience).level) * 100,
+                ),
+              },
             )
           }}</span>
           <button

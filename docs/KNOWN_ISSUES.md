@@ -27,7 +27,7 @@ Reviewed 20 December 2026 against the browser source. These are source findings 
 - Spending the fare while carrying cargo is an intended liquidity risk. See [PT02](PLAYTESTING.md#observations-from-development-play).
 - A price-history point records a changed observation. Multiple entries on the same day are possible.
 - Older imported log lines can remain English when the locale changes. New structured entries translate.
-- Profile progression, organizational Heat and full Building management belong on the [roadmap](../ROADMAP.md). Health and recovery are implemented with provisional values pending the final Chapter I balance pass.
+- Vendor and contact unlocks, organizational Heat and full Building management belong on the [roadmap](../ROADMAP.md). Health, recovery, reputation and skills use provisional values pending the final Chapter I balance pass.
 - Personal Heat is simulation-balanced. Human playtesting should examine the relative win-rate reduction at Very Hard and Hardcore, the clarity of partial exposure, and recovery after arrest.
 - PT06 exposed a balance concern on Normal. The subsequent balance pass added weighted exposure, product-specific pressure and recovery, more frequent refreshes and lower-priced shortage/surplus stories. The full-catalog optimized strategy still wins frequently in simulations, while premium-only and repeated premium strategies lose more often. Revisit the balance after a fresh human playthrough.
 
