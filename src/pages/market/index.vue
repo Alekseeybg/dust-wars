@@ -157,7 +157,16 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
         </button>
       </div>
     </BaseDialog>
-    <DiscoveryDialog v-if="game.discovery && !game.pendingEncounter" :trip="game.discovery" />
+    <DiscoveryDialog
+      v-if="
+        game.discovery &&
+        !game.pendingEncounter &&
+        !game.heatActivity.policeNotice &&
+        game.health.emergencyNotice === null &&
+        game.phase !== 'lost'
+      "
+      :trip="game.discovery"
+    />
     <Panel class="market-panel" :title="t('Market')" :subtitle="t(city.name)">
       <template #header>
         <DestinationArt priority class="market-scene" :city="city.id" />

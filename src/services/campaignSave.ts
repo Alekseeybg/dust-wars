@@ -10,10 +10,19 @@ import { restoreVisits } from 'domain/travel';
 import { campaignRules } from 'domain/rules';
 import { refreshMarket } from 'domain/game';
 import { newBankAccount } from 'domain/bank';
+import { heatTier, newHeatActivity } from 'domain/heat';
+import { CONFIG } from 'data/config';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 8;
 export function supportsSaveVersion(version: number) {
-  return version === 3 || version === 4 || version === SAVE_VERSION;
+  return (
+    version === 3 ||
+    version === 4 ||
+    version === 5 ||
+    version === 6 ||
+    version === 7 ||
+    version === SAVE_VERSION
+  );
 }
 export interface CampaignSave {
   state: GameState;
@@ -47,11 +56,23 @@ export function restoreCampaign(file: CampaignSave & { version: number }): Campa
   saved.openingPrices ??= null;
   saved.marketHistory ??= {};
   saved.collections ??= newCollections();
-  if (file.version < SAVE_VERSION) {
+  if (file.version < 5) {
     saved.bank = newBankAccount();
     saved.unlockedFeatures = { ...saved.unlockedFeatures, bank: false };
   }
+  if (file.version < 6) {
+    saved.heatActivity = newHeatActivity();
+    const tier = heatTier(saved.heat);
+    saved.heatActivity.warningPending = tier === 'critical' || tier === 'high' ? tier : null;
+    saved.bank.peakBalance = saved.bank.balance;
+    saved.bank.previousLargeDepositWeek = false;
+  }
   saved.pendingEncounter ??= null;
+  if (file.version < 8 && saved.health) {
+    saved.health.emergencyUsed = false;
+    saved.health.emergencyNotice = null;
+    if (saved.phase !== 'lost' && saved.health.current === 0) saved.health.current = 1;
+  }
 
   if (!saved.recentEncounters) {
     const legacy = saved as GameState & { lastEncounter?: GameState['pendingEncounter'] };
@@ -90,6 +111,16 @@ function validCampaign(s: GameState) {
     !nonnegative(s.bank.balance) ||
     !nonnegative(s.bank.depositedThisWeek) ||
     !nonnegative(s.bank.accruedUnits) ||
+    !nonnegative(s.bank.peakBalance) ||
+    s.bank.peakBalance < s.bank.balance ||
+    typeof s.bank.previousLargeDepositWeek !== 'boolean' ||
+    !s.heatActivity ||
+    typeof s.heatActivity.tradeProgress !== 'number' ||
+    !nonnegative(s.heatActivity.tradeProgress * 2) ||
+    s.heatActivity.tradeProgress >= CONFIG.HEAT_TRADE_VOLUME ||
+    !nonnegative(s.heatActivity.tradeHeatToday) ||
+    ![null, 'high', 'critical'].includes(s.heatActivity.warningPending) ||
+    !validPoliceNotice(s) ||
     typeof s.bank.unlockNoticePending !== 'boolean' ||
     typeof s.unlockedFeatures?.bank !== 'boolean' ||
     (s.unlockedFeatures.bank
@@ -104,9 +135,16 @@ function validCampaign(s: GameState) {
     !nonnegative(s.cash) ||
     !nonnegative(s.debt) ||
     !nonnegative(s.heat) ||
+    s.heat > CONFIG.HEAT_MAX ||
     !positive(health?.max) ||
     !nonnegative(health.current) ||
     health.current > health.max ||
+    (s.phase !== 'lost' && health.current === 0) ||
+    typeof health.emergencyUsed !== 'boolean' ||
+    (health.emergencyNotice !== null &&
+      (!health.emergencyUsed ||
+        !nonnegative(health.emergencyNotice) ||
+        health.emergencyNotice > CONFIG.HEALTH_EMERGENCY_COST)) ||
     !nonnegative(collections.paid) ||
     !nonnegative(collections.misses) ||
     ![collections.extensionDay, collections.missedDay].every(
@@ -170,4 +208,19 @@ function validCampaign(s: GameState) {
     }
   }
   return s.events.every((e) => positive(e.day) && typeof e.type === 'string');
+}
+
+function validPoliceNotice(state: GameState) {
+  const notice = state.heatActivity.policeNotice;
+  if (notice === null) return true;
+  if (!notice || state.pendingEncounter || !Array.isArray(notice.cargo)) return false;
+  if (
+    notice.kind === 'arrest'
+      ? !positive(notice.custodyRemaining)
+      : notice.kind !== 'stop' || notice.custodyRemaining !== 0
+  )
+    return false;
+  return notice.cargo.every(
+    (lot) => DRUG_BY_ID.has(lot.id) && positive(lot.qty) && nonnegative(lot.cost),
+  );
 }

@@ -27,10 +27,12 @@ The original options remain useful when comparing new balance proposals.
 ## Rules and tradeoffs
 
 - Cargo capacity was reduced from 100 g to 40 g for new runs. Existing saves keep their inventory and capacity. Monitor how any future capacity upgrade changes the payoff curve.
-- The current supply model gives light orders room while discouraging repeated bulk deliveries. Three full 40 g deliveries two days apart raise the price divisor to about 1.13, lowering the local spot by roughly 12% if other conditions hold.
+- The supply model gives light orders room while discouraging repeated bulk deliveries. Product-specific pressure and recovery now make premium trades saturate faster and remain saturated longer than common products. See the [current values](GAME_ECONOMY.md#orders-and-inventory).
 - Fixed order quotes made receipts understandable. Preserve the opening-price bounds and spread when adjusting supply recovery.
 - More frequent outer-market stories help offset longer fares. Test fare and opportunity changes together.
 - Weekly payments can reduce interest enough to offset added cash pressure. Compare voluntary payers, players who wait, and deliberate misses separately.
+- The [PT06 follow-up](SIMULATION_RESULTS.md#implemented-market-risk-balance) added weighted personal Heat, faster local refreshes, and temporary shortage and surplus stories for affordable products. Compare repeated premium routes, broader product selection and recovery-focused strategies in the next playthrough.
+- Health and recovery use provisional treatment costs, injury damage and one emergency treatment per campaign. Include recovery days, medical spending, critical-health work restrictions and injury defeats in the complete Chapter I balance pass. Earlier simulation results precede this system.
 
 ## Weekly collection simulation
 

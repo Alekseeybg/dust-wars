@@ -1,6 +1,8 @@
 import type { GameState } from 'types';
 import { newCollections } from './collections';
 import { newBankAccount } from './bank';
+import { newHeatActivity } from './heat';
+import { newHealth } from './health';
 import { getCity } from 'data/cities';
 import { CONFIG } from 'data/config';
 import { createDistricts } from './markets';
@@ -17,6 +19,7 @@ export function createGame(seed: number, overrides: Partial<CampaignRules> = {})
     day: 1,
     collections: newCollections(),
     bank: newBankAccount(),
+    heatActivity: newHeatActivity(),
     cash: CONFIG.START_CASH,
     debt: rules.startingDebt,
     cityId: CONFIG.START_CITY,
@@ -40,10 +43,7 @@ export function createGame(seed: number, overrides: Partial<CampaignRules> = {})
     ],
     phase: 'survival',
     unlockedFeatures: { bank: false, profile: false },
-    health: {
-      current: CONFIG.START_HEALTH_MAX,
-      max: CONFIG.START_HEALTH_MAX,
-    },
+    health: newHealth(),
     supply: emptySupply(),
     market: null,
     openingPrices: null,

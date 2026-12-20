@@ -1,92 +1,120 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { useId } from 'vue';
+import type { CityId } from 'types';
+import { discoveryStatus } from 'domain/travel';
 
-defineProps<{ pattern: string }>();
-const lamp = useId();
+const props = defineProps<{ visited: CityId[] }>();
 const glow = useId();
-// Keep timing local to the artwork and independent of the simulation RNG.
-const lamps = [
-  [112, 50, 1],
-  [167, 50, 0.6],
-  [50, 109, 0.7],
-  [112, 129, 0.45],
-  [240, 171, 1],
-  [352, 236, 1],
-  [352, 280, 0.6],
-  [403, 236, 0.55],
-  [112, 310, 1],
-  [352, 50, 0.75],
-].map(([x, y, opacity]) => ({
-  x,
-  y,
-  opacity,
-  timing: {
-    animationDuration: 3 + Math.random() * 5 + 's',
-    animationDelay: -Math.random() * 12 + 's',
-  },
-}));
+
+// Artwork pixels in the illustrated atlas, expressed in the 1710 × 1235 reference frame.
+// These follow individual streets and windows, keeping the illumination local.
+const locations: Record<CityId, [number, number][]> = {
+  bronx: [
+    [952, 153],
+    [1099, 244],
+    [1162, 186],
+    [1017, 268],
+  ],
+  harlem: [
+    [873, 306],
+    [925, 343],
+    [960, 378],
+  ],
+  manhattan: [
+    [647, 571],
+    [691, 443],
+    [747, 555],
+    [808, 567],
+    [580, 689],
+  ],
+  queens: [
+    [1054, 512],
+    [1213, 464],
+    [1100, 613],
+    [1301, 565],
+  ],
+  longisland: [
+    [1415, 550],
+    [1534, 622],
+    [1576, 735],
+  ],
+  brooklyn: [
+    [809, 778],
+    [910, 885],
+    [1042, 820],
+    [1117, 770],
+  ],
+  coney: [
+    [658, 1072],
+    [849, 1054],
+    [955, 1026],
+  ],
+  staten: [
+    [267, 850],
+    [200, 1015],
+    [144, 1113],
+  ],
+  jersey: [
+    [204, 512],
+    [297, 481],
+    [370, 604],
+  ],
+};
+
+const lamps = Object.entries(locations).flatMap(([districtId, points]) =>
+  points.map(([x, y], index) => ({
+    id: districtId as CityId,
+    x: x - 100,
+    y: y - 100,
+    duration: 5 + ((x + y) % 7),
+    delay: -((x + index * 3) % 12),
+  })),
+);
+
+function illumination(id: CityId) {
+  return { locked: 0, accessible: 0.5, unlocked: 0.85 }[discoveryStatus(props.visited, id)];
+}
 </script>
+
 <template>
-  <pattern
-    :id="pattern"
-    patternUnits="userSpaceOnUse"
-    width="480"
-    height="360"
-    patternTransform="rotate(-19) scale(.57)"
-  >
+  <g>
     <defs>
       <radialGradient :id="glow">
-        <stop stop-color="#fff5be" />
-        <stop offset=".09" stop-color="#ffdb80" stop-opacity=".93" />
-        <stop offset=".32" stop-color="#ff9138" stop-opacity=".52" />
-        <stop offset="1" stop-color="#ed6222" stop-opacity="0" />
+        <stop stop-color="#ffe4a4" stop-opacity=".88" />
+        <stop offset=".24" stop-color="#ffb962" stop-opacity=".58" />
+        <stop offset="1" stop-color="#c96e31" stop-opacity="0" />
       </radialGradient>
-      <g :id="lamp">
-        <circle r="42" :fill="'url(#' + glow + ')'" />
-        <path d="M-4 -3h8v6h-8z" fill="#fffad7" />
-      </g>
     </defs>
-    <g :fill="'url(#' + glow + ')'" opacity=".38">
-      <ellipse cx="117" cy="80" rx="117" ry="80" />
-      <ellipse cx="345" cy="243" rx="123" ry="86" />
-      <ellipse cx="240" cy="171" rx="54" ry="92" transform="rotate(43 240 171)" />
-    </g>
-    <g fill="none" stroke="#ffba62">
-      <path
-        d="M0 50H480M0 236H480M112 0V360M352 0V360M0 310H112L352 50H480"
-        opacity=".37"
-        stroke-width="1.6"
+    <g v-for="lamp in lamps" :key="lamp.x" :opacity="illumination(lamp.id)">
+      <circle
+        :cx="lamp.x"
+        :cy="lamp.y"
+        r="11"
+        :fill="'url(#' + glow + ')'"
+        :style="{ animationDuration: lamp.duration + 's', animationDelay: lamp.delay + 's' }"
       />
-      <path
-        d="M0 109H297M112 171H480M0 280H480M50 0V236M167 0V171M243 109V360M403 171V360"
-        opacity=".22"
-      />
-      <g stroke-dasharray="2 13 3 6 1 4 2 38 1 14 2 7 3 5 1 21" stroke-width="4">
-        <path d="M0 50H480M112 360V0M480 236H0M352 0V360M112 310L352 50" />
-        <path
-          d="M0 109H297M352 171H112M0 280H480M50 236V0M167 0V171M243 109V360M403 171V360"
-          opacity=".6"
-          stroke-dashoffset="38"
-        />
-      </g>
     </g>
-    <g v-for="(light, index) in lamps" :key="index" :opacity="light.opacity">
-      <use :href="'#' + lamp" :x="light.x" :y="light.y" :style="light.timing" />
-    </g>
-  </pattern>
+  </g>
 </template>
+
 <style scoped>
+circle {
+  opacity: 0.48;
+}
 @media (prefers-reduced-motion: no-preference) {
-  use {
-    animation: breathe ease-in-out infinite alternate;
+  circle {
+    animation-name: breathe;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
   }
-  @keyframes breathe {
-    from {
-      opacity: 1;
-    }
-    to {
-      opacity: 0.62;
-    }
+}
+@keyframes breathe {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.82;
   }
 }
 </style>

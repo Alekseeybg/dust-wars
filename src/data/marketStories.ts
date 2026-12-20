@@ -4,7 +4,8 @@ import type { DrugId } from 'types';
 export interface MarketStory {
   headline: string;
   impact: number;
-  products: DrugId[] | 'single' | 'all';
+  products: DrugId[] | 'single' | 'all' | 'affordable';
+  minimumDays?: number;
 }
 
 export const MARKET_STORIES = {
@@ -48,6 +49,18 @@ export const MARKET_STORIES = {
     headline: 'Freight delays have squeezed supplies of Coke, Heroin and Opium.',
     impact: 0.21,
     products: ['coke', 'heroin', 'opium'],
+  },
+  shortage: {
+    headline: 'Street supplies of {product} have dried up. Buyers are offering a premium.',
+    impact: 0.65,
+    products: 'affordable',
+    minimumDays: 2,
+  },
+  surplus: {
+    headline: 'A surplus of {product} has reached the streets. Sellers are offering discounts.',
+    impact: -0.38,
+    products: 'affordable',
+    minimumDays: 2,
   },
 } satisfies Record<string, MarketStory>;
 

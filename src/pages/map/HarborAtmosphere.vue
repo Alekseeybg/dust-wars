@@ -21,13 +21,24 @@ const reflections = [
   [1377, 804, 0.93],
   [1440, 796, 0.66],
 ];
+const waves = [
+  { x: 345, y: 120, delay: -8, duration: 23 },
+  { x: 150, y: 82, delay: -17, duration: 29 },
+  { x: 475, y: 322, delay: -13, duration: 31 },
+  { x: 260, y: 689, delay: -19, duration: 25 },
+  { x: 429, y: 944, delay: -6, duration: 27 },
+  { x: 1130, y: 1018, delay: -24, duration: 33 },
+  { x: 1342, y: 936, delay: -12, duration: 28 },
+  { x: 1329, y: 109, delay: -4, duration: 24 },
+  { x: 1458, y: 80, delay: -16, duration: 30 },
+];
 </script>
 <template>
   <g>
     <defs>
       <radialGradient :id="haze">
-        <stop stop-color="#bfdbd6" stop-opacity=".16" />
-        <stop offset="1" stop-color="#abcfd2" stop-opacity="0" />
+        <stop stop-color="#9fada8" stop-opacity=".14" />
+        <stop offset="1" stop-color="#9fada8" stop-opacity="0" />
       </radialGradient>
       <g :id="glint">
         <ellipse rx="23" ry="62" cy="47" :fill="'url(#' + haze + ')'" />
@@ -66,6 +77,19 @@ const reflections = [
         <ellipse cx="1290" cy="142" rx="322" ry="86" />
       </g>
     </g>
+    <g v-for="wave in waves" :key="wave.x" :transform="'translate(' + wave.x + ' ' + wave.y + ')'">
+      <g
+        class="wave"
+        :style="{ animationDuration: wave.duration + 's', animationDelay: wave.delay + 's' }"
+        fill="none"
+        stroke="#879b99"
+        stroke-width="2"
+        stroke-linecap="round"
+      >
+        <path d="M-25 0q13-2 23 0m7 1q8-1 19 0" />
+        <path d="M-13 6q12-1.6 23 0M27 -4l8 .5" opacity=".52" />
+      </g>
+    </g>
     <g
       v-for="[x, y, scale] in reflections"
       :key="x"
@@ -80,7 +104,15 @@ const reflections = [
 .reflection use {
   opacity: 0.42;
 }
+.wave {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: no-preference) {
+  .wave {
+    animation-name: wave;
+    animation-iteration-count: infinite;
+    animation-timing-function: ease-in-out;
+  }
   .current {
     animation: tide 14s ease-in-out infinite alternate;
   }
@@ -128,6 +160,24 @@ const reflections = [
     to {
       opacity: 0.56;
       transform: translateX(2px) scaleY(1.08);
+    }
+  }
+  @keyframes wave {
+    0%,
+    62%,
+    100% {
+      opacity: 0;
+      transform: translate(-8px, -1px);
+    }
+    73% {
+      opacity: 0.46;
+    }
+    87% {
+      opacity: 0.28;
+    }
+    96% {
+      opacity: 0;
+      transform: translate(10px, 2px);
     }
   }
 }

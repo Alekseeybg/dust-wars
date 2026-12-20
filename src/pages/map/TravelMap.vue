@@ -1,19 +1,35 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { t } from 'src/presentation/i18n';
 
 import { computed, ref } from 'vue';
 import { mapMarker } from './markers';
 import { CITIES, getCity } from 'data/cities';
-import type { City, CityId } from 'types';
+import type { City, CityId, MarketEvent } from 'types';
+import { MARKET_STORIES } from 'data/marketStories';
+import { headline } from 'src/presentation/markets';
 import CityArtwork from './CityArtwork.vue';
 import { discoveryStatus, travelRoute } from 'domain/travel';
 import { vDragScroll } from 'components/dragScroll';
 import { useMapZoom } from './useMapZoom';
 import { districts } from './districts';
 
-const props = defineProps<{ origin: City; destination: City; visited: CityId[] }>();
+const props = defineProps<{
+  origin: City;
+  destination: City;
+  visited: CityId[];
+  marketNews: Partial<Record<CityId, MarketEvent>>;
+}>();
 const status = (id: CityId) => discoveryStatus(props.visited, id);
 const markers = CITIES.map(mapMarker);
+function markerLabel(city: City) {
+  const event = props.marketNews[city.id];
+  return [t(city.name), t(status(city.id)), event ? headline(event) : '']
+    .filter(Boolean)
+    .join(' · ');
+}
+function newsDirection(event: MarketEvent) {
+  return MARKET_STORIES[event.id].impact > 0 ? '↑' : '↓';
+}
 const emit = defineEmits<{ select: [id: CityId] }>();
 const hovered = ref<CityId>();
 const { viewport, zoom, maxZoom, wheel, resetGesture, touchMove, resize } = useMapZoom();
@@ -146,7 +162,7 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
           }"
           :data-city="city.id"
           :data-status="status(city.id)"
-          :aria-label="t(city.name) + ', ' + t(status(city.id))"
+          :aria-label="markerLabel(city)"
           :aria-current="city.id === origin.id ? 'location' : undefined"
           :aria-pressed="city.id === destination.id"
           @click="emit('select', city.id)"
@@ -155,11 +171,20 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
           @focus="hovered = city.id"
           @blur="hovered = undefined"
         >
-          <span class="dot"></span
-          ><span class="label"
-            ><small v-if="city.id === origin.id">{{ t('You are here') }}</small
-            >{{ t(city.name) }}</span
-          >
+          <span class="dot"></span>
+          <span class="label">
+            <span class="label-copy">
+              <small v-if="city.id === origin.id">{{ t('You are here') }}</small>
+              <span>{{ t(city.name) }}</span>
+            </span>
+            <span
+              v-if="marketNews[city.id]"
+              class="news-mark"
+              :title="headline(marketNews[city.id]!)"
+              aria-hidden="true"
+              >{{ newsDirection(marketNews[city.id]!) }}</span
+            >
+          </span>
         </button>
       </div>
     </div>
@@ -185,8 +210,9 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
     <strong>{{
       t('{visited} / {total} unlocked', { visited: visited.length, total: CITIES.length })
     }}</strong>
-    <span>{{ t('Accessible') }}</span
-    ><span>{{ t('Locked') }}</span>
+    <span>{{ t('Accessible') }}</span>
+    <span class="legend-locked">{{ t('Locked') }}</span>
+    <span v-if="Object.keys(marketNews).length" class="legend-news">{{ t('Market news') }}</span>
   </div>
 </template>
 <style scoped lang="scss">
@@ -214,9 +240,17 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
   margin-right: 5px;
   background: #ffcf66;
 }
-.legend span:last-child::before {
+.legend .legend-locked::before {
   background: #888;
   border-radius: 2px;
+}
+.legend .legend-news::before {
+  content: '↑↓';
+  width: auto;
+  height: auto;
+  background: none;
+  color: #e1b266;
+  font-weight: 800;
 }
 .map {
   position: relative;
@@ -340,7 +374,7 @@ line,
   background: none;
   color: white;
   cursor: pointer;
-  font: 800 clamp(12px, 1.75cqw, var(--fs-value))/1.15 var(--display);
+  font: 650 clamp(11px, 1.35cqw, 16px)/1.2 var(--sans);
 }
 .dot {
   display: block;
@@ -354,15 +388,37 @@ line,
 .label {
   position: absolute;
   top: 50%;
-  left: 85%;
+  left: 100%;
   transform: translateY(-50%);
-  background: #09090cf5;
-  clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
-  border: 1px solid #ffffff50;
-  border-radius: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(180deg, #242423f5, #101012f5);
+  border: 1px solid #8e8067;
+  border-radius: 4px;
+  color: #f0e9dd;
   white-space: nowrap;
-  padding: 0.28em 0.62em;
-  box-shadow: 0 2px 6px #0009;
+  padding: 0.32em 0.62em;
+  box-shadow:
+    inset 0 1px #ffffff12,
+    0 2px 8px #000c;
+}
+.label-copy {
+  display: grid;
+}
+.news-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.1em;
+  height: 1.1em;
+  border: 1px solid #a87d45;
+  border-radius: 3px;
+  color: #f0c47e;
+  background: #2f2518;
+  font-size: 0.94em;
+  font-weight: 800;
+  line-height: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
   .label {
@@ -376,7 +432,7 @@ line,
   outline-offset: 2px;
 }
 .west .label {
-  right: 85%;
+  right: 100%;
   left: auto;
 }
 .current .dot,
@@ -403,11 +459,12 @@ small {
   z-index: 1;
   outline: none;
   .label {
-    background: #ffb047;
-    color: #0c0907;
-    small {
-      color: inherit;
-    }
+    background: linear-gradient(180deg, #33291c, #1a1713);
+    border-color: #efbd68;
+    color: #ffdc9b;
+    box-shadow:
+      inset 0 1px #ffdf9a29,
+      0 2px 8px #000b;
   }
 }
 .zoom {
@@ -455,6 +512,9 @@ small {
   }
 }
 @container (width < 560px) {
+  .stop {
+    font-size: 10px;
+  }
   .label,
   .west .label {
     left: 50%;
@@ -462,6 +522,7 @@ small {
     top: 95%;
     transform: translateX(-50%);
     padding: 2px 4px;
+    gap: 3px;
   }
   .west .label {
     left: auto;

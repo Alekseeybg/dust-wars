@@ -170,6 +170,35 @@ export const useGameStore = defineStore('game', () => {
   function advanceDay() {
     if (!requestCollection() && engine.advanceDay(state)) finishTurn();
   }
+  function recover(method: engine.RecoveryMethod) {
+    if (!playing.value || problem.value || requestCollection() || !engine.recover(state, method))
+      return false;
+    finishTurn();
+    return true;
+  }
+  function dismissEmergencyNotice() {
+    if (!playing.value || problem.value || !engine.acknowledgeEmergencyTreatment(state)) return;
+    persist();
+  }
+  function resolvePoliceNotice() {
+    const notice = state.heatActivity.policeNotice;
+    if (!playing.value || problem.value || !notice) return false;
+    if (notice.kind === 'stop') engine.acknowledgePoliceStop(state);
+    else {
+      while (state.heatActivity.policeNotice && engine.serveCustodyDay(state)) {
+        // Each custody day advances and settles the calendar independently.
+      }
+      reviewing.value = false;
+      if (state.phase === 'lost') discovery.value = null;
+    }
+    persist();
+    return true;
+  }
+  function dismissHeatWarning() {
+    if (!playing.value || problem.value) return;
+    state.heatActivity.warningPending = null;
+    persist();
+  }
   function chooseEncounter(index: number) {
     const result = engine.chooseEncounter(state, index);
     if (!result) return;
@@ -224,6 +253,8 @@ export const useGameStore = defineStore('game', () => {
     ),
     log: computed(() => previousLog.value.concat(state.events.map(presentEvent))),
     canWorkStreetJob: computed(() => engine.canWorkStreetJob(state)),
+    restPlan: computed(() => engine.recoveryPlan(state, 'lieLow')),
+    treatmentPlan: computed(() => engine.recoveryPlan(state, 'treatment')),
     freeCapacity: computed(() => state.capacity - cargoUsed.value),
     finalDay: computed(() => isFinalDay(state)),
     nextInterest: computed(() => nextInterest(state)),
@@ -246,6 +277,10 @@ export const useGameStore = defineStore('game', () => {
     payDebt,
     travel,
     advanceDay,
+    recover,
+    dismissEmergencyNotice,
+    resolvePoliceNotice,
+    dismissHeatWarning,
     chooseEncounter,
     reset,
   };

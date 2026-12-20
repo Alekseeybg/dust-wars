@@ -45,6 +45,15 @@
     }
   }
 }
+.q-menu.heat-details {
+  color: var(--text);
+  background: #121214;
+  border: 1px solid #956136;
+  border-radius: 3px;
+  box-shadow:
+    0 12px 30px #000b,
+    inset 0 0 0 2px #070708;
+}
 
 .q-menu.price-history-menu {
   min-width: min(274px, calc(100vw - 24px));

@@ -14,7 +14,11 @@ Choose a deadline and plan a route across nine neighborhoods. Select a screensho
 
 [![Personal bank account with weekly allowance and transaction ledger](docs/screenshots/bank.jpg)](docs/screenshots/bank.jpg)
 
-[![Travel map showing the route from Staten Island through Brooklyn and Queens to Long Island](docs/screenshots/travel.jpg)](docs/screenshots/travel.jpg)
+[![Travel map showing active market news and a route to the Bronx](docs/screenshots/travel.jpg)](docs/screenshots/travel.jpg)
+
+[![Illustrated Profile preview showing character status and planned progression](docs/screenshots/profile.jpg)](docs/screenshots/profile.jpg)
+
+[![Recovery dialog showing Lie Low and Medical Treatment](docs/screenshots/recovery.jpg)](docs/screenshots/recovery.jpg)
 
 | Market and cargo                                                                                                                             | Street encounter                                                                                                                      |
 | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,6 +46,8 @@ Choose **Continue** to resume a saved campaign. Select the Dust Wars logo during
 - First visits show a discovery recap. Return trips show a brief arrival notice. The cash counter tracks gains and expenses as they happen.
 - Enable reduced motion on your device to skip the travel delay and see cash balances update instantly.
 - From day 10, carrying at least $5,000 unlocks the Bank permanently. Deposit or withdraw from any neighborhood. The account accepts up to $5,000 in deposits every seven days and earns 2% weekly interest on daily closing balances. Withdraw cash before paying the loan shark.
+- Buying and selling builds personal Heat. Select the Heat meter to review your exposure, police risk and cooling options. High Heat risks cargo confiscation and arrest during travel, while weekly bank reviews can add Heat.
+- Open Recovery from Actions to spend one day lying low or receiving medical treatment. The Profile shows health, condition and emergency treatment status. See [health and recovery rules](docs/GAME_ECONOMY.md#health-and-recovery).
 
 ## Language
 
@@ -50,7 +56,7 @@ Use the UK and Bulgarian flags in the header to switch between English and Bulga
 ## Local saves
 
 There is no backend, account system or telemetry. Game state is saved to
-localStorage when a campaign starts and after successful gameplay actions. The save key is dust-wars:save. Version 5 accepts version 3 and 4 saves, retaining existing log entries and campaign terms. Older campaigns start with an empty bank account and unlock banking when eligible. Use one gameplay tab at a time. If a save fails, keep the page open and retry. Download a copy of an unreadable save before replacing it.
+localStorage when a campaign starts and after successful gameplay actions. The save key is dust-wars:save. Version 8 accepts versions 3–7, retaining existing log entries, campaign terms and health. Older saves start with emergency treatment unused. Version 5 and later accounts retain their savings and allowance. Earlier campaigns start with an empty bank account and unlock banking when eligible. Use one gameplay tab at a time. If a save fails, keep the page open and retry. Download a copy of an unreadable save before replacing it.
 
 The game serves Inter, Barlow Condensed and Oswald locally. Gameplay and persistence do not need a server API.
 
@@ -155,31 +161,31 @@ Misses accumulate throughout Survival. The first is a warning, the second adds $
 
 ## Neighborhood markets
 
-Each neighborhood refreshes independently every 2 to 5 days. A routine
-refresh samples 3 to 6 products. Each order fills at one price. Volume affects subsequent orders.
+Each neighborhood refreshes independently every 2 to 3 days. A routine
+refresh samples 4 to 6 products. Each order fills at one price. Volume affects subsequent orders.
 Sales include a 5% spread rounded to whole
-dollars (minimum $1 per gram). Supply pressure eases by 16% daily.
+dollars (minimum $1 per gram). High-value products generate more supply pressure and recover more slowly than cheaper products.
 When no event is running, each refresh has an 18% chance of starting a
 market story, rising to 27% in Long Island, Staten Island, Jersey Docks
-and Coney Island. The price effect fades over 1 to 3 days.
+and Coney Island. The price effect fades over 1 to 3 days. Shortages and surpluses create larger temporary opportunities for common and uncommon products.
 Schedules and active events persist across reloads.
 
-Street Log's Market News filter shows shifts and headlines across the city.
-The Travel screen lists the last prices seen in person. Outdated records
+Street Log's Market News filter shows shifts, headlines and paid price rumors across the city.
+The Travel map opens at the current neighborhood, marks active market stories and shows the latest paid rumor for a selected destination. It lists the last prices seen in person. Outdated records
 stay frozen until the next visit. Paid rumors compare three products with
 the local market without disclosing remote quotes or updating those records.
 
 ## Travel encounters
 
 Travel can trigger one of ten illustrated encounters. The map shows the
-arrival chance (16-24% by district plus one percentage point per two heat).
+arrival chance (16-24% by district plus one percentage point per two departure Heat). A separate targeted police roll takes priority when Heat is at least four. The Travel screen displays the resulting encounter, stop or arrest odds.
 The last three resolved encounters are excluded from the next draw.
 No encounter occurs on the debt deadline or when only advancing time.
 An unresolved encounter is saved on arrival. Choices and outcomes survive a
 reload, and the Street Log records each resolution. Encounter cargo uses
 the actual purchase price (zero for recovered goods) in the FIFO ledger.
 
-The profile screen is unfinished. The Debug panel is available only in development builds.
+The Profile screen shows the character illustration and existing run statistics. Reputation, skills and equipment remain planned. The Debug panel is available only in development builds.
 Its cash button adds $2,000 directly to the saved campaign. Avoid it during balance playthroughs.
 
 The [refactor review](docs/refactor-review.md) and [UI review](docs/ui-review.md) are historical snapshots. See [known issues](docs/KNOWN_ISSUES.md) for current risks.

@@ -3,20 +3,49 @@ import { t } from 'src/presentation/i18n';
 
 import { computed } from 'vue';
 import { CONFIG } from 'data/config';
+import { QMenu } from 'quasar';
+import { heatTier } from 'domain/heat';
+import { number } from 'src/presentation/format';
 
-const props = defineProps<{ level: number; max: number }>();
+const props = defineProps<{
+  level: number;
+  max: number;
+  progress: number;
+  tradeHeatToday: number;
+}>();
 
 const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < props.level));
+const tierLabel = computed(() => {
+  switch (heatTier(props.level)) {
+    case 'critical':
+      return t('Critical');
+    case 'high':
+      return t('High');
+    case 'elevated':
+      return t('Elevated');
+    default:
+      return t('Low');
+  }
+});
+const progressPercent = computed(
+  () => Math.min(1, props.progress / CONFIG.HEAT_TRADE_VOLUME) * 100,
+);
 </script>
 
 <template>
-  <div class="heat">
-    <div class="heat__head" aria-hidden="true">
+  <button
+    type="button"
+    class="heat"
+    :aria-label="
+      t('Heat {level} out of {max} · {status}. Show details.', { level, max, status: tierLabel })
+    "
+  >
+    <span class="heat__head" aria-hidden="true">
       <span class="heat__label">{{ t('Heat') }}</span>
       <span class="heat__value mono"
         >{{ level }}<span> / {{ max }}</span></span
       >
-    </div>
+    </span>
     <span
       class="meter"
       role="meter"
@@ -34,10 +63,53 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
           'is-on': on,
           'is-warm': i >= CONFIG.HEAT_WARNING_LEVEL - 3,
           'is-hot': i >= CONFIG.HEAT_WARNING_LEVEL - 1,
+          'is-partial': i === level && progress > 0,
         }"
+        :style="i === level ? { '--exposure-fill': progressPercent + '%' } : undefined"
       />
     </span>
-  </div>
+    <QMenu class="heat-details" anchor="bottom right" self="top right" :offset="[0, 10]">
+      <div class="heat-details__content">
+        <strong class="heat-details__title"
+          >{{ t('Heat') }} · {{ tierLabel }} · {{ level }}/{{ max }}</strong
+        >
+        <div class="heat-details__row">
+          <span>{{ t('Trading exposure') }}</span
+          ><b class="mono">{{ number(progress) }}/{{ CONFIG.HEAT_TRADE_VOLUME }}</b>
+        </div>
+        <progress
+          :max="CONFIG.HEAT_TRADE_VOLUME"
+          :value="progress"
+          :aria-label="t('Trading exposure')"
+        />
+        <p>
+          {{
+            t('Every {amount} exposure points adds 1 Heat. Trading adds at most 1 Heat per day.', {
+              amount: CONFIG.HEAT_TRADE_VOLUME,
+            })
+          }}
+        </p>
+        <p>
+          {{
+            t(
+              'Exposure per gram: common 0.5, uncommon 1, other rare products 1.5, Heroin and Fentanyl 2.',
+            )
+          }}
+        </p>
+        <p v-if="tradeHeatToday >= CONFIG.HEAT_DAILY_TRADE_CAP" class="heat-details__cap">
+          {{ t('Daily trading Heat limit reached.') }}
+        </p>
+        <p>
+          {{
+            t(
+              'Heat fades by 1 every two days. Lie low for one day to reduce Heat by up to {amount}.',
+              { amount: CONFIG.HEAT_LIE_LOW_REDUCTION },
+            )
+          }}
+        </p>
+      </div>
+    </QMenu>
+  </button>
 </template>
 
 <style lang="scss" scoped>
@@ -46,6 +118,21 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
   display: flex;
   flex-direction: column;
   gap: 10px;
+  width: 100%;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.heat:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 3px;
+}
+.heat__head,
+.meter {
+  width: 100%;
 }
 .heat__head {
   display: flex;
@@ -102,6 +189,45 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
 .meter__pip.is-on.is-hot {
   background: linear-gradient(180deg, #d67566, #a14238);
   border-color: #d6756699;
+}
+.meter__pip.is-partial {
+  background: linear-gradient(90deg, #c8a05b var(--exposure-fill), #303030 var(--exposure-fill));
+}
+.meter__pip.is-partial.is-warm {
+  background: linear-gradient(90deg, #d88d56 var(--exposure-fill), #303030 var(--exposure-fill));
+}
+.meter__pip.is-partial.is-hot {
+  background: linear-gradient(90deg, #d67566 var(--exposure-fill), #303030 var(--exposure-fill));
+}
+.heat-details__content {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  width: min(290px, calc(100vw - 28px));
+  color: var(--text);
+  font-size: var(--fs-detail);
+  line-height: 1.45;
+}
+.heat-details__title {
+  color: var(--gold-soft);
+  font-weight: 700;
+}
+.heat-details__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.heat-details__content p {
+  margin: 0;
+  color: var(--muted);
+}
+.heat-details__content progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--gold);
+}
+.heat-details__content .heat-details__cap {
+  color: var(--gold-soft);
 }
 @container (width < 140px) {
   .heat__head:lang(bg) {

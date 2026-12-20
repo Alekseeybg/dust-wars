@@ -9,7 +9,7 @@ import type {
   TradeDirection,
   GameState,
 } from 'types';
-import { DRUGS } from 'data/drugs';
+import { DRUGS, productBalance } from 'data/drugs';
 import { CONFIG } from 'data/config';
 import { MARKET_STORIES } from 'data/marketStories';
 import { clamp } from 'utils/math';
@@ -46,7 +46,7 @@ export function applyTradeImpact(
 ): SupplyState {
   const citySupply = { ...(supply[cityId] ?? {}) };
   const current = citySupply[drugId] ?? 1.0;
-  const delta = qty * CONFIG.SUPPLY_IMPACT_PER_GRAM;
+  const delta = qty * CONFIG.SUPPLY_IMPACT_PER_GRAM * productBalance(drugId).pressure;
   const next = direction === 'buy' ? current - delta : current + delta;
 
   citySupply[drugId] = boundedSupply(next);
@@ -88,17 +88,20 @@ export function effectiveFactors(market: DistrictMarket) {
 }
 
 // Apply the lighter rate to the first band of net pressure, once across all orders.
-function priceLevel(level: number) {
+function priceLevel(level: number, id: DrugId) {
   const offset = level - 1;
-  const light = Math.min(Math.abs(offset), CONFIG.LIGHT_VOLUME * CONFIG.SUPPLY_IMPACT_PER_GRAM);
+  const light = Math.min(
+    Math.abs(offset),
+    CONFIG.LIGHT_VOLUME * CONFIG.SUPPLY_IMPACT_PER_GRAM * productBalance(id).pressure,
+  );
   return (
     level -
     Math.sign(offset) * light * (1 - CONFIG.LIGHT_IMPACT_PER_GRAM / CONFIG.SUPPLY_IMPACT_PER_GRAM)
   );
 }
 
-function spotPrice(factor: number, level: number) {
-  return Math.max(1, Math.round(factor / priceLevel(level)));
+function spotPrice(factor: number, level: number, id: DrugId) {
+  return Math.max(1, Math.round(factor / priceLevel(level, id)));
 }
 
 /** Price change between market conditions, holding player supply pressure constant. */
@@ -106,8 +109,8 @@ export function marketPriceChange(state: GameState, id: DrugId) {
   const market = state.districts[state.cityId];
   if (!market.previous) return 0;
   const level = supplyAt(state.supply, state.cityId, id);
-  const previous = spotPrice(market.previous[id], level);
-  const current = spotPrice(effectiveFactors(market)[id], level);
+  const previous = spotPrice(market.previous[id], level, id);
+  const current = spotPrice(effectiveFactors(market)[id], level, id);
   return (current - previous) / previous;
 }
 
@@ -124,8 +127,8 @@ export function calculateMarket(
   const factors = effectiveFactors(market);
   for (const { id } of DRUGS) {
     const level = supplyAt(supply, cityId, id);
-    const price = spotPrice(factors[id], level);
-    const previous = market.previous ? spotPrice(market.previous[id], level) : price;
+    const price = spotPrice(factors[id], level, id);
+    const previous = market.previous ? spotPrice(market.previous[id], level, id) : price;
     prices[id] = Math.max(price, opening?.[id] ?? price);
     trends[id] = price > previous ? 'up' : price < previous ? 'down' : 'flat';
   }
@@ -142,7 +145,7 @@ export function tradeQuote(
   const ask = state.market?.prices[id] ?? 0;
   if (direction === 'buy') return { price: ask, total: ask * quantity };
   const factor = effectiveFactors(state.districts[state.cityId])[id];
-  const spot = spotPrice(factor, supplyAt(state.supply, state.cityId, id));
+  const spot = spotPrice(factor, supplyAt(state.supply, state.cityId, id), id);
   const reference = Math.min(spot, state.openingPrices?.[id] ?? spot);
   const spread = Math.max(1, Math.round(reference * CONFIG.SELL_SPREAD));
   const price = Math.max(1, reference - spread);

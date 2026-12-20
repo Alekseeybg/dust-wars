@@ -1,8 +1,15 @@
 # Dust Wars logo
 
-The header uses [dust-wars-mark.png](../src/assets/dust-wars-mark.png), a
-transparent gold DW emblem generated with the built-in imagegen tool. The
+The header uses the optimized [dust-wars-mark.webp](../src/assets/dust-wars-mark.webp)
+derived from the original [dust-wars-mark.png](../src/assets/dust-wars-mark.png),
+a transparent gold DW emblem generated with the built-in imagegen tool. The
 wordmark remains live text for crisp rendering and an accessible home link.
+
+The browser favicon and Apple touch icon reuse the gold emblem on a neutral
+charcoal background. The browser assets include PNGs at 16, 32, 96 and 128
+pixels and a multi-resolution ICO. The 180-pixel touch icon uses a full
+background for the device's own corner clipping. The existing emblem remains
+the source for future exports.
 
 ## Generation prompt
 

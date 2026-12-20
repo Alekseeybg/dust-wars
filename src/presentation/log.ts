@@ -84,6 +84,78 @@ export function presentEvent(e: CampaignEvent): LogEntry {
     };
   }
   switch (e.type) {
+    case 'heatChanged': {
+      const heat = e.delta > 0 ? '+' + e.delta : String(e.delta);
+      const values = { heat, level: e.level };
+      if (e.cause === 'trade')
+        return entry('bad', t('Trading attracted attention. {heat} Heat · {level}/10.', values));
+      if (e.cause === 'decay')
+        return entry('info', t('Street attention faded. {heat} Heat · {level}/10.', values));
+      return entry('good', t('You lay low. {heat} Heat · {level}/10.', values));
+    }
+    case 'bankScrutiny': {
+      const reason =
+        e.repeatedDeposits && e.highBalance
+          ? t('Repeated large deposits and high bank balance')
+          : e.repeatedDeposits
+            ? t('Repeated large deposits')
+            : t('High bank balance');
+      return entry(
+        'bad',
+        e.delta
+          ? t('Financial scrutiny: {reason}. +{heat} Heat.', { reason, heat: e.delta })
+          : t('Financial scrutiny: {reason}. Heat is already at maximum.', { reason }),
+      );
+    }
+    case 'policeStop':
+    case 'arrest': {
+      const qty = e.cargo.reduce((sum, lot) => sum + lot.qty, 0);
+      const cost = e.cargo.reduce((sum, lot) => sum + lot.cost, 0);
+      if (e.type === 'arrest')
+        return entry(
+          'bad',
+          t('Arrested in {city}. {qty}g confiscated ({cost} cost). {days} days in custody.', {
+            city: t(getCity(e.city).name),
+            qty,
+            cost: money(cost),
+            days: e.custodyDays,
+          }),
+        );
+      return entry(
+        'bad',
+        qty
+          ? t('Police stop in {city}. {qty}g confiscated ({cost} cost).', {
+              city: t(getCity(e.city).name),
+              qty,
+              cost: money(cost),
+            })
+          : t('Police stopped you in {city}. No cargo was confiscated.', {
+              city: t(getCity(e.city).name),
+            }),
+      );
+    }
+    case 'released':
+      return entry('info', t('Released from custody. Heat is now {level}/10.', { level: e.level }));
+    case 'recovery':
+      return entry(
+        'good',
+        t(
+          e.method === 'lieLow'
+            ? 'Rest restored {gain} health. Health: {health}.'
+            : 'Medical treatment cost {cost} and restored {gain} health. Health: {health}.',
+          { gain: e.gain, cost: money(e.cost), health: e.health },
+        ),
+      );
+    case 'emergencyTreatment':
+      return entry(
+        'bad',
+        t('Emergency treatment cost {cost}. You survived with {health} health.', {
+          cost: money(e.cost),
+          health: e.health,
+        }),
+      );
+    case 'healthLost':
+      return entry('bad', t('Your injuries ended the run.'));
     case 'bankUnlocked':
       return entry('good', t('Banking unlocked. Keep your savings safe.'));
     case 'bankDeposit':
@@ -175,7 +247,15 @@ export function presentEvent(e: CampaignEvent): LogEntry {
     case 'warning':
       return entry('bad', t(warnings[e.daysLeft]!));
     case 'job':
-      return entry('good', t('Street job earned {amount}.', { amount: money(e.amount) }));
+      return entry(
+        'good',
+        t(
+          e.damage
+            ? 'Street job earned {amount}. −{damage} health.'
+            : 'Street job earned {amount}.',
+          { amount: money(e.amount), damage: e.damage ?? 0 },
+        ),
+      );
     case 'debug':
       return entry('good', rich('[DEBUG] {amount} added.', { amount: gold(money(e.amount)) }));
     case 'remote':
@@ -220,10 +300,14 @@ export function presentEvent(e: CampaignEvent): LogEntry {
       return entry('info', parts);
     }
     case 'encounter':
-      return entry('info', [
-        gold(t(ENCOUNTERS[e.outcome.id].title) + ' · '),
-        logSegment(outcomeMessage(e.outcome)),
-      ]);
+      return entry(
+        'info',
+        [
+          gold(t(e.outcome.effect.report ? 'Price rumor' : ENCOUNTERS[e.outcome.id].title) + ' · '),
+          logSegment(outcomeMessage(e.outcome)),
+        ],
+        e.outcome.effect.report ? 'market' : 'event',
+      );
   }
 }
 

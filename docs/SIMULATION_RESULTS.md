@@ -1,6 +1,98 @@
 # Survival simulation results
 
-Historical evidence consolidated 19 December 2026, with a new banking comparison on 20 December. The [economy reference](GAME_ECONOMY.md) describes the current implementation. [Human playtesting](PLAYTESTING.md) covers enjoyment and comprehension.
+Historical evidence consolidated 19 December 2026, with banking and personal Heat comparisons on 20 December. The [economy reference](GAME_ECONOMY.md) describes the current implementation. [Human playtesting](PLAYTESTING.md) covers enjoyment and comprehension.
+
+## Personal Heat simulation
+
+The initial headless Heat experiments ran 40,960 campaigns across the five approved presets with banking enabled. The approved policy was then implemented in the browser and the [Heat experiments](../tools/simulation/heat-experiment.mjs) were switched to shared production domain commands. The historical prototype results remain below.
+
+### Method
+
+Matched seeds and the existing engine were used for each policy. The main sweeps used five strategies (memory, basket, Medium, cautious and partial). Active traders use the same reported price knowledge, trade quotes, collection and savings strategy as earlier work. Cautious Heat policies lie low before buying or traveling when Heat is at least eight, after settling an outstanding collection and selling cargo. The reckless policy never chooses to lie low. An independent seeded police draw replaces the normal arrival encounter if a stop or arrest occurs. The final day's existing encounter exemption is preserved.
+
+The exploratory grid used 32 seeds (13001–13032), nine profiles and 7,200 runs. Eight additional tuning profiles produced 6,400 runs. The 64-seed validation (21001–21064) produced 14,400 runs, followed by 6,400 confiscation and stop-frequency comparisons on the same seeds. An independent 32-seed sample (31001–31032) produced 4,000 runs. A late-payoff banking stress comparison used 64 further seeds (41001–41064), longMemory and longMixed, four policies and 2,560 runs. Early passive-decay explorations calculated police risk after arriving. The validated prototype uses departure Heat to match what the player can see before travel.
+
+To reproduce the main comparisons, run `node --import ./tools/register.mjs tools/simulation/heat.mjs 64 21001 baseline,volume80-decay2-lower-stops` and `node --import ./tools/register.mjs tools/simulation/heat.mjs 32 31001 baseline,volume80-decay2-lower-stops,volume80-decay2-lower-stops-scrutiny,volume80-decay2-lower-stops-reckless,volume80-decay2-lower-stops-reckless-custody3`. Output includes per-strategy rows and totals under .tmp/simulation.
+
+### Approved initial rules
+
+- Each 40 g of combined buying and selling generates half a point of trade exposure. At 80 g, add one whole Heat point. Carry partial exposure across days and limit trade-generated Heat to one point per day. Existing encounter effects remain separate.
+- Natural decay removes one Heat every two elapsed campaign days. Lie Low costs one day and reduces Heat by three, with the normal day rollover still applying.
+- Additional police stops use departure Heat. At 4–5, 6–7 and 8–9 Heat the provisional chances per eligible trip are 2.5%, 5% and 10%. Confiscate 15%, 25% or 40% of total carried grams respectively, rounded up and allocated proportionally across products. No extra stop below Heat 4.
+- At Heat 10 an eligible trip has a 40% arrest chance. Confiscate all cargo, lose two days to custody, apply normal day rollover and miss any collections due during custody. At release, cap Heat at three. Existing deadline and missed-payment defeat rules continue to apply.
+- At bank settlement, add at most one Heat if the player deposited at least $4,000 in each of two consecutive bank periods or reached a bank balance of $25,000 in the current period. The high balance check uses a period peak. Both triggers can coexist without stacking.
+
+### Results
+
+The initial +1 per 40 g was too costly. On the first 160 Normal campaigns per policy, the baseline won 116 times (72.5%), the trade Heat and cooldown policy without extra policing won 87 times (54.4%), and the policy with police stops won 73 times (45.6%). A two-point daily trade cap increased the penalty.
+
+The slower exposure rate, passive decay and reduced checkpoint frequency preserved difficulty ordering with a smaller cost. Pool the 64-seed validation and independent 32-seed confirmation (480 campaigns per difficulty and policy, excluding scrutiny for this paired comparison):
+
+| Difficulty | Current game | Proposed Heat, managing risk |
+| ---------- | -----------: | ---------------------------: |
+| Casual     |      451/480 |                      450/480 |
+| Normal     |      336/480 |                      316/480 |
+| Hard       |      212/480 |                      200/480 |
+| Very Hard  |      135/480 |                      115/480 |
+| Hardcore   |       81/480 |                       60/480 |
+
+On the fresh 160 Normal campaigns, the recommended policy won 109 times, and the same policy with scrutiny won 110. Reckless traders won 94 and 21.9% were arrested. In Very Hard, reckless traders won 18/160 and 52.5% were arrested. The three-day custody variation increased missed collections in the reckless comparisons without a consistent benefit to balance. Keep two days initially.
+
+The late-payoff banking stress comparison showed meaningful scrutiny without a large additional penalty for attentive players. Normal averaged 4.40 scrutiny-triggering reviews in 128 long campaigns and won 123/128 with scrutiny versus 121/128 without. Reckless Normal won 100/128 with scrutiny versus 105/128 without. In Very Hard, attentive players won 62/128 with scrutiny versus 63/128 without. Repeated large deposits were the more frequent scrutiny trigger, with high balances sometimes overlapping. These results support testing the weekly review during gameplay, with a one-point limit.
+
+The simulation evaluates automated behavior and forced confiscation and custody. Human comprehension and enjoyment remain to be evaluated. Very Hard and Hardcore experience significant relative reductions in win rates. Review their human playtesting before changing their approved debt and deadline.
+
+### Production engine comparison
+
+After implementation, 3,200 campaigns used seeds 31001–31032, five strategies and four policies across the five difficulty presets. The command was `node --import ./tools/register.mjs tools/simulation/heat.mjs 32 31001 baseline,volume80-decay2-lower-stops,volume80-decay2-lower-stops-scrutiny,volume80-decay2-lower-stops-reckless`. The current policy uses shared day rollover, trade, police and bank rules.
+
+| Difficulty | Legacy baseline | Approved Heat with scrutiny | Reckless |
+| ---------- | --------------: | --------------------------: | -------: |
+| Casual     |         151/160 |                     151/160 |  149/160 |
+| Normal     |         114/160 |                     109/160 |   94/160 |
+| Hard       |          71/160 |                      69/160 |   52/160 |
+| Very Hard  |          44/160 |                      37/160 |   18/160 |
+| Hardcore   |          30/160 |                      20/160 |   14/160 |
+
+The production results remain close to the prototype on matched seeds. Minor differences reflect integration into the shared command sequence. Reckless Normal players were arrested in 21.9% of campaigns and reckless Very Hard players in 52.5%. The approved risk management policy preserves the difficulty ordering. Human playtesting is still needed before further tuning.
+
+## Follow-up — High-value trading routes
+
+The [PT06 manual Normal run](PLAYTESTING.md#pt06--complete-normal-playthrough-20-december-2026) reported a day-45 payoff using Heroin and Fentanyl with only one experimental Lie Low action. The existing Heat rules allow a 40 g round trip spread over two days to earn one Heat while passive cooling removes one. Each product is selected in an average of 4.5 out of ten slots per 3.5-day market refresh cycle, giving an approximate 7–8-day interval between routine selections before story effects.
+
+Exploratory sweeps used 48 matched seeds (52001–52048), the existing observed-price memory strategy, the five presets and three product sets (all products, Heroin/Fentanyl only, and all products except Heroin/Fentanyl). The strategy explores before trading, uses available cash for cargo, handles weekly collections and does not make routine bank deposits. The managed policy lies low at Heat 8, and a second set of comparisons skips cooling entirely. A four-neighborhood variant visits Bronx, Harlem, Manhattan and Jersey Docks and uses the same remembered-price strategy. The temporary simulation adapters exercised the existing engine and tested changes to market configuration, extra supply pressure and weighted trade exposure. No gameplay configuration was changed. Across the four sweeps and the limited-route comparison, 15,984 scenario runs were recorded, including repeated baselines.
+
+Selected Normal results for the managed policy (48 seeds each):
+
+| Policy                                                                              | All products (wins / median win day) | Heroin/Fentanyl only | Other products |
+| ----------------------------------------------------------------------------------- | -----------------------------------: | -------------------: | -------------: |
+| Current                                                                             |                           46/48 · 26 |           22/48 · 34 |      7/48 · 46 |
+| Faster refresh (1–3 days, 14% maximum step)                                         |                           48/48 · 28 |           25/48 · 40 |      7/48 · 42 |
+| Global supply pressure (0.0028 per gram, 12% recovery)                              |                           44/48 · 32 |            8/48 · 43 |      4/48 · 55 |
+| Targeted 1.5× pressure for Heroin/Fentanyl                                          |                           47/48 · 28 |           11/48 · 40 |      7/48 · 46 |
+| Targeted 2× pressure plus weighted trade Heat                                       |                           46/48 · 31 |            7/48 · 41 |      8/48 · 46 |
+| Targeted 2× pressure, weighted Heat, 1–3-day refresh with existing 10% maximum step |                           45/48 · 37 |            4/48 · 53 |     11/48 · 42 |
+
+Weighted trade exposure in these prototypes uses 2× grams for Heroin/Fentanyl, 1.5× for other rare products and 1× for the remaining catalog, retaining the current daily Heat cap and passive cooling. The current memory strategy concentrated 59.3% of purchase volume in Heroin/Fentanyl even when it could trade the entire catalog. Faster markets alone increased opportunities as well as uncertainty. The tighter global supply rules hurt the lower-priced strategies too. Targeted pressure reduced repeated expensive-only wins and lengthened payoff times without changing lower-priced supply.
+
+The most restrictive combined policies were too harsh for the two highest difficulties in this sample. Hard won 23/48 and Very Hard 4/48 with the final combined policy, versus 39/48 and 21/48 in the current full-catalog comparison. In the four-neighborhood variant without Lie Low, the current full-catalog strategy won 33/48 and Heroin/Fentanyl only won 10/48. Targeted 1.5× pressure reduced these to 22/48 and 3/48. Adding weighted Heat reduced them to 20/48 and 0/48 respectively. These automated strategies travel more often than the reported human run and should not be considered a reproduction of that playthrough.
+
+This follow-up supported testing moderate targeted pressure and risk changes across all difficulty presets. The following production pass applied them.
+
+## Implemented market risk balance
+
+The approved follow-up evaluated several product-specific pressure/recovery and refresh profiles. Four exploratory sweeps produced 14,160 runs. The selected configuration uses 2–3-day refreshes, 4–6 routine product changes, two new common/uncommon opportunity stories, lower common-product Heat and stronger premium exposure and saturation. Exact values are in the [economy reference](GAME_ECONOMY.md#orders-and-inventory).
+
+The production [market-risk runner](../tools/simulation/market-risk.mjs) exercised nine strategies over all five difficulties for 48 matched seeds (52001–52048) and 64 independent seeds (61001–61064), totaling 5,040 additional runs. Commands are `node --import ./tools/register.mjs tools/simulation/market-risk.mjs 48 52001` and `node --import ./tools/register.mjs tools/simulation/market-risk.mjs 64 61001`.
+
+| Normal strategy                     | Previous matched seeds | New matched seeds | Independent seeds |
+| ----------------------------------- | ---------------------: | ----------------: | ----------------: |
+| All products, manage Heat           |         46/48 · day 26 |    47/48 · day 27 |    63/64 · day 28 |
+| Heroin/Fentanyl, manage Heat        |         22/48 · day 34 |    14/48 · day 38 |    22/64 · day 36 |
+| Other products, manage Heat         |          7/48 · day 46 |    15/48 · day 50 |    16/64 · day 53 |
+| Repeated premium routes, no Lie Low |         10/48 · day 36 |     4/48 · day 36 |     5/64 · day 22 |
+
+Days are median payoff days among successful runs. The repeated premium strategy was arrested in 95.8% of matched campaigns and 93.8% of independent campaigns. The independent all-product strategy won 64/64 Casual, 63/64 Normal, 45/64 Hard, 20/64 Very Hard and 9/64 Hardcore. The new rules increase the incentive to diversify and offer safer opportunities, while experienced full-catalog profit optimization remains highly successful on Normal. The hardest presets need human playtesting, especially after further recovery or progression features.
 
 ## Banking interest comparison
 
@@ -16,7 +108,7 @@ The banking policies target $3,000 cash after sales, deposit excess cash up to t
 | Very Hard  |      23/96 |     22/96 |     23/96 |     23/96 |              $1,220 |
 | Hardcore   |      11/96 |     12/96 |     12/96 |     12/96 |                $644 |
 
-Keep 2% as the initial rate. It provides modest improvements in these strategies while preserving the difficulty ordering. This sample measures a specific savings policy against trading-only behavior on matched seeds. It does not establish optimal banking strategies or human win rates. Revisit after playtesting and before financial scrutiny is introduced.
+Keep 2% as the initial rate. It provides modest improvements in these strategies while preserving the difficulty ordering. This historical sample measures a specific savings policy against trading-only behavior on matched seeds. Optimal banking strategies and human win rates remain unknown. The later personal Heat comparison includes financial scrutiny. Revisit after playtesting.
 
 ## What the experiments found
 

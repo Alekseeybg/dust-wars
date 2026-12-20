@@ -11,28 +11,54 @@ import { useGameStore } from 'stores/game';
 import { getCity } from 'data/cities';
 import { typicalDemand } from 'domain/markets';
 import { encounterChance } from 'domain/encounters';
+import { policeRisk } from 'domain/heat';
+import { CONFIG } from 'data/config';
 import { isFinalDay } from 'domain/debt';
-import { distance, money } from 'src/presentation/format';
+import { distance, money, probability } from 'src/presentation/format';
 import { discoveryStatus, planTravel, revealedByVisit } from 'domain/travel';
 import DestinationArt from 'components/DestinationArt.vue';
 import MarketMemory from './MarketMemory.vue';
 import TravelProgress from './TravelProgress.vue';
 import TravelMap from './TravelMap.vue';
+import { headline } from 'src/presentation/markets';
+import { rumorMessage } from 'src/presentation/encounters';
+import type { CityId, MarketEvent } from 'types';
 
 const game = useGameStore();
 const router = useRouter();
-const selected = ref(
-  game.city.links.find((id) => !game.visitedCities.includes(id)) ??
-    game.city.links[0] ??
-    game.cityId,
-);
+const selected = ref(game.cityId);
 const destination = computed(() => getCity(selected.value));
+const marketNews = computed(() => {
+  const news: Partial<Record<CityId, MarketEvent>> = {};
+  for (const [id, district] of Object.entries(game.districts)) {
+    if (district.event) news[id as CityId] = district.event;
+  }
+  return news;
+});
+const destinationNews = computed(() => marketNews.value[selected.value]);
+const lastRumor = computed(() => {
+  const event = game.events.findLast(
+    (event) => event.type === 'encounter' && event.outcome.effect.report?.city === selected.value,
+  );
+  return event?.type === 'encounter' && event.outcome.effect.report
+    ? { day: event.day, text: rumorMessage(event.outcome.effect.report) }
+    : null;
+});
 
 const trip = computed(() => planTravel(game, selected.value));
+const finalArrival = computed(() =>
+  isFinalDay({ day: trip.value.arrival, debt: game.debt, rules: game.rules }),
+);
+const arrivalPoliceRisk = computed(() => (finalArrival.value ? null : policeRisk(game.heat)));
 const arrivalChance = computed(() =>
-  isFinalDay({ day: trip.value.arrival, debt: game.debt, rules: game.rules })
+  finalArrival.value
     ? 0
-    : encounterChance(selected.value, game.heat),
+    : Number(
+        (
+          encounterChance(selected.value, game.heat) *
+          (1 - (arrivalPoliceRisk.value?.chance ?? 0) / 100)
+        ).toFixed(1),
+      ),
 );
 const newRoutes = computed(() =>
   revealedByVisit(game.visitedCities, selected.value).map((id) => t(getCity(id).name)),
@@ -103,6 +129,7 @@ function finishTravel() {
         :visited="game.visitedCities"
         :origin="game.city"
         :destination="destination"
+        :market-news="marketNews"
         @select="selected = $event"
       />
     </Panel>
@@ -121,6 +148,21 @@ function finishTravel() {
       <div class="details" :class="{ known: trip.status === 'unlocked' }" aria-live="polite">
         <h3>{{ t(destination.name) }}</h3>
         <p v-if="selected !== game.cityId">{{ t(game.city.name) }} → {{ t(destination.name) }}</p>
+        <div v-if="destinationNews" class="market-intel">
+          <strong>{{ t('Market news') }}</strong>
+          <p>{{ headline(destinationNews) }}</p>
+          <small v-if="selected !== game.cityId && destinationNews.remaining === 1">
+            {{ t('This event ends before you arrive.') }}
+          </small>
+          <small v-else>{{
+            t('Days remaining: {days}', { days: destinationNews.remaining })
+          }}</small>
+        </div>
+        <div v-if="lastRumor" class="market-intel rumor-intel">
+          <strong>{{ t('Price rumor') }} · {{ t('Day') }} {{ lastRumor.day }}</strong>
+          <p>{{ lastRumor.text }}</p>
+          <small v-if="lastRumor.day !== game.day">{{ t('Historical information') }}</small>
+        </div>
         <dl v-if="trip.status !== 'locked' && selected !== game.cityId && !game.finalDay">
           <div>
             <dt>{{ t('Distance') }}</dt>
@@ -140,13 +182,33 @@ function finishTravel() {
           </div>
           <div>
             <dt>{{ t('Encounter chance') }}</dt>
-            <dd>{{ arrivalChance }}%</dd>
+            <dd>{{ probability(arrivalChance) }}</dd>
+          </div>
+          <div
+            v-if="arrivalPoliceRisk"
+            :class="{ 'police-risk': arrivalPoliceRisk.kind === 'arrest' }"
+          >
+            <dt>
+              {{ arrivalPoliceRisk.kind === 'arrest' ? t('Arrest risk') : t('Police stop risk') }}
+            </dt>
+            <dd>{{ probability(arrivalPoliceRisk.chance) }}</dd>
           </div>
           <div v-if="game.nextInterest">
             <dt>{{ t('Debt interest') }}</dt>
             <dd class="mono">+{{ money(game.nextInterest) }}</dd>
           </div>
         </dl>
+        <p v-if="trip.ok && arrivalPoliceRisk" class="notice police-risk">
+          {{
+            arrivalPoliceRisk.kind === 'arrest'
+              ? t('Arrest means losing your cargo and {days} days in custody.', {
+                  days: CONFIG.HEAT_CUSTODY_DAYS,
+                })
+              : t('A police stop can confiscate {percent}% of your cargo.', {
+                  percent: arrivalPoliceRisk.confiscation,
+                })
+          }}
+        </p>
         <p v-if="game.weekly?.daysLeft === 1 && game.weekly.remaining && trip.ok" class="notice">
           {{
             t('Loan shark collects {amount} on arrival. Cash after fare {cash}.', {
@@ -234,6 +296,32 @@ function finishTravel() {
 .skyline {
   mask-image: linear-gradient(black 68%, transparent);
 }
+.market-intel {
+  margin-top: 12px;
+  border: 1px solid #554630;
+  border-left: 3px solid #c29957;
+  padding: 9px 11px;
+  background: linear-gradient(120deg, #252422, #141414);
+  font-size: var(--fs-detail);
+}
+.market-intel strong {
+  color: #d3ac69;
+  font: 800 var(--fs-control)/1.2 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.market-intel p {
+  line-height: 1.45;
+}
+.market-intel small {
+  display: block;
+  margin-top: 5px;
+  color: #d3b88a;
+}
+.rumor-intel {
+  border-left-color: #9c9b82;
+  background: linear-gradient(120deg, #242423, #141414);
+}
 .details {
   padding: 0 22px 20px;
   display: flex;
@@ -303,10 +391,17 @@ h4 {
   border-radius: 2px;
   font-size: var(--fs-control);
 }
+.police-risk,
+.police-risk dd {
+  color: var(--wine-soft);
+}
 .notice {
   margin-top: 14px;
   color: #ffbc79;
   border-left: 3px solid #df492a;
+}
+.notice.police-risk {
+  color: var(--wine-soft);
 }
 .go {
   margin-top: auto;

@@ -7,8 +7,10 @@ import { planTravel } from 'domain/travel';
 import { encounterChoices } from 'domain/encounters';
 import { CITIES } from 'data/cities';
 import { DRUGS } from 'data/drugs';
+import { MARKET_STORIES } from 'data/marketStories';
 import { makeRng } from 'utils/rng';
 import { bankTransferLimit, transferBank } from 'domain/bank';
+import { currentHeatExperiment } from './heat-experiment.mjs';
 const ids = DRUGS.map((d) => d.id);
 const tour = [
   'harlem',
@@ -48,7 +50,7 @@ function encounter(game, mode, rng) {
 }
 
 // This strategy can use only prices the player previously observed.
-function memoryPlan(game, mode, known, rng) {
+function memoryPlan(game, mode, known, rng, products, readNews) {
   const prices = game.market.prices;
   const basket = mode.toLowerCase().endsWith('basket');
   const fare = (id) => planTravel(game, id).fare;
@@ -61,9 +63,23 @@ function memoryPlan(game, mode, known, rng) {
         : 100;
   const plans = [];
   for (const to of known) {
-    const options = ids
+    const options = products
       .map((id) => {
-        const seen = game.marketHistory[to][id].at(-1).price;
+        const observation = game.marketHistory[to][id].at(-1);
+        let seen = observation.price;
+        const event = game.districts[to].event;
+        if (
+          readNews &&
+          event &&
+          event.remaining > 1 &&
+          event.products.includes(id) &&
+          observation.day < game.day - (event.duration - event.remaining)
+        ) {
+          // Public headlines indicate direction and severity, not the current remote quote.
+          const direction = Math.sign(MARKET_STORIES[event.id].impact);
+          const estimate = event.id === 'shortage' ? 0.6 : 0.25;
+          seen *= 1 + (direction * estimate * (event.remaining - 1)) / event.duration;
+        }
         const units = Math.min(
           limit,
           Math.floor((game.cash - fare(to)) / prices[id]),
@@ -99,8 +115,11 @@ function memoryPlan(game, mode, known, rng) {
   return candidates[Math.floor(rng() * candidates.length)] ?? ranked[0];
 }
 
-export function play(seed, mode, rules, policy = 'review', banking = false) {
+export function play(seed, mode, rules, policy = 'review', banking = false, experiment, scenario) {
   const game = createGame(seed, rules);
+  const heat = experiment ?? currentHeatExperiment();
+  const products = scenario?.products ?? ids;
+  const exploration = scenario?.tour ?? tour;
   let visits = 0;
   const rng = makeRng(seed + 99);
   const long = mode.startsWith('long');
@@ -108,27 +127,39 @@ export function play(seed, mode, rules, policy = 'review', banking = false) {
     if (!result.ok) throw Error(result.reason);
   };
   const pay = (n) => act(engine.payDebt(game, n));
+  const advanceDay = () => heat.advanceDay(game);
+  const transfer = (direction, amount) => {
+    transferBank(game, direction, amount);
+  };
+  const trade = (direction, id, quantity, reviewing = false) => {
+    act(engine.trade(game, direction, id, quantity, reviewing, heat.rules));
+    heat.afterTrade(game);
+  };
   const withdrawFor = (cashNeeded) => {
     if (!banking) return;
     const amount = Math.min(
       Math.max(0, cashNeeded - game.cash),
       bankTransferLimit(game, 'withdraw'),
     );
-    if (amount) transferBank(game, 'withdraw', amount);
+    if (amount) transfer('withdraw', amount);
   };
   const totalCash = () => game.cash + (banking ? game.bank.balance : 0);
   const buy = (id, quantity) => {
-    if (quantity > 0) act(engine.trade(game, 'buy', id, quantity));
+    if (quantity > 0) trade('buy', id, quantity);
   };
   const sell = (reviewingCollection = false) => {
     for (const { id, total } of groupCargo(game.cargoLots))
-      act(engine.trade(game, 'sell', id, total, reviewingCollection));
+      trade('sell', id, total, reviewingCollection);
   };
   if (mode.endsWith('broke')) pay(3000);
   if (mode.startsWith('thin')) pay(2900);
   for (let turn = 0; game.phase === 'survival'; turn++) {
     if (turn > game.rules.deadline) throw Error('Campaign failed to progress at day ' + game.day);
+    if (heat.serveCustodyDay(game)) continue;
     encounter(game, mode, rng);
+    heat.afterEncounter(game);
+    engine.acknowledgeEmergencyTreatment(game);
+    if (game.phase !== 'survival') break;
     const day = game.day;
 
     const invoice = weeklyPayment(game);
@@ -148,6 +179,7 @@ export function play(seed, mode, rules, policy = 'review', banking = false) {
               : 'miss';
       if (!engine.resolveCollection(game, choice)) throw Error('Invalid collection choice');
       if (game.phase !== 'survival') break;
+      engine.acknowledgeEmergencyTreatment(game);
     }
     sell();
     if (totalCash() >= game.debt && (!long || day === game.rules.deadline)) {
@@ -156,21 +188,22 @@ export function play(seed, mode, rules, policy = 'review', banking = false) {
       break;
     }
     if (day === game.rules.deadline) {
-      engine.advanceDay(game);
+      advanceDay();
       break;
     }
     if (mode.startsWith('partial') && game.cash > 3000) pay(game.cash - 3000);
     if (banking && game.unlockedFeatures.bank) {
       withdrawFor(3000);
       const amount = Math.min(Math.max(0, game.cash - 3000), bankTransferLimit(game, 'deposit'));
-      if (amount) transferBank(game, 'deposit', amount);
+      if (amount) transfer('deposit', amount);
     }
     if (engine.canWorkStreetJob(game)) {
-      engine.workStreetJob(game);
+      heat.workStreetJob(game);
       continue;
     }
+    if (heat.lieLow(game)) continue;
     if (mode.endsWith('wait') && day <= 30) {
-      engine.advanceDay(game);
+      advanceDay();
       continue;
     }
     const current = game.cityId,
@@ -183,10 +216,10 @@ export function play(seed, mode, rules, policy = 'review', banking = false) {
       Math.min(limit, game.capacity, Math.floor((game.cash - fare(to)) / prices[id]));
     const go = (to) => {
       if (!accessible.includes(to)) {
-        engine.advanceDay(game);
+        advanceDay();
         return;
       }
-      act(engine.travel(game, to));
+      act(heat.travel(game, to));
     };
     if (mode === 'shuffle') {
       const to = pick(accessible),
@@ -213,14 +246,14 @@ export function play(seed, mode, rules, policy = 'review', banking = false) {
       ? known.length
         ? undefined
         : 'harlem'
-      : tour.find((id) => !game.visitedCities.includes(id));
+      : exploration.find((id) => !game.visitedCities.includes(id));
     if (explore) {
       go(explore);
       continue;
     }
-    const best = memoryPlan(game, mode, known, rng);
+    const best = memoryPlan(game, mode, known, rng, products, scenario?.readNews);
     if (!best) {
-      engine.advanceDay(game);
+      advanceDay();
       continue;
     }
     for (const [id, n] of best.order) buy(id, n);
@@ -242,6 +275,16 @@ export function play(seed, mode, rules, policy = 'review', banking = false) {
     result.interest = game.events
       .filter((event) => event.type === 'bankInterest')
       .reduce((sum, event) => sum + event.amount, 0);
+  }
+  if (experiment) Object.assign(result, experiment.summary(game));
+  if (scenario) {
+    const bought = game.events.filter(
+      (event) => event.type === 'trade' && event.direction === 'buy',
+    );
+    result.purchaseGrams = bought.reduce((sum, event) => sum + event.qty, 0);
+    result.premiumGrams = bought
+      .filter((event) => ['heroin', 'fentanyl'].includes(event.drugId))
+      .reduce((sum, event) => sum + event.qty, 0);
   }
   return result;
 }

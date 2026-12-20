@@ -1,6 +1,7 @@
 import { CONFIG } from 'data/config';
 import { difficulties } from 'data/difficulties';
 import { play } from './strategies.mjs';
+import { legacyHeatExperiment } from './heat-experiment.mjs';
 
 const count = Number(process.argv[2] ?? 32);
 if (!Number.isSafeInteger(count) || count < 1) throw Error('Expected positive seed count');
@@ -15,7 +16,16 @@ try {
       const results = [];
       for (const mode of modes)
         for (let n = 0; n < count; n++)
-          results.push(play(13001 + n, mode, { startingDebt, deadline }, 'review', rate !== null));
+          results.push(
+            play(
+              13001 + n,
+              mode,
+              { startingDebt, deadline },
+              'review',
+              rate !== null,
+              legacyHeatExperiment(),
+            ),
+          );
       const unlocked = results.filter((result) => result.unlockDay);
       const mean = (items, select) =>
         items.length

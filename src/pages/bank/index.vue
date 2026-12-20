@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { CONFIG } from 'data/config';
+import { bankReview } from 'domain/bank';
 import { useGameStore } from 'stores/game';
 import { money } from 'src/presentation/format';
 import { t } from 'src/presentation/i18n';
@@ -11,6 +12,8 @@ import BankLedger from './BankLedger.vue';
 import wallet from 'src/assets/events/wallet.webp';
 
 const game = useGameStore();
+const review = computed(() => bankReview(game.bank));
+const reviewFlagged = computed(() => review.value.repeatedDeposits || review.value.highBalance);
 const accountSubtitle = computed(() =>
   game.unlockedFeatures.bank
     ? t('Personal account · Day {day}', { day: game.day })
@@ -94,6 +97,31 @@ const requirements = computed(() => [
               <span>{{ t('Paid on day {day}', { day: game.bankWeek.resetDay ?? game.day }) }}</span>
               <small>{{ t('Calculated daily on your closing bank balance.') }}</small>
             </div>
+            <details class="review">
+              <summary :class="{ flagged: reviewFlagged }">
+                {{
+                  reviewFlagged
+                    ? t('Financial review · +1 Heat on day {day}', {
+                        day: game.bankWeek.resetDay ?? game.day,
+                      })
+                    : t('Financial review')
+                }}
+              </summary>
+              <p>
+                {{
+                  t(
+                    'Deposits of at least {deposit} in two consecutive banking weeks or a balance reaching {balance} during the week trigger IRS scrutiny. A review adds at most 1 Heat.',
+                    {
+                      deposit: money(CONFIG.BANK_SCRUTINY_DEPOSIT),
+                      balance: money(CONFIG.BANK_SCRUTINY_BALANCE),
+                    },
+                  )
+                }}
+              </p>
+              <p v-if="game.bank.previousLargeDepositWeek">
+                {{ t('Last week reached the large-deposit threshold.') }}
+              </p>
+            </details>
           </section>
           <BankTransferForm />
         </div>
@@ -214,6 +242,24 @@ const requirements = computed(() => [
   color: var(--muted);
   font-size: var(--fs-note);
   line-height: 1.4;
+}
+.review {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--stroke);
+  color: var(--muted);
+  font-size: var(--fs-note);
+  line-height: 1.4;
+}
+.review summary {
+  cursor: pointer;
+  color: var(--gold-soft);
+}
+.review summary.flagged {
+  color: var(--wine-soft);
+}
+.review p {
+  margin: 7px 0 0;
 }
 .locked-account {
   display: grid;

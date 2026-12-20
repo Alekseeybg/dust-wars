@@ -12,7 +12,7 @@ import SectionHeading from './SectionHeading.vue';
 import robbery from 'src/assets/events/robbery.jpg';
 import stranger from 'src/assets/events/stranger.jpg';
 import crate from 'src/assets/events/crate.jpg';
-import checkpoint from 'src/assets/events/checkpoint.jpg';
+import checkpoint from 'src/assets/events/checkpoint.webp';
 import merchant from 'src/assets/events/merchant.jpg';
 import rumors from 'src/assets/events/rumors.jpg';
 import clinic from 'src/assets/events/clinic.jpg';
@@ -35,6 +35,7 @@ const illustrations = {
 const game = useGameStore();
 const result = ref<{ id: EncounterId; message: string } | null>(null);
 const scene = computed(() => {
+  if (game.phase === 'lost') return null;
   const id = game.pendingEncounter ?? result.value?.id;
   return id ? { ...ENCOUNTERS[id], art: illustrations[id] } : null;
 });
@@ -45,7 +46,7 @@ async function choose(index: number) {
   const id = game.pendingEncounter;
   if (!id) return;
   const message = game.chooseEncounter(index);
-  if (!message || game.discovery) return;
+  if (!message || game.discovery || game.phase === 'lost') return;
   result.value = { id, message };
   await nextTick();
   continueButton.value?.focus();

@@ -8,6 +8,8 @@ import { useGameStore } from 'stores/game';
 import RunConfirmation from './RunConfirmation.vue';
 import Panel from './Panel.vue';
 import SectionHeading from './SectionHeading.vue';
+import RecoveryDialog from './RecoveryDialog.vue';
+import { healthStatus, injuryDamage } from 'domain/health';
 import { CONFIG } from 'data/config';
 
 import { money } from 'src/presentation/format';
@@ -15,8 +17,10 @@ import { money } from 'src/presentation/format';
 const game = useGameStore();
 const { city, day, debt, finalDay, nextInterest } = storeToRefs(game);
 const confirmingEnd = ref(false);
+const recovering = ref(false);
 watch([day, debt, () => game.seed], () => {
   confirmingEnd.value = false;
+  recovering.value = false;
 });
 
 function nextDay() {
@@ -74,13 +78,34 @@ function nextDay() {
         @confirm="nextDay"
       />
       <button
+        class="section-action section-action--block actions__button actions__cooldown"
+        type="button"
+        :aria-label="t('Recovery')"
+        @click="!game.requestCollection() && (recovering = true)"
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 4h10v10H3zM6 4V2h4v2M8 6v6M5 9h6" />
+        </svg>
+        <span>{{ t('Recovery') }}</span>
+        <span class="actions__meta recovery-status" :data-condition="healthStatus(game.health)"
+          >{{ game.health.current }}/{{ game.health.max }} {{ t('Health') }}</span
+        >
+      </button>
+      <RecoveryDialog v-model="recovering" />
+      <button
         v-if="game.canWorkStreetJob"
         type="button"
         class="section-action section-action--block actions__button actions__job"
         @click="game.workStreetJob()"
       >
         <span>{{ t('Street job') }}</span
-        ><span class="actions__meta mono">+{{ money(CONFIG.JOB_PAY) }} {{ t('· 1 day') }}</span>
+        ><span class="actions__meta mono"
+          >+{{ money(CONFIG.JOB_PAY) }} ·
+          {{
+            t('−{amount} health', { amount: injuryDamage(game.health, CONFIG.HEALTH_JOB_DAMAGE) })
+          }}
+          {{ t('· 1 day') }}</span
+        >
       </button>
     </div>
   </Panel>
@@ -94,6 +119,19 @@ function nextDay() {
 .actions__button {
   justify-content: flex-start;
   gap: 10px;
+}
+.actions__cooldown {
+  color: var(--gold-soft);
+  border-color: #67553a;
+}
+.actions__cooldown .actions__meta {
+  color: var(--muted);
+}
+.actions__cooldown .recovery-status[data-condition='injured'] {
+  color: var(--gold-soft);
+}
+.actions__cooldown .recovery-status[data-condition='critical'] {
+  color: var(--wine-soft);
 }
 .actions__meta {
   margin-left: auto;
@@ -117,6 +155,11 @@ function nextDay() {
 }
 .actions__button .actions__meta {
   color: #bcbcbc;
+}
+.actions__job,
+.actions__cooldown {
+  flex-wrap: wrap;
+  white-space: normal;
 }
 .actions__travel {
   min-height: 54px;
@@ -153,10 +196,16 @@ function nextDay() {
   .actions__job {
     grid-column: 1/-1;
   }
+  .actions__cooldown {
+    grid-column: 1/-1;
+  }
 }
 @media (max-width: 560px) {
   .actions__button:not(.actions__job) .actions__meta {
     display: none;
+  }
+  .actions__button.actions__cooldown .actions__meta {
+    display: inline;
   }
   .actions__button {
     padding-inline: 6px;

@@ -7,6 +7,7 @@ import { encounterChoices, type Effect, type ChoiceId } from 'domain/encounters'
 import type { GameState } from 'types';
 import type { EncounterOutcome } from 'domain/events';
 import { t } from './i18n';
+import { collapseWarning } from './health';
 const labels: Record<ChoiceId, string> = {
   askAbout: 'Ask about {city}',
   walkAway: 'Walk away',
@@ -44,28 +45,32 @@ function describe(effect: Effect) {
 }
 
 export function presentChoices(state: GameState) {
+  const preview = (effect: Effect) =>
+    [describe(effect), collapseWarning(state.health, -(effect.health ?? 0))]
+      .filter(Boolean)
+      .join(' · ');
   return encounterChoices(state).map(({ label, effect, alternate, blocked }) => ({
     label: choiceText(label, effect),
     blocked: blocked ? failureText(blocked) : '',
     hint: alternate
-      ? t('50% {first} · 50% {second}', { first: describe(effect), second: describe(alternate) })
-      : describe(effect),
+      ? t('50% {first} · 50% {second}', { first: preview(effect), second: preview(alternate) })
+      : preview(effect),
   }));
 }
 export function outcomeMessage({ label, effect }: EncounterOutcome) {
   const parts = [choiceText(label, effect), describe(effect)];
-  const report = effect.report;
-  if (report)
-    parts.push(
-      t('{city} compared with {local} today: {tips}', {
-        city: t(getCity(report.city).name),
-        local: t(getCity(report.local).name),
-        tips: report.tips
-          .map(({ id, direction }) =>
-            t('{product} {direction}', { product: t(getDrug(id).name), direction: t(direction) }),
-          )
-          .join(', '),
-      }),
-    );
+  if (effect.report) parts.push(rumorMessage(effect.report));
   return parts.join(' · ');
+}
+
+export function rumorMessage(report: NonNullable<Effect['report']>) {
+  return t('{city} compared with {local}: {tips}', {
+    city: t(getCity(report.city).name),
+    local: t(getCity(report.local).name),
+    tips: report.tips
+      .map(({ id, direction }) =>
+        t('{product} {direction}', { product: t(getDrug(id).name), direction: t(direction) }),
+      )
+      .join(', '),
+  });
 }

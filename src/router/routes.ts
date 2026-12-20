@@ -15,6 +15,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'market', name: 'market', component: () => import('pages/market/index.vue') },
       { path: 'map', name: 'map', component: () => import('pages/map/index.vue') },
       { path: 'bank', name: 'bank', component: () => import('pages/bank/index.vue') },
+      { path: 'profile', name: 'profile', component: () => import('pages/profile/index.vue') },
     ],
   },
   { path: '/:catchAll(.*)*', redirect: '/' },

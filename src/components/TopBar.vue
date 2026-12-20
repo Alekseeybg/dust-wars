@@ -13,7 +13,7 @@ import CashFeedback from './CashFeedback.vue';
 import HeatMeter from './HeatMeter.vue';
 
 const emit = defineEmits<{ resize: [height: number] }>();
-const { cash, debt, day, heat, city, rules, finalDay, unlockedFeatures } =
+const { cash, debt, day, heat, heatActivity, city, rules, finalDay, unlockedFeatures } =
   storeToRefs(useGameStore());
 const cashLabel = computed(() => money(cash.value));
 const debtLabel = computed(() => money(debt.value));
@@ -104,7 +104,14 @@ function updateHeight({ height }: { height: number }) {
                 /></svg
               ><span class="sr-only">{{ t('Heat') }}</span>
             </dt>
-            <dd><HeatMeter :level="heat" :max="CONFIG.HEAT_MAX" /></dd>
+            <dd>
+              <HeatMeter
+                :level="heat"
+                :max="CONFIG.HEAT_MAX"
+                :progress="heatActivity.tradeProgress"
+                :trade-heat-today="heatActivity.tradeHeatToday"
+              />
+            </dd>
           </div>
         </dl>
         <LanguagePicker class="topbar__languages" />
@@ -127,9 +134,9 @@ function updateHeight({ height }: { height: number }) {
             {{ t('Bank') }}
             <span v-if="!unlockedFeatures.bank" class="nav-item__badge">{{ t('Locked') }}</span>
           </router-link>
-          <button class="nav-item" type="button" disabled>
-            {{ t('Profile') }} <span class="nav-item__badge">{{ t('Soon') }}</span>
-          </button>
+          <router-link to="/profile" class="nav-item" exact-active-class="is-active">
+            {{ t('Profile') }}
+          </router-link>
         </nav>
       </div>
     </div>

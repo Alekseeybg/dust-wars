@@ -10,6 +10,8 @@ import DebtBox from 'components/DebtBox.vue';
 import ActionsBox from 'components/ActionsBox.vue';
 import DebugPanel from 'components/DebugPanel.vue';
 import BankUnlockDialog from 'components/BankUnlockDialog.vue';
+import PoliceDialog from 'components/PoliceDialog.vue';
+import EmergencyTreatmentDialog from 'components/EmergencyTreatmentDialog.vue';
 
 const game = useGameStore();
 const headerHeight = ref(0);
@@ -20,9 +22,22 @@ const development = import.meta.env.DEV;
   <q-layout view="hHh lpR fFf" :style="{ '--app-header-height': `${headerHeight}px` }">
     <SurvivalResult />
     <EncounterDialog>
+      <PoliceDialog v-if="game.heatActivity.policeNotice && game.phase !== 'lost'" />
+      <EmergencyTreatmentDialog
+        v-else-if="game.health.emergencyNotice !== null && game.phase !== 'lost'"
+      />
       <CollectionDialog
-        v-if="game.collecting && (!game.discovery || $route.name !== 'market') && game.weekly"
+        v-else-if="game.collecting && (!game.discovery || $route.name !== 'market') && game.weekly"
         :invoice="game.weekly"
+      />
+      <PoliceDialog
+        v-else-if="
+          game.heatActivity.warningPending &&
+          (!game.discovery || $route.name !== 'market') &&
+          !game.collecting &&
+          !game.problem &&
+          game.phase !== 'lost'
+        "
       />
       <BankUnlockDialog
         v-else-if="
@@ -37,7 +52,13 @@ const development = import.meta.env.DEV;
     <TopBar @resize="headerHeight = $event" />
 
     <q-page-container>
-      <div class="shell" :class="{ 'shell--bank': $route.name === 'bank' }">
+      <div
+        class="shell"
+        :class="{
+          'shell--bank': $route.name === 'bank',
+          'shell--profile': $route.name === 'profile',
+        }"
+      >
         <main class="shell__main">
           <router-view />
         </main>
@@ -79,7 +100,7 @@ const development = import.meta.env.DEV;
 }
 
 .shell__sidebar > :deep(.panel),
-.shell__main :deep(:is(.market-panel, .street-log, .bank-panel)) {
+.shell__main :deep(:is(.market-panel, .street-log, .bank-panel, .profile-panel)) {
   position: relative;
   @include ink-frame.frame;
 }
@@ -99,7 +120,7 @@ const development = import.meta.env.DEV;
   .shell__sidebar {
     display: contents;
   }
-  .shell:not(.shell--bank) .shell__sidebar > .actions-box {
+  .shell:not(.shell--bank, .shell--profile) .shell__sidebar > .actions-box {
     order: -1;
   }
 }

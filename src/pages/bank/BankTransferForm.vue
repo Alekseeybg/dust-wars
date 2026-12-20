@@ -2,6 +2,7 @@
 import { computed, ref, useId, watch } from 'vue';
 import { useGameStore } from 'stores/game';
 import type { BankTransfer } from 'domain/bank';
+import { bankReview } from 'domain/bank';
 import { t } from 'src/presentation/i18n';
 import { money } from 'src/presentation/format';
 
@@ -48,6 +49,15 @@ const hint = computed(() => {
   return t('Available: {amount}', { amount: money(maximum.value) });
 });
 const change = computed(() => (valid.value ? (deposit.value ? value.value : -value.value) : 0));
+const depositTriggersReview = computed(() => {
+  if (!deposit.value || !valid.value) return false;
+  const current = bankReview(game.bank);
+  const projected = bankReview(game.bank, value.value);
+  return (
+    !(current.repeatedDeposits || current.highBalance) &&
+    (projected.repeatedDeposits || projected.highBalance)
+  );
+});
 
 watch(
   direction,
@@ -137,6 +147,9 @@ function submit() {
       </button>
     </div>
     <p :id="hintId" class="hint" aria-live="polite">{{ hint }}</p>
+    <p v-if="depositTriggersReview" class="review-warning" role="status">
+      {{ t('This deposit triggers financial scrutiny at the next bank review.') }}
+    </p>
     <dl v-if="valid" class="preview" aria-live="polite">
       <div>
         <dt>{{ t('Bank after') }}</dt>
@@ -367,6 +380,12 @@ dd {
   font-size: var(--fs-note);
   line-height: 1.4;
   margin: 0;
+}
+.review-warning {
+  margin: 0;
+  color: var(--wine-soft);
+  font-size: var(--fs-note);
+  line-height: 1.4;
 }
 .fee-note {
   border-top: 1px solid var(--stroke);

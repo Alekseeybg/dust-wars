@@ -18,8 +18,8 @@ The main menu offers New Game and, when a campaign exists, Continue or View resu
 
 1. Read the local market, remaining cash, cargo, collection target and deadline. Review the Street Log for news from other neighborhoods.
 2. Trade locally or pay down debt. These actions, inspecting cargo and checking the map consume no time. Sell the oldest purchases first. Check All estimates the result of selling each complete holding locally.
-3. Choose a destination, advance a day or take an eligible emergency job. Each costs one day. Travel also costs cash. At rollover the game accrues interest, advances the date, updates payment warnings and advances the district markets.
-4. On arrival resolve any encounter, review the first-visit recap when applicable, then deal with any outstanding collection. A player can review and sell cargo before paying. An unresolved collection blocks further time advancement.
+3. Choose a destination, advance a day, lie low or take an eligible emergency job. Each costs one day. Travel also costs cash. At rollover the game accrues interest, advances the date, cools Heat when due, updates payment warnings and advances the district markets.
+4. On arrival resolve any police incident or encounter, review the first-visit recap when applicable, then deal with any outstanding collection. A player can review and sell cargo before paying. An unresolved collection blocks further time advancement.
 5. On the final day the player can trade locally and repay. Ending that day in debt or reaching the missed-payment limit ends the run. Clearing the balance immediately ends collections and opens continued trading.
 
 ### What the player can know
@@ -38,12 +38,28 @@ The Bronx is home on day one. Harlem and Queens are accessible immediately. Visi
 
 An accessible destination can be visited. An unlocked destination has been visited and has market observations. A player can travel directly to either kind from anywhere. The drawn route follows connections. A long route still takes one day.
 
+The Travel screen initially selects the current neighborhood. Public market news appears as a directional marker on affected districts and a headline in the destination panel. Paid price rumors are stored in the Market News log and the most recent report for each selected destination is displayed with its original day. Current and historical information retain distinct freshness labels.
+
 ### Risk and recovery
 
 - Ten [encounters](../src/data/encounters.ts) offer choices involving money, cargo, health, heat or information. The player sees blocked choices and their reasons. Pending encounters survive reload.
 - Weekly payments count toward the loan. Paying early reduces interest. The player can request one extension per run. Misses accumulate even after later successful payments.
 - A player stranded with cargo can sell locally or wait if time permits. An eligible player with no inventory can work for cash. Poor liquidity is an intended tradeoff.
-- Health and heat already affect choices and encounters. Broader medical and police systems remain open design work.
+- Health starts at 50. Robbery, checkpoint choices, physical work and repeated missed loan payments can cause injury. At half health or below, injuries cause 25% more damage rounded up. At 20% or below, physical work is unavailable. Ordinary trading, travel and waiting do not automatically damage health.
+- Recovery is available from the Actions panel in every neighborhood. Lie Low costs one day and restores up to 5 health while reducing Heat by up to three. Medical Treatment costs $150 cash and one day for up to 20 health. Both advance the usual calendar. The night clinic and diner encounters still offer smaller, immediate healing.
+- The first time health reaches zero, emergency treatment immediately restores up to 15 health, takes up to $500 from available cash and displays a persistent illustrated notice. A second collapse ends the campaign, including after debt repayment. Players can review dangerous choice consequences before committing.
+
+### Player profile and progression
+
+The Profile tab shows health condition, injury warnings, emergency treatment status, Heat, day and trade count. The approved direction is lightweight RPG progression through relevant activities. Reputation opens opportunities and contacts independently of Heat. The original design proposes Trading, Negotiation, Street Smarts, Connections, Leadership and Management. With later chapters on hold, the Chapter I skill set, progression thresholds and effects remain to be decided.
+
+Equipment progression is planned around cargo capacity, protection, communication and travel benefits. Reputation unlocks equipment progressively, with the highest tier reserved for debt-free players. The preferred proposal uses vendors in selected neighborhoods and allows resale for 30–40% of the price paid. Vendor locations, prices, capacity tiers and effects still require design and balance work.
+
+### Personal Heat
+
+Purchases and sales accumulate weighted exposure. Each 80 exposure points earns one Heat, up to one trade-generated point per day. Common products generate 0.5 points per gram, uncommon 1, other rare products 1.5, and Heroin and Fentanyl 2. Partial exposure carries across days. The Heat meter shows the current risk and exposure toward the next point. Heat falls by one every two elapsed campaign days. Lie Low spends a day to reduce Heat by up to three, alongside regular cooling.
+
+At Heat 4 and above, travel carries a separate police risk shown on the map. A stop confiscates a portion of your cargo, and at maximum Heat an arrest can confiscate it all and cost two days. During custody, the usual interest, market, bank and collection schedules continue. Collections due in custody are missed. Upon release, Heat falls to at most three. The usual defeat rules still apply. Cash and savings are kept during targeted police incidents. Police warnings and unresolved stops or arrests survive reload. See the [economy rules](GAME_ECONOMY.md#personal-heat) for exact odds.
 
 ### Personal banking
 
@@ -51,13 +67,44 @@ On day 10 or later, holding at least $5,000 in cash permanently unlocks banking.
 
 The player can deposit up to $5,000 over each seven-day period starting on the unlock day. Withdrawals do not replenish the allowance. Interest at 2% weekly accrues on the closing daily bank balance and is credited when the next banking week begins. Savings are protected from street encounters. Trading, travel and loan repayments require cash on hand. If the collector is due, the player can withdraw before paying.
 
-The bank balance carries into Building and appears in the campaign results. Banking does not currently change personal Heat.
+The bank balance persists after repayment and appears in the campaign results. At weekly settlement, an IRS scrutiny review adds at most one Heat if the player deposited at least $4,000 in two consecutive account periods or reached a balance of $25,000 during the period. The Bank shows the review schedule and applicable risk.
 
-### Chapter handoff
+### Chapter completion
 
-The results screen shows trade count, cash, bank balance when unlocked, cargo at local prices and remaining debt. Repayment preserves the campaign, inventory, discoveries, market knowledge, bank account, health and heat. Continued trading works today. Management systems below are planned.
+The results screen shows trade count, cash, bank balance when unlocked, cargo at local prices and remaining debt. Repayment preserves the campaign, inventory, discoveries, market knowledge, bank account, health and heat. Continued trading works today. The management systems in the following chapters are on hold.
 
-## Chapter II — Rise of the Syndicate
+### Campaign goals
+
+The planned Goals section tracks the player's progress toward full Dust Wars completion. Goals are permanent milestones within a campaign, with a count such as 7/20 and a percentage. The debt-cleared screen will show the same progress and offer a way to review remaining goals or continue playing. Completing all goals triggers a separate Chapter I completion screen, with continued sandbox play available afterward. Goals grant recognition and do not award cash or equipment.
+
+Proposed initial goal list (thresholds and names subject to review):
+
+| Goal               | Requirement                                                   |
+| ------------------ | ------------------------------------------------------------- |
+| First profit       | Complete a profitable sale.                                   |
+| Street trader      | Complete 30 trades.                                           |
+| Full catalog       | Complete a sale of each of the ten products.                  |
+| Citywide business  | Complete a profitable sale in five different neighborhoods.   |
+| Trader's fortune   | Earn $10,000 in cumulative net trading profit.                |
+| Beyond the Bronx   | Visit five neighborhoods.                                     |
+| Know the city      | Discover all nine neighborhoods.                              |
+| Word on the street | Obtain a paid price rumor.                                    |
+| Street experience  | Resolve ten street encounters.                                |
+| Back in shape      | Finish a day at full health and zero Heat on or after day 10. |
+| Open for business  | Unlock your bank account.                                     |
+| Money at work      | Receive your first bank interest payment.                     |
+| Rainy day fund     | Reach a bank balance of $25,000.                              |
+| Debt free          | Repay the loan shark in full.                                 |
+| Established        | Reach the middle reputation tier.                             |
+| City legend        | Reach the highest reputation tier.                            |
+| Specialist         | Reach the maximum level in any skill.                         |
+| Well equipped      | Unlock every equipment vendor.                                |
+| Heavy load         | Obtain the highest cargo capacity upgrade.                    |
+| Financial freedom  | Reach $50,000 in combined cash and bank savings.              |
+
+Every goal remains attainable after repayment. Progress uses actual campaign actions, with no resetting of completed goals when cash, health or equipment changes. Existing saves should preserve milestones that can be reconstructed from their campaign history. The goal screen and all notifications will support English and Bulgarian.
+
+## Chapter II — Rise of the Syndicate (on hold)
 
 **First milestone:** acquire a useful asset, recruit one employee, assign work, advance time and receive income with an understandable report of costs and exceptions. This loop should give the player a reason to delegate.
 
@@ -66,7 +113,7 @@ The results screen shows trade count, cash, bank balance when unlocked, cargo at
 - **Businesses.** Share accounting, staffing, condition, reporting and upgrades. Give each business a distinct decision. Support purchasing existing premises and background renovation. Candidate industries and exact costs remain open.
 - **Time and reports.** Keep days as the unit. Longer advances should stop for decisions. Routine work belongs in summaries. Important appointments may require presence until delegated.
 
-## Chapter III — Power Above All
+## Chapter III — Power Above All (on hold)
 
 **Planned direction.** Grow into this chapter through assets, reputation, contacts and organization size. Rivals compete for opportunities using aggregate resources. Shared local influence, alliances, conflict, city conditions and organizational heat create pressure beyond debt. Recovery can include selling assets or restructuring.
 

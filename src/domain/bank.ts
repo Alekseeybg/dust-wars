@@ -12,6 +12,8 @@ export function newBankAccount(): BankAccount {
     nextSettlementDay: null,
     accruedUnits: 0,
     unlockNoticePending: false,
+    peakBalance: 0,
+    previousLargeDepositWeek: false,
   };
 }
 
@@ -40,8 +42,25 @@ export function bankWeek(state: Pick<GameState, 'bank'>) {
   };
 }
 
+export function bankReview(bank: BankAccount, additionalDeposit = 0) {
+  return {
+    repeatedDeposits:
+      bank.previousLargeDepositWeek &&
+      bank.depositedThisWeek + additionalDeposit >= CONFIG.BANK_SCRUTINY_DEPOSIT,
+    highBalance:
+      Math.max(bank.peakBalance, bank.balance + additionalDeposit) >= CONFIG.BANK_SCRUTINY_BALANCE,
+  };
+}
+
 export function bankTransferLimit(state: GameState, direction: BankTransfer) {
-  if (!state.unlockedFeatures.bank || state.phase === 'lost' || state.pendingEncounter) return 0;
+  if (
+    !state.unlockedFeatures.bank ||
+    state.phase === 'lost' ||
+    state.pendingEncounter ||
+    state.health.emergencyNotice !== null ||
+    state.heatActivity.policeNotice
+  )
+    return 0;
   return direction === 'deposit'
     ? Math.min(state.cash, bankWeek(state).remaining)
     : state.bank.balance;
@@ -53,6 +72,7 @@ export function transferBank(state: GameState, direction: BankTransfer, amount: 
   const deposit = direction === 'deposit';
   state.cash += deposit ? -amount : amount;
   state.bank.balance += deposit ? amount : -amount;
+  state.bank.peakBalance = Math.max(state.bank.peakBalance, state.bank.balance);
   if (deposit) state.bank.depositedThisWeek += amount;
   record(state, {
     type: deposit ? 'bankDeposit' : 'bankWithdrawal',
@@ -68,6 +88,8 @@ export function advanceBankDay(state: GameState) {
   const bank = state.bank;
   bank.accruedUnits += bank.balance * CONFIG.BANK_WEEKLY_INTEREST_PERCENT;
   if (state.day !== bank.nextSettlementDay) return;
+  const review = bankReview(bank);
+  bank.previousLargeDepositWeek = bank.depositedThisWeek >= CONFIG.BANK_SCRUTINY_DEPOSIT;
   bank.nextSettlementDay += CONFIG.BANK_WEEK_LENGTH;
   bank.depositedThisWeek = 0;
   const amount = Math.floor(bank.accruedUnits / interestDenominator);
@@ -76,4 +98,6 @@ export function advanceBankDay(state: GameState) {
     bank.balance += amount;
     record(state, { type: 'bankInterest', amount, balance: bank.balance });
   }
+  bank.peakBalance = bank.balance;
+  return review;
 }

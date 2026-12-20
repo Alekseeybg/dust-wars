@@ -8,18 +8,24 @@ import { tradeQuote } from 'domain/pricing';
 import { money } from 'src/presentation/format';
 import DestinationArt from './DestinationArt.vue';
 import collectorUrl from 'src/assets/events/collector.webp';
+import clinicUrl from 'src/assets/events/clinic.jpg';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
 
 const game = useGameStore();
 const router = useRouter();
 const lost = computed(() => game.phase === 'lost');
+const healthLost = computed(
+  () => lost.value && game.health.current === 0 && game.health.emergencyUsed,
+);
 const title = computed(() =>
   !lost.value
     ? t('Debt cleared')
-    : game.collections.missedDay === game.day
-      ? t('Too many missed payments')
-      : t('Deadline missed'),
+    : healthLost.value
+      ? t('Critical injuries')
+      : game.collections.missedDay === game.day
+        ? t('Too many missed payments')
+        : t('Deadline missed'),
 );
 const visible = ref(lost.value);
 watch(
@@ -54,14 +60,16 @@ function proceed() {
       />
     </template>
     <div class="scene" aria-hidden="true">
-      <img v-if="lost" :src="collectorUrl" alt="" />
+      <img v-if="lost" :src="healthLost ? clinicUrl : collectorUrl" alt="" />
       <DestinationArt v-else :city="game.cityId" />
     </div>
     <div class="result" :class="{ lost }">
       <p>
         {{
           lost
-            ? t('The loan shark called in the debt. Your run is over.')
+            ? healthLost
+              ? t('You did not survive your injuries. Your run is over.')
+              : t('The loan shark called in the debt. Your run is over.')
             : t(
                 'You paid off the loan shark. The Building phase is open. Keep trading without interest or a deadline.',
               )

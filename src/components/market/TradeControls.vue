@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { compactMoney } from 'src/presentation/format';
+import { compactMoney, number } from 'src/presentation/format';
 import { t } from 'src/presentation/i18n';
 
 import { computed, ref, watch } from 'vue';
 import { tradeQuote } from 'domain/pricing';
+import { tradeExposure, tradeRiskUnits } from 'domain/heat';
+import { CONFIG } from 'data/config';
 import { useGameStore } from 'stores/game';
 import type { DrugId, TradeDirection } from 'types';
 import { clamp } from 'utils/math';
@@ -32,6 +34,23 @@ const total = computed(
 );
 const isMaxActive = computed(() => validOrder.value && quantity.value === props.max);
 const label = computed(() => (props.direction === 'buy' ? t('Buy') : t('Sell')));
+const exposureHint = computed(() => {
+  if (!validOrder.value) return undefined;
+  const { earned, progress } = tradeExposure(
+    game,
+    tradeRiskUnits(props.drugId, effectiveQuantity.value),
+  );
+  if (game.heatActivity.tradeHeatToday >= CONFIG.HEAT_DAILY_TRADE_CAP)
+    return t('Daily trading Heat limit reached.');
+  if (earned && game.heat < CONFIG.HEAT_MAX)
+    return t('This order adds {amount} Heat.', {
+      amount: Math.min(earned, CONFIG.HEAT_MAX - game.heat),
+    });
+  return t('Trading exposure after order: {amount}/{limit}.', {
+    amount: number(progress),
+    limit: CONFIG.HEAT_TRADE_VOLUME,
+  });
+});
 
 watch(
   () => props.resetSignal,
@@ -106,6 +125,7 @@ function trade() {
       :class="`btn--${direction}`"
       type="button"
       :disabled="!validOrder"
+      :title="exposureHint"
       @click="trade"
     >
       <span>{{ label }}</span>

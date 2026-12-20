@@ -1,4 +1,5 @@
 import type { Drug, DrugId } from 'types';
+import { CONFIG } from './config';
 
 /**
  * Drug roster.
@@ -109,4 +110,10 @@ export function getDrug(id: DrugId): Drug {
   const drug = DRUG_BY_ID.get(id);
   if (!drug) throw new Error(`Unknown drug: ${id}`);
   return drug;
+}
+
+export function productBalance(id: DrugId) {
+  return CONFIG.PRODUCT_BALANCE[
+    id === 'heroin' || id === 'fentanyl' ? 'premium' : getDrug(id).tier
+  ];
 }

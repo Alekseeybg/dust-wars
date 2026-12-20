@@ -9,6 +9,7 @@ import { hashSeed, makeRng } from 'utils/rng';
 import { addLot, totalHeld, groupCargo } from './cargo';
 import { isFinalDay } from './debt';
 import { calculateMarket } from './pricing';
+import { healthStatus, injuryDamage } from './health';
 
 export type Effect = {
   cash?: number;
@@ -45,13 +46,16 @@ function draw(state: GameState, purpose: string) {
   return makeRng(hashSeed('encounter', state.seed, state.day, state.cityId, purpose))();
 }
 
-export function rollEncounter(state: GameState): EncounterId | null {
-  if (isFinalDay(state) || draw(state, 'chance') * 100 >= encounterChance(state.cityId, state.heat))
+export function rollEncounter(state: GameState, departureHeat = state.heat): EncounterId | null {
+  if (
+    isFinalDay(state) ||
+    draw(state, 'chance') * 100 >= encounterChance(state.cityId, departureHeat)
+  )
     return null;
   const pool = (Object.keys(ENCOUNTERS) as EncounterId[]).filter((id) => {
     if (state.recentEncounters.includes(id)) return false;
     if (id === 'rumors' && state.visitedCities.length < 2) return false;
-    if (id === 'shift' && state.health.current <= 2) return false;
+    if (id === 'shift' && healthStatus(state.health) === 'critical') return false;
     if (id === 'diner' && state.heat === 0 && state.health.current === state.health.max)
       return false;
     // Keep at least two usable choices, including the free option.
@@ -91,7 +95,11 @@ function offers(state: GameState, id: EncounterId): Choice[] {
     case 'robbery':
       return [
         { label: 'handOverPocketMoney', effect: { cash: -stake } },
-        { label: 'pushThroughTheCrowd', effect: { health: -3 }, alternate: {} },
+        {
+          label: 'pushThroughTheCrowd',
+          effect: { health: -CONFIG.HEALTH_ROBBERY_DAMAGE },
+          alternate: {},
+        },
         { label: 'callForHelp', effect: { heat: 1 } },
       ];
     case 'stranger':
@@ -117,7 +125,11 @@ function offers(state: GameState, id: EncounterId): Choice[] {
           label: cargoValue ? 'submitToInspection' : 'cooperate',
           effect: { heat: -1, cash: -Math.min(state.cash, Math.round(cargoValue * 0.03)) },
         },
-        { label: 'makeARunForIt', effect: { heat: 2 }, alternate: { heat: -2 } },
+        {
+          label: 'makeARunForIt',
+          effect: { heat: 2, health: -CONFIG.HEALTH_CHECKPOINT_DAMAGE },
+          alternate: { heat: -2 },
+        },
       ];
     case 'merchant': {
       const qty = Math.min(3, state.capacity - totalHeld(state.cargoLots));
@@ -135,7 +147,10 @@ function offers(state: GameState, id: EncounterId): Choice[] {
     case 'clinic':
       return [{ label: 'getPatchedUp', effect: { cash: -30, health: 6 } }, leave];
     case 'shift':
-      return [{ label: 'takeTheShift', effect: { cash: 45, health: -2 } }, leave];
+      return [
+        { label: 'takeTheShift', effect: { cash: 45, health: -CONFIG.HEALTH_SHIFT_DAMAGE } },
+        leave,
+      ];
     case 'wallet':
       return [
         { label: 'returnTheWallet', effect: { heat: -1 } },
@@ -153,16 +168,21 @@ function offers(state: GameState, id: EncounterId): Choice[] {
 function limitEffect(state: GameState, effect: Effect) {
   return {
     ...effect,
-    health: clamp(
-      effect.health ?? 0,
-      1 - state.health.current,
-      state.health.max - state.health.current,
-    ),
+    health:
+      (effect.health ?? 0) < 0
+        ? -injuryDamage(state.health, -(effect.health ?? 0))
+        : Math.min(effect.health ?? 0, state.health.max - state.health.current),
     heat: clamp(effect.heat ?? 0, -state.heat, CONFIG.HEAT_MAX - state.heat),
   };
 }
 
 function unavailableReason(state: GameState, effect: Effect): FailureCode | '' {
+  if (
+    state.pendingEncounter === 'shift' &&
+    (effect.health ?? 0) < 0 &&
+    healthStatus(state.health) === 'critical'
+  )
+    return 'injured';
   if (state.cash + (effect.cash ?? 0) < 0) return 'cash';
   if ((effect.health ?? 0) > 0 && state.health.current === state.health.max) return 'healthy';
   if (

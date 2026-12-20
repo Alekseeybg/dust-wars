@@ -1,6 +1,6 @@
 import { CITIES } from 'data/cities';
 import { CONFIG } from 'data/config';
-import { DRUGS, getDrug } from 'data/drugs';
+import { DRUGS, getDrug, productBalance } from 'data/drugs';
 import { MARKET_STORIES, type MarketStory, type MarketStoryId } from 'data/marketStories';
 import type { CityId, City, DistrictMarket, DrugId, GameState, MarketEvent } from 'types';
 import { hashSeed, makeRng } from 'utils/rng';
@@ -57,9 +57,14 @@ function rollStory(random: () => number, city: City): MarketEvent | null {
   const ids = Object.keys(MARKET_STORIES) as MarketStoryId[];
   const id = ids[Math.floor(random() * ids.length)]!;
   const story: MarketStory = MARKET_STORIES[id];
-  const duration = 1 + Math.floor(random() * CONFIG.MARKET_MAX_EVENT_DAYS);
+  const minimum = story.minimumDays ?? 1;
+  const duration = minimum + Math.floor(random() * (CONFIG.MARKET_MAX_EVENT_DAYS - minimum + 1));
   let products = story.products;
   if (products === 'single') products = [DRUGS[Math.floor(random() * DRUGS.length)]!.id];
+  if (products === 'affordable') {
+    const affordable = DRUGS.filter((drug) => drug.tier !== 'rare');
+    products = [affordable[Math.floor(random() * affordable.length)]!.id];
+  }
   if (products === 'all') products = DRUGS.map((drug) => drug.id);
   return { id, products, duration, remaining: duration };
 }
@@ -67,7 +72,11 @@ function rollStory(random: () => number, city: City): MarketEvent | null {
 function refreshPrices(city: City, market: DistrictMarket, random: () => number) {
   // Sample without replacement. Volatility bounds long-term movement.
   const pool = DRUGS.filter((drug) => !market.event?.products.includes(drug.id));
-  const count = Math.min(pool.length, 3 + Math.floor(random() * 4));
+  const count = Math.min(
+    pool.length,
+    CONFIG.MARKET_MIN_PRODUCTS +
+      Math.floor(random() * (CONFIG.MARKET_MAX_PRODUCTS - CONFIG.MARKET_MIN_PRODUCTS + 1)),
+  );
   for (let i = 0; i < count; i++) {
     const drug = pool.splice(Math.floor(random() * pool.length), 1)[0]!;
     const base = baseline(city, drug.id);
@@ -103,7 +112,7 @@ export function advanceMarkets(state: GameState) {
       for (const { id } of DRUGS) {
         const level = stock[id];
         if (level === undefined) continue;
-        const remaining = (level - 1) * (1 - CONFIG.SUPPLY_RECOVERY);
+        const remaining = (level - 1) * (1 - productBalance(id).recovery);
         if (Math.abs(remaining) < 0.002) delete stock[id];
         else stock[id] = 1 + remaining;
       }

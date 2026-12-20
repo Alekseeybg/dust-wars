@@ -1,4 +1,4 @@
-import type { CityId, DrugId, GameState, TradeDirection } from 'types';
+import type { CityId, ConfiscatedCargo, DrugId, GameState, TradeDirection } from 'types';
 import type { MarketStoryId } from 'data/marketStories';
 import type { resolveEncounter } from './encounters';
 import type { missedPayment } from './collections';
@@ -31,6 +31,13 @@ type EventData =
   | { type: 'payment'; paid: number; remaining: number }
   | { type: 'bankUnlocked' }
   | { type: 'bankDeposit' | 'bankWithdrawal' | 'bankInterest'; amount: number; balance: number }
+  | { type: 'heatChanged'; cause: 'trade' | 'decay' | 'lieLow'; delta: number; level: number }
+  | { type: 'bankScrutiny'; repeatedDeposits: boolean; highBalance: boolean; delta: number }
+  | { type: 'policeStop' | 'arrest'; city: CityId; cargo: ConfiscatedCargo[]; custodyDays: number }
+  | { type: 'released'; level: number }
+  | { type: 'recovery'; method: 'lieLow' | 'treatment'; gain: number; cost: number; health: number }
+  | { type: 'emergencyTreatment'; cost: number; health: number }
+  | { type: 'healthLost' }
   | { type: 'settled'; week: number }
   | { type: 'cleared' | 'deadline' }
   | { type: 'extension'; remaining: number; due: number }
@@ -42,7 +49,8 @@ type EventData =
   | { type: 'local'; city: CityId; changes: Movement[] | null }
   | Arrival
   | { type: 'encounter'; outcome: EncounterOutcome }
-  | { type: 'job' | 'debug'; amount: number };
+  | { type: 'job'; amount: number; damage?: number }
+  | { type: 'debug'; amount: number };
 
 export type CampaignEvent = EventData & { day: number };
 export function record(state: GameState, event: EventData) {

@@ -1,4 +1,5 @@
 import type { CollectionHistory, GameState } from 'types';
+import { injuryDamage } from './health';
 
 export function newCollections(): CollectionHistory {
   return { paid: 0, misses: 0, extensionDay: null, missedDay: null };
@@ -52,6 +53,6 @@ export function missedPayment(state: GameState) {
   const count = state.collections.misses + 1;
   const lost = count >= state.rules.missLimit;
   const debt = lost ? 0 : 250 * (count - 1);
-  const damage = lost ? 0 : Math.min(Math.max(0, count - 2) * 5, state.health.current - 1);
+  const damage = lost ? 0 : injuryDamage(state.health, Math.max(0, count - 2) * 5);
   return { count, lost, debt, damage };
 }

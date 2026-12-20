@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { compactMoney, percentage } from 'src/presentation/format';
+import { compactMoney, number, percentage } from 'src/presentation/format';
+import { productBalance } from 'data/drugs';
 import { t } from 'src/presentation/i18n';
 
 import { computed, ref, watchEffect } from 'vue';
@@ -103,6 +104,13 @@ const historyRows = computed(() =>
       >
         <div ref="tooltipHeading" class="dust-tip__name">{{ t(props.row.drug.name) }}</div>
         <div class="dust-tip__desc">{{ t(props.row.drug.description) }}</div>
+        <div class="dust-tip__desc">
+          {{
+            t('Trading exposure per gram: {amount}', {
+              amount: number(productBalance(props.row.drug.id).heat),
+            })
+          }}
+        </div>
       </QTooltip>
     </div>
 

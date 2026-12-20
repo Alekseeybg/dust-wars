@@ -144,6 +144,8 @@ export interface UnlockedFeatures {
 export interface PlayerHealth {
   current: number;
   max: number;
+  emergencyUsed: boolean;
+  emergencyNotice: number | null;
 }
 
 export interface CollectionHistory {
@@ -160,11 +162,33 @@ export interface BankAccount {
   // Whole-dollar interest is credited weekly. Carry the fractional remainder.
   accruedUnits: number;
   unlockNoticePending: boolean;
+  peakBalance: number;
+  previousLargeDepositWeek: boolean;
+}
+
+export interface ConfiscatedCargo {
+  id: DrugId;
+  qty: number;
+  cost: number;
+}
+
+export interface PoliceNotice {
+  kind: 'stop' | 'arrest';
+  cargo: ConfiscatedCargo[];
+  custodyRemaining: number;
+}
+
+export interface HeatActivity {
+  tradeProgress: number;
+  tradeHeatToday: number;
+  warningPending: 'high' | 'critical' | null;
+  policeNotice: PoliceNotice | null;
 }
 
 export interface GameState {
   collections: CollectionHistory;
   bank: BankAccount;
+  heatActivity: HeatActivity;
   seed: number;
   day: number;
   cash: number;
@@ -209,6 +233,9 @@ export type FailureCode =
   | 'excessPayment'
   | 'cash'
   | 'healthy'
+  | 'injured'
+  | 'emergency'
+  | 'rested'
   | 'heat'
   | 'full'
   | 'invalidQty'
@@ -217,6 +244,7 @@ export type FailureCode =
   | 'lost'
   | 'encounter'
   | 'collection'
+  | 'police'
   | 'purchaseCash'
   | 'space'
   | 'held';

@@ -8,6 +8,7 @@ import { useGameStore } from 'stores/game';
 import { penaltyDescription } from 'src/presentation/log';
 import { missedPayment, type weeklyPayment } from 'domain/collections';
 import { money } from 'src/presentation/format';
+import { collapseWarning } from 'src/presentation/health';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
 
@@ -16,6 +17,11 @@ const game = useGameStore();
 const router = useRouter();
 const confirming = ref(false);
 const penalty = computed(() => missedPayment(game));
+const fatal = computed(
+  () =>
+    penalty.value.lost ||
+    (game.health.emergencyUsed && penalty.value.damage >= game.health.current),
+);
 const dialogue = computed(() => {
   if (penalty.value.lost) return t('One more missed payment and we are done. You know the deal.');
   if (game.collections.extensionDay === game.day)
@@ -74,6 +80,9 @@ function review(destination = '/market') {
             })
           }}
         </p>
+        <p v-if="!penalty.lost && collapseWarning(game.health, penalty.damage)" class="risk">
+          {{ collapseWarning(game.health, penalty.damage) }}
+        </p>
         <button class="section-action section-action--block" @click="confirming = false">
           {{ t('Go back') }}
         </button>
@@ -81,7 +90,7 @@ function review(destination = '/market') {
           class="section-action section-action--block section-action--danger"
           @click="game.resolveCollection('miss')"
         >
-          {{ penalty.lost ? t('End run') : t('Accept consequence') }}
+          {{ fatal ? t('End run') : t('Accept consequence') }}
         </button>
       </template>
       <template v-else>
