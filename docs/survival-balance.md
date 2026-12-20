@@ -1,6 +1,6 @@
 # Survival balance
 
-Use the [economy reference](GAME_ECONOMY.md) for formulas, [decisions](DECISIONS.md) for alternatives and [simulation results](SIMULATION_RESULTS.md) for historical evidence. The [roadmap](../ROADMAP.md) distinguishes current defaults from planned difficulty presets.
+Use the [economy reference](GAME_ECONOMY.md) for formulas, [decisions](DECISIONS.md) for alternatives and [simulation results](SIMULATION_RESULTS.md) for historical evidence. The [roadmap](../ROADMAP.md) lists the five playable presets and the default.
 
 ## Balance goals
 

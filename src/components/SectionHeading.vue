@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import collectorUrl from 'src/assets/events/collector.jpg';
-import taxi from 'src/assets/market/taxi.jpg';
-import bag from 'src/assets/market/bag.jpg';
-import log from 'src/assets/market/log.jpg';
+import collectorUrl from 'src/assets/events/collector.webp';
+import taxi from 'src/assets/market/taxi.webp';
+import bag from 'src/assets/market/bag.webp';
+import log from 'src/assets/market/log.webp';
 const pictures = { taxi, bag, log, collector: collectorUrl };
 defineProps<{
   title: string;
@@ -172,8 +172,12 @@ defineProps<{
     font-size: var(--fs-detail);
   }
 }
+.section-heading[data-art]:not([data-art='log']) {
+  min-height: clamp(62px, 4.65vw, 78px);
+  padding-block: 8px;
+}
 @media (max-width: 1040px) {
-  .section-heading[data-art] {
+  .section-heading[data-art='log'] {
     min-height: 70px;
   }
 }

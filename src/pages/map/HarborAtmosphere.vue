@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useId } from 'vue';
-import water from 'src/assets/map/water.png';
+import water from 'src/assets/map/water.webp';
 
 const haze = useId();
 const glint = useId();

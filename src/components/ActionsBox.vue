@@ -120,12 +120,12 @@ function nextDay() {
 }
 .actions__travel {
   min-height: 54px;
-  color: #1b150b;
+  color: #f0d39a;
   font: 800 var(--fs-lg)/1 var(--display);
-  background: var(--hot-gold);
-  border-color: #ffce75;
+  background: var(--print-grain), linear-gradient(115deg, #5c4826, #392d1c 70%, #46371e);
+  border-color: #947341;
   box-shadow:
-    inset 0 1px #ffe2aa,
+    inset 0 1px #e8c78836,
     0 3px 10px #0005;
 }
 .actions__travel .actions__meta {
@@ -134,9 +134,9 @@ function nextDay() {
   font-weight: 600;
 }
 .actions__travel:hover:not(:disabled) {
-  color: #17120a;
-  border-color: #ffda90;
-  background: linear-gradient(#ffdf99, #f6b449);
+  color: #ffedc5;
+  border-color: #c29b5a;
+  background: var(--print-grain), linear-gradient(115deg, #70582e, #514024);
 }
 .actions__button:active:not(:disabled) {
   box-shadow: inset 0 2px 6px #0004;

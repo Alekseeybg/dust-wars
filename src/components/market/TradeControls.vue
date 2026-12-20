@@ -19,13 +19,18 @@ const props = defineProps<{
 const emit = defineEmits<{ trade: [qty: number] }>();
 
 const quantity = ref(1);
-const effectiveQuantity = computed(() => clamp(quantity.value, 1, Math.max(props.max, 1)));
+const effectiveQuantity = computed(() =>
+  Number.isFinite(quantity.value)
+    ? clamp(Math.floor(quantity.value), 1, Math.max(props.max, 1))
+    : 1,
+);
 const canTrade = computed(() => props.max >= 1);
+const validOrder = computed(() => canTrade.value && quantity.value === effectiveQuantity.value);
 const game = useGameStore();
 const total = computed(
   () => tradeQuote(game, props.drugId, props.direction, effectiveQuantity.value).total,
 );
-const isMaxActive = computed(() => canTrade.value && effectiveQuantity.value === props.max);
+const isMaxActive = computed(() => validOrder.value && quantity.value === props.max);
 const label = computed(() => (props.direction === 'buy' ? t('Buy') : t('Sell')));
 
 watch(
@@ -43,7 +48,7 @@ watch(
 );
 
 function trade() {
-  if (canTrade.value) emit('trade', effectiveQuantity.value);
+  if (validOrder.value) emit('trade', effectiveQuantity.value);
 }
 </script>
 
@@ -67,7 +72,7 @@ function trade() {
           })
         "
         :disabled="!canTrade"
-        :class="{ 'is-active': canTrade && effectiveQuantity === 1 && !isMaxActive }"
+        :class="{ 'is-active': validOrder && effectiveQuantity === 1 && !isMaxActive }"
         @click="quantity = 1"
       >
         1
@@ -100,11 +105,11 @@ function trade() {
       class="btn btn--split btn--lg"
       :class="`btn--${direction}`"
       type="button"
-      :disabled="!canTrade"
+      :disabled="!validOrder"
       @click="trade"
     >
       <span>{{ label }}</span>
-      <span class="btn__value mono">{{ canTrade ? compactMoney(total) : '—' }}</span>
+      <span class="btn__value mono">{{ validOrder ? compactMoney(total) : '—' }}</span>
     </button>
   </div>
 </template>
@@ -116,7 +121,7 @@ function trade() {
   justify-content: start;
   align-items: center;
   gap: calc(6px + var(--desktop-step));
-  padding: 9px 8px;
+  padding: 3px 8px;
   height: 100%;
   transition:
     opacity 120ms ease,
@@ -143,32 +148,27 @@ function trade() {
   border-color: var(--stroke-2);
 }
 .trade .btn--buy:enabled {
-  --paint: linear-gradient(115deg, #54772b, #344e1c 32%, #283e17 78%, #527528);
-  color: #d3ef9a;
-  font-weight: 600;
+  --paint: linear-gradient(115deg, #2d3723, #1d2519 78%, #28321f);
+  --edge: #68794e;
+  color: #c3d3a6;
 }
 .trade .btn--sell:enabled {
-  --paint: linear-gradient(115deg, #922f21, #64221d 32%, #531c19 78%, #8a3026);
-  font-weight: 600;
+  --paint: linear-gradient(115deg, #422724, #2d1d1b 78%, #392321);
+  --edge: #8d554d;
+  color: #e4b0a7;
 }
 .trade .btn--split:enabled {
   position: relative;
   isolation: isolate;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
+  background: var(--print-grain), var(--paint);
+  border-color: var(--edge);
+  box-shadow:
+    inset 0 1px #ffffff0c,
+    inset 0 -1px #0005;
   text-shadow: 1px 1px 1px #000;
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    z-index: -1;
-    background: var(--print-grain), var(--paint);
-    mask: var(--brush);
-  }
 }
 .trade .btn--split:enabled:hover {
-  filter: brightness(1.25);
+  filter: brightness(1.22);
 }
 .trade .btn--split:enabled:active {
   filter: brightness(0.9);
@@ -178,7 +178,8 @@ function trade() {
   justify-content: space-around;
   gap: 1px 5px;
   border-radius: 3px;
-  padding-block: 5px;
+  min-height: calc(30px + 2.6 * var(--desktop-step));
+  padding: 3px 8px;
   font: 800 var(--fs-value)/1 var(--display);
   letter-spacing: 0.03em;
   min-width: 0;
@@ -190,17 +191,19 @@ function trade() {
   border-color: #ffffff20;
 }
 .trade .chip.is-active:enabled {
-  background: #f1b34d;
-  color: #120f09;
-  mask: var(--brush);
+  background: #b8893f30;
+  color: var(--gold-soft);
 }
 .trade .chip.is-active:focus-visible {
-  background: #ffdf91;
-  box-shadow: inset 0 0 0 2px #fff3da;
+  box-shadow: inset 0 0 0 1px var(--gold-soft);
 }
 .trade .chip {
+  color: #c4bfb7;
   min-width: calc(28px + 2 * var(--desktop-step));
   padding-inline: 6px;
+}
+.trade .chip:disabled {
+  color: var(--muted-2);
 }
 
 .trade .chip--wide {
@@ -211,7 +214,7 @@ function trade() {
 @container market (width < 1110px) {
   .trade {
     gap: 4px;
-    padding: 6px 5px;
+    padding: 3px 5px;
   }
   .trade :deep(.qty__btn) {
     width: 26px;
@@ -256,7 +259,7 @@ function trade() {
     grid-area: 2 / 2;
   }
 }
-@container market (width < 342px) {
+@container market (width < 300px) {
   .trade {
     grid-template-columns: max-content minmax(0, 1fr);
     padding-inline: 6px;

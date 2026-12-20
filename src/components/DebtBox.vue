@@ -181,7 +181,7 @@ function payDebt() {
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 12px;
-  color: #a6a6ad;
+  color: #c0bdb7;
   font-size: var(--fs-detail);
 }
 .debt-payment__balance strong {
@@ -194,7 +194,7 @@ function payDebt() {
 }
 .debt-payment__hint {
   margin: 10px 0 0;
-  color: #a6a6ad;
+  color: #c0bdb7;
   font-size: var(--fs-note);
   line-height: 1.5;
 }
@@ -244,7 +244,7 @@ function payDebt() {
 }
 .payment-entry input::placeholder {
   font: 500 var(--fs-detail) var(--sans);
-  color: var(--muted-2);
+  color: var(--muted);
 }
 .payment-entry .section-action {
   min-height: 32px;

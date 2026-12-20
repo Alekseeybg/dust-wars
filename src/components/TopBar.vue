@@ -7,7 +7,7 @@ import { QHeader, QResizeObserver } from 'quasar';
 import { useGameStore } from 'stores/game';
 import { CONFIG } from 'data/config';
 import { money } from 'src/presentation/format';
-import logoUrl from 'src/assets/dust-wars-mark.png';
+import logoUrl from 'src/assets/dust-wars-mark.webp';
 import LanguagePicker from './LanguagePicker.vue';
 import CashFeedback from './CashFeedback.vue';
 import HeatMeter from './HeatMeter.vue';
@@ -29,7 +29,7 @@ function updateHeight({ height }: { height: number }) {
     <div class="topbar__frame">
       <div class="topbar__inner">
         <router-link
-          to="/market"
+          to="/"
           class="brand"
           :aria-label="t('Dust Wars — home')"
           aria-current-value="false"
@@ -448,7 +448,7 @@ function updateHeight({ height }: { height: number }) {
 
 .nav-item__badge {
   padding: 3px 6px;
-  color: var(--header-muted);
+  color: #d2ccc1;
   font-size: var(--fs-caption);
   font-weight: 500;
   line-height: 1;

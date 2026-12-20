@@ -101,6 +101,16 @@ function spotPrice(factor: number, level: number) {
   return Math.max(1, Math.round(factor / priceLevel(level)));
 }
 
+/** Price change between market conditions, holding player supply pressure constant. */
+export function marketPriceChange(state: GameState, id: DrugId) {
+  const market = state.districts[state.cityId];
+  if (!market.previous) return 0;
+  const level = supplyAt(state.supply, state.cityId, id);
+  const previous = spotPrice(market.previous[id], level);
+  const current = spotPrice(effectiveFactors(market)[id], level);
+  return (current - previous) / previous;
+}
+
 // Compare the latest two market conditions at the same supply level.
 // Player trades affect the pressure gauge independently of trend arrows.
 export function calculateMarket(

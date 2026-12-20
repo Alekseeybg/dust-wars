@@ -1,26 +1,26 @@
 # Power Above All · Development roadmap
 
-Updated 19 December 2026 · Browser game · Chapter I — Dust Wars
+Updated 20 December 2026 · Browser game · Chapter I — Dust Wars
 
 [Game design](docs/GAME_DESIGN.md) · [Art direction](docs/ART_DIRECTION.md) · [Economy](docs/GAME_ECONOMY.md) · [Decisions](docs/DECISIONS.md) · [Simulation results](docs/SIMULATION_RESULTS.md) · [Playtesting](docs/PLAYTESTING.md) · [Known issues](docs/KNOWN_ISSUES.md)
 
 ## Current status
 
-| Priority          | Status                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------- |
-| Current milestone | Finish Survival. The trading and debt campaign is playable from the Bronx through repayment or defeat.        |
-| Just completed    | Graphic novel redesign and interaction polish across Market, Travel, dialogues and results.                   |
-| In progress       | Planning the new campaign flow. No gameplay implementation is underway.                                       |
-| Next step         | Agree on the New Game and Continue flow, then add difficulty selection using the five approved presets below. |
-| After that        | Review personal heat and health, then playtest Survival before expanding the management systems.              |
+| Priority          | Status                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| Current milestone | Finish Survival. The trading and debt campaign is playable from the Bronx through repayment or defeat.       |
+| Just completed    | New Game, Continue, five difficulty presets, save protection and lighter artwork.                            |
+| In progress       | Survival verification and balance review.                                                                    |
+| Next step         | Compare representative campaigns, review personal heat and health and gather human playtest feedback.        |
+| After that        | Profile long saves, log rendering, map gestures and offscreen animation before expanding management systems. |
 
 **Done** means implemented in the browser project. It does not imply a public release. **Planned** indicates an agreed direction. **Proposed** items need a design decision. **Prototype** means isolated experimental work.
 
-## Next milestone — New Game and difficulty
+## New Game and difficulty
 
-The [current defaults](src/data/config.ts) are $3,000 cash, 40 g capacity, $15,000 debt, 1% daily interest and **90 days**. The [campaign rules](src/domain/rules.ts) already support different debt amounts and deadlines. Players cannot yet choose them.
+[New Game](src/pages/CampaignMenu.vue) defaults to Normal. The [five presets](src/data/difficulties.ts) share $3,000 cash, 40 g capacity, 50 health, zero heat and 1% daily interest. Continue uses the saved terms.
 
-| Planned difficulty             | Starting debt | Deadline |
+| Difficulty                     | Starting debt | Deadline |
 | ------------------------------ | ------------: | -------: |
 | Casual                         |       $10,000 |  75 days |
 | Normal (default for new games) |       $15,000 |  60 days |
@@ -30,14 +30,15 @@ The [current defaults](src/data/config.ts) are $3,000 cash, 40 g capacity, $15,0
 
 The presets come from section 4 of the [design baseline](docs/Power_Above_All_Game_Design_v2.0_Compact.pdf). See the [historical win rates](docs/SIMULATION_RESULTS.md#difficulty-grid). Human playtesting is still needed.
 
-### Proposed completion checklist
+### Implementation and follow-up
 
-- [ ] Decide whether returning players see a Continue menu or resume directly.
-- [ ] Show the objective, starting conditions and a short description of each difficulty before starting.
-- [ ] Apply the selected rules to a new run. Keep existing saves on their original terms, including 90-day runs.
-- [ ] Confirm before replacing a save. Make restarting after defeat follow the same difficulty flow.
-- [ ] Check the day counter, weekly payments, final warning and results against each deadline.
-- [ ] Review English and Bulgarian layouts on desktop and mobile, then play through representative runs.
+- [x] Open the main menu at the root and preserve direct gameplay links for valid saves.
+- [x] Show the objective, starting conditions and a short description of each difficulty before starting.
+- [x] Apply the selected rules to a new run. Keep existing saves on their original terms, including 90-day runs.
+- [x] Confirm before replacing a save. Make restarting after defeat follow the same difficulty flow.
+- [x] Inspect the day counter, final weekly collection, last-day warning and defeat screen for all three deadlines in staged Chrome sessions.
+- [x] Review English and Bulgarian layouts on desktop and mobile.
+- [ ] Play through representative runs with human players.
 
 ## Chapter I — What works today
 
@@ -94,13 +95,13 @@ The following order is proposed. The exact boundary between Survival and Buildin
 
 ## Development history
 
-| Milestone                       | What changed                                                                                                                                                            |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Trading and travel              | The neighborhood map gained colors and borders. Travel evolved from direct connections only to discovery followed by distance-priced trips along the route network.     |
-| Survival and market information | Debt, random encounters, cargo profit hints and local market memory gave players more reasons to plan trips. Independent market cycles replaced synchronized changes.   |
-| Balance and recovery            | Simulation work exposed same-market arbitrage and dominant routes. Pricing, carrying capacity and recovery options changed. Weekly collections added shorter deadlines. |
-| Browser foundations             | Simulation and presentation were separated, local saves gained versioning, and Bulgarian joined English.                                                                |
-| Graphic novel redesign          | The Brooklyn experiment informed map effects. Market, Travel, log, cargo, encounters and results received a shared visual style and interaction pass.                   |
+| Milestone                       | What changed                                                                                                                                                                                                                      |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trading and travel              | The neighborhood map gained colors and borders. Travel evolved from direct connections only to discovery followed by distance-priced trips along the route network.                                                               |
+| Survival and market information | Debt, random encounters, cargo profit hints and local market memory gave players more reasons to plan trips. Independent market cycles replaced synchronized changes.                                                             |
+| Balance and recovery            | Simulation work exposed same-market arbitrage and dominant routes. Pricing, carrying capacity and recovery options changed. Weekly collections added shorter deadlines.                                                           |
+| Browser foundations             | Simulation and presentation were separated, local saves gained versioning, and Bulgarian joined English.                                                                                                                          |
+| Graphic novel redesign          | The Brooklyn experiment informed map effects. Market, Travel, log, cargo, encounters and results received a shared visual style and interaction pass. Market banners and trade controls were refined for readability and density. |
 
 ## Keeping this document current
 

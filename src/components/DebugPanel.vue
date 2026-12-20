@@ -58,7 +58,7 @@ function addMoney(event: MouseEvent) {
 
 const confirmingReset = ref(false);
 function reset() {
-  game.reset();
+  if (!game.reset()) return;
   clicks = sequence = 0;
   previous = '';
   taunt.value = null;

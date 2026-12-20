@@ -7,7 +7,7 @@ import { useGameStore } from 'stores/game';
 import { tradeQuote } from 'domain/pricing';
 import { money } from 'src/presentation/format';
 import DestinationArt from './DestinationArt.vue';
-import collectorUrl from 'src/assets/events/collector.jpg';
+import collectorUrl from 'src/assets/events/collector.webp';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
 
@@ -37,9 +37,8 @@ const cargoValue = computed(() =>
 
 function proceed() {
   if (lost.value) {
-    game.reset();
-    void router.replace('/market');
-    window.scrollTo(0, 0);
+    void router.replace('/new');
+    return;
   }
   visible.value = false;
 }

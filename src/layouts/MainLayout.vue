@@ -12,6 +12,7 @@ import DebugPanel from 'components/DebugPanel.vue';
 
 const game = useGameStore();
 const headerHeight = ref(0);
+const development = import.meta.env.DEV;
 </script>
 
 <template>
@@ -34,7 +35,7 @@ const headerHeight = ref(0);
           <ActionsBox />
           <CargoHold />
           <DebtBox />
-          <DebugPanel />
+          <DebugPanel v-if="development" />
         </aside>
       </div>
     </q-page-container>

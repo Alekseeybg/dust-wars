@@ -25,7 +25,7 @@ Start a fresh campaign in an isolated browser profile. Capture the build, rules,
 5. For a separate recovery session, invite a risky purchase or early overpayment. Record the first available recovery action and days until trading resumes.
 6. At repayment or defeat, ask where the run became easier, whether the ending felt fair and what the player would change on a second run.
 
-After difficulty selection lands, compare first-time and returning players separately. Record the chosen preset. Do not combine 90-day legacy runs with 60-day Normal. Ask about readability, challenge and enjoyment independently.
+Compare first-time and returning players separately. Record the chosen preset. Do not combine 90-day legacy runs with 60-day Normal. Ask about readability, challenge and enjoyment independently.
 
 ## Session record
 

@@ -32,11 +32,15 @@ Commands mutate the supplied state synchronously. Read-only queries such as plan
 
 Travel deducts the fare and sets the destination before the daily update. The update applies interest, advances the day, clears the order price snapshot, processes collection reminders and updates markets. Arrival then records the trip and rolls an encounter. Normal waiting and emergency work use the same daily update without an arrival roll.
 
-Campaign rules are copied and frozen on creation and load. Debt, deadline, interest and collection terms travel with the save. Other economy constants are shared across campaigns. The current browser defaults remain $15,000 and 90 days. The simulation owns no clock, storage, navigation or Vue lifecycle. It uses a supplied seed. Keep IDs, random draw order, rounding and command order stable when comparing engines.
+Campaign rules are copied and frozen on creation and load. Debt, deadline, interest and collection terms travel with the save. Other economy constants are shared across campaigns. The [difficulty data](../src/data/difficulties.ts) supplies debt and deadline for new campaigns. The engine fallback stays at 90 days for old saves and existing simulation callers. The simulation owns no clock, storage, navigation or Vue lifecycle. It uses a supplied seed. Keep IDs, random draw order, rounding and command order stable when comparing engines.
 
 Gameplay distance uses travelX and travelY in src/data/cities.ts. For new artwork edit src/pages/map/markers.ts and districts.ts. Marker positions have no effect on fares.
 
 ## Saves and events
+
+The root menu and /new sit outside MainLayout. The router opens gameplay only after the store has a valid campaign and has claimed the save slot. New Game writes the candidate before installing it. A damaged or unsupported file remains available to download until replacement is confirmed. The active game blocks play on write failure and offers a retry.
+
+The [storage service](../src/services/gameStorage.ts) holds a Web Lock during gameplay when available. It compares the stored string before each write, including legacy files without a revision. The optional revision is envelope metadata. Storage events signal conflicts. Browsers without Web Locks have stale-write detection but cannot guarantee exclusion for exactly simultaneous writes.
 
 Version 4 stores the campaign, its rules and an append-only event history. Events use IDs, amounts and outcomes. Keep their payloads independent of mutable market data. The log presenter caches each language separately. Changing the language rerenders the current campaign without modifying it. Pending encounters and collection history survive reload. A dismissed panel, discovery recap and cargo review mode are temporary. Reloading an unpaid collection brings the collector back.
 

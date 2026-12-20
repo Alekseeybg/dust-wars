@@ -25,7 +25,7 @@ Source: [design baseline §4](Power_Above_All_Game_Design_v2.0_Compact.pdf). The
 | Very Hard       | $25,000 |   60 |      31% |    78% |      33% |
 | Hardcore        | $25,000 |   45 |      12% |    40% |       9% |
 
-The browser still defaults to $15,000 over 90 days. At $20,000 over 75 days the alternative yielded 67% Everyday, 98% Expert and 91% Recovery. Diversified strategies went from 17% without regular extra payments to 80% with them. At $25,000 over 30 days even Expert reached only 5.5%.
+The browser default at the time was $15,000 over 90 days. New Game now defaults to 60 days for the same debt. At $20,000 over 75 days the alternative yielded 67% Everyday, 98% Expert and 91% Recovery. Diversified strategies went from 17% without regular extra payments to 80% with them. At $25,000 over 30 days even Expert reached only 5.5%.
 
 ## Reproducing the grid
 

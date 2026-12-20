@@ -8,13 +8,15 @@ See the [development roadmap](ROADMAP.md) for current work, completed features a
 
 ## Screenshots
 
-Plan a route across nine neighborhoods while the clock ticks on a 90-day debt. Select a screenshot to view it at full size.
+Choose a deadline and plan a route across nine neighborhoods. Select a screenshot to view it at full size.
+
+[![New Game with five difficulty options and Normal selected](docs/screenshots/new-game.jpg)](docs/screenshots/new-game.jpg)
 
 [![Travel map showing the route from Staten Island through Brooklyn and Queens to Long Island](docs/screenshots/travel.jpg)](docs/screenshots/travel.jpg)
 
-| Market and cargo                                                                                                                 | Street encounter                                                                                                                      |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| [![Staten Island market prices, trading controls and cargo inventory](docs/screenshots/market.jpg)](docs/screenshots/market.jpg) | [![Street robbery with three choices affecting cash, health or heat](docs/screenshots/encounter.jpg)](docs/screenshots/encounter.jpg) |
+| Market and cargo                                                                                                                             | Street encounter                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [![Bronx market prices, compact trading controls, cargo inventory and Street Log](docs/screenshots/market.jpg)](docs/screenshots/market.jpg) | [![Street robbery with three choices affecting cash, health or heat](docs/screenshots/encounter.jpg)](docs/screenshots/encounter.jpg) |
 
 ## Project documentation
 
@@ -29,9 +31,9 @@ Plan a route across nine neighborhoods while the clock ticks on a 90-day debt. S
 
 ## Playing Survival
 
-You start in the Bronx with $3,000 cash, a 40g cargo hold and a $15,000 loan.
-Clear the balance by the end of day 90 while keeping up with weekly collections.
-Make payments in the Debt panel.
+Select **New Game**, choose a [difficulty](ROADMAP.md#new-game-and-difficulty) and press **Start game**. Normal starts in the Bronx with $3,000 cash, a 40g cargo hold and a $15,000 loan due by the end of day 60. Use the Debt panel to keep up with weekly collections.
+
+Choose **Continue** to resume a saved campaign. Select the Dust Wars logo during play to return to the menu. Starting over requires confirmation when a save exists. After defeat, **Start new run** returns to difficulty selection.
 
 - Open Cargo Hold to compare purchase prices and neighborhoods. The Street Log records where each new purchase and sale took place, along with any realized gain or loss.
 - Drag the title bar or resize the expanded Cargo Hold and Street Log windows to keep them alongside the market.
@@ -45,9 +47,9 @@ Use the UK and Bulgarian flags in the header to switch between English and Bulga
 ## Local saves
 
 There is no backend, account system or telemetry. Game state is saved to
-localStorage after trades, day advancement, debug actions and reset. The
-current save key is dust-wars:save and the format version is 4. Version 3 saves retain their existing English log entries. The page
-loads Inter, Barlow Condensed and Oswald through Google Fonts. Uncached web fonts need internet access. Gameplay and persistence do not need a server API.
+localStorage when a campaign starts and after successful gameplay actions. The save key is dust-wars:save. Version 4 also accepts version 3 saves with their existing English log entries. Older 90-day campaigns retain their terms. Use one gameplay tab at a time. If a save fails, keep the page open and retry. Download a copy of an unreadable save before replacing it.
+
+The game serves Inter, Barlow Condensed and Oswald locally. Gameplay and persistence do not need a server API.
 
 ## Setup
 
@@ -131,19 +133,19 @@ All revealed districts remain reachable from anywhere for the rest of the run.
 Travel takes one day. Fares use estimated map distance, at $5 plus $4
 per mile, rounded to the nearest $5 and capped at $100. Older saves recover
 visited districts from market history.
-New runs have 40g of cargo space. Before day 90, players in Survival with
+New runs have 40g of cargo space. Before the final day, players in Survival with
 an empty hold and less than $200 can work a street job for $100 and one day.
 See [Survival balance decisions and simulations](docs/survival-balance.md).
 
 Each new day, including travel, adds 1% interest to outstanding debt, rounded
 to the nearest dollar with a $1 minimum. Pay any whole-dollar amount from
-the Debt panel. Day 90 is the last day to trade locally and repay the loan.
+the Debt panel. The deadline is the last day to trade locally and repay the loan.
 Ending it with debt ends the run. Clearing the balance opens the Building
 phase with unrestricted trading and no deadline.
 
 ## Weekly collections
 
-During Survival the loan shark collects $100 on day 7. Each week adds $50 through day 84, for a maximum of $4,500 in scheduled payments. Payments reduce the loan. Voluntary payments count toward the current week only. The remaining balance is still due on day 90.
+During Survival the loan shark collects $100 on day 7. Each week adds $50, with collections scheduled strictly before the deadline. Payments reduce the loan. Voluntary payments count toward the current week only. The remaining balance is still due on the final day.
 
 The Debt panel tracks weekly credit. The Street Log gives two days of notice, and the market warns before a purchase leaves too little cash for an imminent payment. Settle on collection day, sell cargo locally first, take one extra day once per run or accept a miss. Extensions leave later dates unchanged.
 
@@ -175,7 +177,7 @@ An unresolved encounter is saved on arrival. Choices and outcomes survive a
 reload, and the Street Log records each resolution. Encounter cargo uses
 the actual purchase price (zero for recovered goods) in the FIFO ledger.
 
-Banking and profile screens are unfinished. The Debug panel is available during development.
+Banking and profile screens are unfinished. The Debug panel is available only in development builds.
 Its cash button adds $2,000 directly to the saved campaign. Avoid it during balance playthroughs.
 
 The [refactor review](docs/refactor-review.md) and [UI review](docs/ui-review.md) are historical snapshots. See [known issues](docs/KNOWN_ISSUES.md) for current risks.

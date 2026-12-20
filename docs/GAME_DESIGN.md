@@ -1,6 +1,6 @@
 # Power Above All · Game design
 
-Living design reference · 19 December 2026
+Living design reference · 20 December 2026
 
 The player starts as a trader with a debt and eventually runs an organization. Each chapter changes the decisions the player makes. A larger inventory alone should never stand in for progression.
 
@@ -9,6 +9,10 @@ Use the [roadmap](../ROADMAP.md) for delivery status, [economy](GAME_ECONOMY.md)
 ## Chapter I — Dust Wars
 
 **Playable today.** Clear the loan before the deadline while keeping enough cash for travel, inventory and collections. The central decision is how much working capital to keep when every outstanding dollar accrues interest.
+
+### Starting and returning
+
+The main menu offers New Game and, when a campaign exists, Continue or View results. The [difficulty selector](../ROADMAP.md#new-game-and-difficulty) defaults to Normal and previews the debt and deadline. It creates a save only on Start game. Replacing an existing save requires confirmation. The logo returns to the menu. After defeat, Start new run opens the same selector.
 
 ### A day in Survival
 

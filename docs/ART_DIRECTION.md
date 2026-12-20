@@ -1,10 +1,12 @@
 # Power Above All · Art direction
 
-Current visual reference · 19 December 2026
+Current visual reference · 20 December 2026
 
 The approved direction is a gritty New York crime graphic novel. Use the existing Market, especially its illustrated banner and sidebars, and Travel as the style references. Preserve the generated logo and existing artwork during UI changes unless a replacement is requested.
 
-[Market and cargo](screenshots/market.jpg) · [Travel and destination](screenshots/travel.jpg) · [Street robbery](screenshots/encounter.jpg) · [Logo notes](logo.md)
+[New Game](screenshots/new-game.jpg) · [Market and cargo](screenshots/market.jpg) · [Travel and destination](screenshots/travel.jpg) · [Street robbery](screenshots/encounter.jpg) · [Logo notes](logo.md)
+
+The campaign menu uses the Bronx skyline, protagonist, original seal and a tilted gold masthead. The illustration moves above the choices on narrow screens. Serve local English and Cyrillic font subsets with their licenses. Preserve the PNG and JPEG originals alongside optimized WebP derivatives, including full-resolution map textures.
 
 ## Illustration
 
@@ -39,6 +41,8 @@ The [design tokens](../src/css/tokens.scss) define the palette. Keep forms and r
 Use Barlow Condensed with Oswald for Cyrillic display text, Inter for prose and the existing mono style for aligned values. Keep translated text in UI layers. Money stays in US dollars. Use [shared components](../src/css/components) for framing, controls, tooltips, scrollbars and dialogs.
 
 - Center the Market title over its location. Keep Buy and Sell next to their quantity controls. Use the same brush silhouette for navigation hover and selection.
+- Keep the Market and sidebar illustrations compact so more of the trading table and Street Log fit on screen. Use muted moss and wine fills with visible borders for trade buttons, and subdued amber for Travel. Keep the market price in one column and give Buy and Sell independent quantity steppers with visible 1, +10 and MAX shortcuts. Display available order totals on compact trade buttons, and disable unavailable actions.
+- Display price trends as signed percentages, using muted gold for rises and neutral gray for falls. The percentage also opens price history when available. Heat segments progress from amber through orange to red at higher levels.
 - Keep log entries static, comfortably spaced and separated once. Filters can react to hover. The reading rows should not.
 - Keep keyboard focus distinct, align pointers after resizing, and keep disabled controls visually quiet. Never hide a consequence behind color alone.
 - Keep interaction feedback brief. The current press releases in 130 ms, dialogs transition in 180 ms and panels enter in 200 ms. Respect reduced motion. Economy actions must never wait for decorative effects.

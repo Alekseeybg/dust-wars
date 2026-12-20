@@ -1,5 +1,5 @@
 import { acceptHMRUpdate, defineStore } from 'pinia';
-import { computed, reactive, ref, toRefs } from 'vue';
+import { computed, reactive, ref, toRefs, onScopeDispose } from 'vue';
 import type { CityId, DrugId, TradeDirection, TradeResult } from 'types';
 import type { Arrival, EncounterOutcome } from 'domain/events';
 import { getCity } from 'data/cities';
@@ -8,19 +8,33 @@ import * as engine from 'domain/engine';
 import { weeklyPayment } from 'domain/collections';
 import { groupCargo, heldQty, totalHeld } from 'domain/cargo';
 import { isFinalDay, nextInterest } from 'domain/debt';
-import { loadGame, saveGame, clearSave } from 'src/services/gameStorage';
+import {
+  campaignSlot,
+  SAVE_KEY,
+  type SaveProblem,
+  type SaveStatus,
+} from 'src/services/gameStorage';
+import type { CampaignSave } from 'src/services/campaignSave';
+import { normal, type Difficulty } from 'data/difficulties';
 import { outcomeMessage } from 'src/presentation/encounters';
 import { createLogPresenter, logCategory } from 'src/presentation/log';
 
 export type Discovery = Arrival & {
   encounter?: { id: EncounterOutcome['id']; message: string };
 };
-const fresh = () => createGame(Date.now() >>> 0);
+function fresh({ startingDebt, deadline }: Difficulty, seed = Date.now() >>> 0) {
+  return createGame(seed, { startingDebt, deadline });
+}
 
 export const useGameStore = defineStore('game', () => {
-  const saved = loadGame();
-  const state = reactive(saved?.state ?? fresh());
-  const previousLog = ref(saved?.previousLog ?? []);
+  const slot = campaignSlot();
+  const status = ref<SaveStatus>('empty');
+  const problem = ref<SaveProblem | null>(null);
+  const playing = ref(false);
+  const pending = ref(false);
+  // Keep the reactive fields stable across replacements. No campaign is playable until opened.
+  const state = reactive(fresh(normal, 0));
+  const previousLog = ref<CampaignSave['previousLog']>([]);
   const presentEvent = createLogPresenter();
   const discovery = ref<Discovery | null>(null);
   const reviewing = ref(false);
@@ -28,9 +42,87 @@ export const useGameStore = defineStore('game', () => {
   const collecting = computed(() => !!weekly.value?.dueNow && !reviewing.value);
   const cargoUsed = computed(() => totalHeld(state.cargoLots));
 
-  function persist() {
-    saveGame({ state, previousLog: previousLog.value });
+  function install(save: CampaignSave) {
+    Object.assign(state, save.state);
+    previousLog.value = save.previousLog;
+    discovery.value = null;
+    reviewing.value = false;
+    status.value = 'ready';
   }
+
+  function refresh() {
+    if (playing.value || pending.value) return;
+    const saved = slot.read();
+    status.value = saved.status;
+    problem.value = null;
+    if (saved.campaign) {
+      try {
+        // Resolve event references before an imported history reaches the log.
+        if (!saved.campaign.state.events.every((event) => presentEvent(event)))
+          throw new Error('Invalid event');
+        install(saved.campaign);
+      } catch {
+        status.value = 'invalid';
+      }
+    }
+  }
+  refresh();
+
+  async function openCampaign(difficulty?: Difficulty) {
+    if (playing.value) return true;
+    if (
+      pending.value ||
+      status.value === 'unavailable' ||
+      (!difficulty && status.value !== 'ready')
+    )
+      return false;
+    pending.value = true;
+    try {
+      problem.value = await slot.claim();
+      if (problem.value) return false;
+      if (difficulty) {
+        const next = { state: fresh(difficulty), previousLog: [] };
+        problem.value = slot.write(next);
+        if (problem.value) {
+          slot.close();
+          return false;
+        }
+        install(next);
+      }
+      playing.value = true;
+      return true;
+    } finally {
+      pending.value = false;
+    }
+  }
+  function leave() {
+    slot.close();
+    playing.value = false;
+    refresh();
+  }
+  function persist() {
+    if (!playing.value) return;
+    problem.value = slot.write({ state, previousLog: previousLog.value });
+  }
+  function storageChanged(event: StorageEvent) {
+    if (event.key !== null && event.key !== SAVE_KEY) return;
+    const issue = slot.check();
+    if (issue) problem.value = issue;
+  }
+  function restorePage(event: PageTransitionEvent) {
+    if (!event.persisted) return;
+    if (playing.value) window.location.reload();
+    else refresh();
+  }
+  window.addEventListener('storage', storageChanged);
+  window.addEventListener('pagehide', slot.close);
+  window.addEventListener('pageshow', restorePage);
+  onScopeDispose(() => {
+    slot.close();
+    window.removeEventListener('storage', storageChanged);
+    window.removeEventListener('pagehide', slot.close);
+    window.removeEventListener('pageshow', restorePage);
+  });
   function requestCollection() {
     if (!weekly.value?.dueNow) return false;
     reviewing.value = false;
@@ -79,13 +171,23 @@ export const useGameStore = defineStore('game', () => {
     return message;
   }
   function reset() {
-    clearSave();
-    Object.assign(state, fresh());
-    previousLog.value = [];
-    finishTurn();
+    if (!playing.value) return false;
+    const next = { state: fresh(normal), previousLog: [] };
+    problem.value = slot.write(next);
+    if (!problem.value) install(next);
+    return !problem.value;
   }
   return {
     ...toRefs(state),
+    status,
+    problem,
+    playing,
+    pending,
+    refresh,
+    openCampaign,
+    leave,
+    retrySave: persist,
+    backup: slot.backup,
     discovery,
     weekly,
     collecting,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { compactMoney } from 'src/presentation/format';
+import { compactMoney, percentage } from 'src/presentation/format';
 import { t } from 'src/presentation/i18n';
 
 import { computed, ref, watchEffect } from 'vue';
@@ -24,6 +24,10 @@ const trendLabel = computed<Record<PriceTrend, string>>(() => ({
   flat: t('Price is holding steady'),
 }));
 const hasHistory = computed(() => props.history.length >= 2);
+const changeLabel = computed(() => percentage(props.row.priceChange));
+const trendTitle = computed(() =>
+  t('{change} since the last market update', { change: changeLabel.value }),
+);
 const historyTrigger = ref<HTMLButtonElement>();
 const historyHeading = ref<HTMLDivElement>();
 
@@ -118,42 +122,16 @@ const historyRows = computed(() =>
             ><span :key="props.row.price">{{ compactMoney(props.row.price) }}</span></Transition
           ></span
         >
-        <span
-          class="row__trend"
-          :class="`row__trend--${props.row.trend}`"
-          role="img"
-          :aria-label="trendLabel[props.row.trend]"
-        >
-          <svg v-if="props.row.trend === 'up'" viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M6 1.25 10.5 5.75H7.5V11h-3V5.75H1.5L6 1.25Z" />
-          </svg>
-          <svg v-else-if="props.row.trend === 'down'" viewBox="0 0 12 12" aria-hidden="true">
-            <path d="m6 10.75-4.5-4.5h3V1h3v5.25h3l-4.5 4.5Z" />
-          </svg>
-          <svg v-else viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M1.25 4.5h9.5v3h-9.5z" />
-          </svg>
-        </span>
-
         <button
           ref="historyTrigger"
-          class="row__history-trigger"
+          class="row__history-trigger mono"
+          :class="`row__trend--${row.trend}`"
           type="button"
           :disabled="!hasHistory"
-          :aria-label="
-            hasHistory
-              ? t('View price history')
-              : t('Price history will appear after the market changes')
-          "
-          :title="
-            hasHistory
-              ? t('View price history')
-              : t('Price history will appear after the market changes')
-          "
+          :aria-label="`${trendLabel[row.trend]}. ${trendTitle}. ${hasHistory ? t('View price history') : t('Price history will appear after the market changes')}`"
+          :title="`${trendTitle}. ${hasHistory ? t('View price history') : t('Price history will appear after the market changes')}`"
         >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="m9.15 1.5-5.3 6.1h3.4L6.85 14.5l5.3-6.1h-3.4l.4-6.9Z" />
-          </svg>
+          {{ changeLabel }}
 
           <QMenu
             v-if="hasHistory"
@@ -219,7 +197,7 @@ const historyRows = computed(() =>
   grid-template-columns: var(--cols);
   column-gap: 0;
   align-items: center;
-  min-height: calc(55px + 4 * var(--desktop-step));
+  min-height: calc(44px + 4 * var(--desktop-step));
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.022), transparent 56%),
@@ -317,7 +295,7 @@ const historyRows = computed(() =>
     mask-image: linear-gradient(110deg, #000, transparent 76%);
     pointer-events: none;
   }
-  padding: 6px var(--sp-3) 6px var(--sp-2);
+  padding: 3px var(--sp-3) 3px var(--sp-2);
   min-width: 0;
 }
 
@@ -377,7 +355,7 @@ const historyRows = computed(() =>
   flex-direction: column;
   justify-content: center;
   gap: 5px;
-  padding: 7px var(--sp-3) 10px;
+  padding: 4px var(--sp-3) 7px;
   line-height: 1;
 }
 
@@ -402,41 +380,28 @@ const historyRows = computed(() =>
   text-shadow: 0 0 12px rgba(212, 168, 96, 0.35);
 }
 
-.row__trend {
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  line-height: 1;
-}
-
-.row__trend svg {
-  width: var(--fs-value);
-  height: var(--fs-value);
-  fill: currentColor;
-}
-
 .row__trend--up {
-  color: var(--wine-soft);
+  color: var(--gold-soft);
 }
 
 .row__trend--down {
-  color: var(--forest-soft);
+  color: #b6b4af;
 }
 
 .row__trend--flat {
-  color: var(--muted-2);
+  color: var(--muted);
 }
 
 .row__history-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 22px;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  color: var(--gold);
+  min-width: 39px;
+  min-height: 22px;
+  padding: 2px 3px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  white-space: nowrap;
   background: rgba(0, 0, 0, 0.19);
   border: 1px solid rgba(214, 204, 184, 0.1);
   border-radius: 5px;
@@ -445,12 +410,6 @@ const historyRows = computed(() =>
     color var(--t-fast),
     background var(--t-fast),
     border-color var(--t-fast);
-}
-
-.row__history-trigger svg {
-  width: 13px;
-  height: 13px;
-  fill: currentColor;
 }
 
 .row__history-trigger:hover:not(:disabled),
@@ -462,7 +421,8 @@ const historyRows = computed(() =>
 }
 
 .row__history-trigger:disabled {
-  color: var(--muted-2);
+  background: transparent;
+  border-color: transparent;
   cursor: not-allowed;
 }
 
@@ -533,11 +493,11 @@ const historyRows = computed(() =>
 }
 
 .price-history__delta--up {
-  color: var(--wine-soft);
+  color: var(--gold-soft);
 }
 
 .price-history__delta--down {
-  color: var(--forest-soft);
+  color: #b6b4af;
 }
 
 .price-history__delta--flat {
@@ -635,7 +595,7 @@ const historyRows = computed(() =>
 }
 @media (max-width: 520px) {
   .row {
-    grid-template-columns: 12px minmax(0, 1fr) 34px 94px;
+    grid-template-columns: 12px minmax(0, 1fr) 34px 104px;
     column-gap: 8px;
     padding: 9px 6px;
     row-gap: 5px;

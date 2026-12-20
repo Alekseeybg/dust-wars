@@ -13,21 +13,14 @@ const props = withDefaults(
   },
 );
 
-function bounded(value: number): number {
-  return clamp(value, props.min, props.max);
-}
-
-function decrement() {
-  model.value = bounded(model.value - 1);
-}
-
-function increment() {
-  model.value = bounded(model.value + 1);
+function step(delta: number) {
+  const value = model.value;
+  const rounded = delta > 0 ? Math.floor(value) : Math.ceil(value);
+  model.value = Number.isFinite(value) ? clamp(rounded + delta, props.min, props.max) : props.min;
 }
 
 function onInput(event: Event) {
-  const raw = Number((event.target as HTMLInputElement).value);
-  model.value = bounded(Number.isFinite(raw) ? Math.floor(raw) : props.min);
+  model.value = (event.target as HTMLInputElement).valueAsNumber;
 }
 </script>
 
@@ -38,7 +31,7 @@ function onInput(event: Event) {
       type="button"
       :disabled="disabled || model <= min"
       :aria-label="t('Decrease quantity')"
-      @click="decrement"
+      @click="step(-1)"
     >
       −
     </button>
@@ -47,7 +40,10 @@ function onInput(event: Event) {
       :disabled="disabled"
       type="number"
       :aria-label="t(label)"
-      :value="model"
+      :value="Number.isFinite(model) ? model : ''"
+      required
+      inputmode="numeric"
+      step="1"
       :min="min"
       :max="max"
       @input="onInput"
@@ -57,7 +53,7 @@ function onInput(event: Event) {
       type="button"
       :disabled="disabled || model >= max"
       :aria-label="t('Increase quantity')"
-      @click="increment"
+      @click="step(1)"
     >
       +
     </button>
@@ -144,6 +140,10 @@ function onInput(event: Event) {
   border-right: 1px solid rgba(214, 204, 184, 0.07);
   appearance: textfield;
   -moz-appearance: textfield;
+}
+
+.qty__input:user-invalid {
+  color: var(--ember);
 }
 
 .qty__input::-webkit-outer-spin-button,

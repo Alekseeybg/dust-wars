@@ -2,6 +2,15 @@ import { computed } from 'vue';
 import { locale } from './locale';
 
 const numbers = computed(() => new Intl.NumberFormat(locale.value));
+const percentages = computed(
+  () =>
+    new Intl.NumberFormat(locale.value, {
+      style: 'percent',
+      signDisplay: 'exceptZero',
+      maximumFractionDigits: 1,
+    }),
+);
+export const percentage = (value: number) => percentages.value.format(value);
 const distances = computed(
   () => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
 );

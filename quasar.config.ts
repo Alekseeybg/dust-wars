@@ -6,7 +6,7 @@ const projectRoot = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(() => ({
   css: ['app.scss'],
-  extras: ['roboto-font', 'material-icons'],
+  extras: ['material-icons'],
   build: {
     alias: {
       src: resolve(projectRoot, 'src'),
@@ -39,7 +39,7 @@ export default defineConfig(() => ({
   },
   devServer: { open: true },
   framework: {
-    plugins: ['Notify', 'Dialog'],
+    plugins: ['Notify'],
     config: {
       dark: true,
     },

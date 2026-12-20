@@ -9,7 +9,7 @@ import { notify } from 'src/presentation/notify';
 import { useGameStore } from 'stores/game';
 import { headline } from 'src/presentation/markets';
 import { DRUGS } from 'data/drugs';
-import { supplyAt, supplyPressure } from 'domain/pricing';
+import { marketPriceChange, supplyAt, supplyPressure } from 'domain/pricing';
 import { CONFIG } from 'data/config';
 
 import type { DrugId, PricePoint } from 'types';
@@ -49,6 +49,7 @@ const rows = computed<MarketRow[]>(() => {
       drug,
       price: snapshot.prices[drug.id],
       trend: snapshot.trends[drug.id],
+      priceChange: marketPriceChange(game, drug.id),
       held: game.heldQty(drug.id),
       pressure: supplyPressure(supplyLevel),
       defaultOrder: index,
@@ -159,7 +160,7 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
     <DiscoveryDialog v-if="game.discovery && !game.pendingEncounter" :trip="game.discovery" />
     <Panel class="market-panel" :title="t('Market')" :subtitle="t(city.name)">
       <template #header>
-        <DestinationArt class="market-scene" :city="city.id" />
+        <DestinationArt priority class="market-scene" :city="city.id" />
         <SectionHeading class="market-banner" :title="t('Market')" :subtitle="t(city.name)">
           <template #subtitle-icon>
             <svg class="market-panel__location-icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -296,12 +297,16 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
   position: absolute;
   inset: 0;
   aspect-ratio: auto;
-  background-position: center 36%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 36%;
 }
 .market-banner {
   position: relative;
   isolation: isolate;
-  min-height: clamp(104px, 15cqw, 208px);
+  min-height: clamp(84px, 10cqw, 140px);
+  padding-block: 10px;
   overflow: hidden;
   background: var(--print-grain), linear-gradient(0deg, #0304067d, transparent 30%, #0002);
   &::before {
@@ -309,7 +314,7 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
     position: absolute;
     inset: 0 auto 0 -3%;
     width: 32%;
-    background: url('../../assets/market/protagonist.png') center 19% / cover no-repeat;
+    background: url('../../assets/market/protagonist.webp') center 19% / cover no-repeat;
   }
   :deep(.section-heading__titles) {
     position: relative;
@@ -336,7 +341,7 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
     }
   }
   :deep(.section-heading__title) {
-    font: 800 clamp(38px, 8cqw, 112px)/0.98 var(--display);
+    font: 800 clamp(32px, 5.6cqw, 78px)/0.98 var(--display);
     transform: skewX(-8deg);
     color: #ffefcf;
     padding: 0;
@@ -347,7 +352,7 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
   }
   :deep(.section-heading__subtitle) {
     color: #ffca66;
-    font-size: clamp(14px, 1.9cqw, 24px);
+    font-size: clamp(13px, 1.55cqw, 20px);
     font-weight: 700;
     padding-bottom: 4px;
   }
@@ -426,9 +431,9 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
 }
 
 .drugs {
-  --cols: 24px minmax(100px, 1fr) calc(54px + 6 * var(--desktop-step))
-    calc(110px + 10 * var(--desktop-step))
-    repeat(2, minmax(390px, calc(390px + 34 * var(--desktop-step))));
+  --cols: 24px minmax(148px, 1fr) calc(54px + 6 * var(--desktop-step))
+    calc(120px + 10 * var(--desktop-step))
+    repeat(2, minmax(330px, calc(340px + 30 * var(--desktop-step))));
   margin: -18px;
 }
 
@@ -443,7 +448,7 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
   grid-template-columns: var(--cols);
   column-gap: 0;
   align-items: stretch;
-  min-height: 46px;
+  min-height: 38px;
   padding: 0 8px;
   font: 800 calc(16px + var(--desktop-step))/1 var(--display);
   letter-spacing: 0.09em;
@@ -498,11 +503,15 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
 }
 
 .drugs__head-cell--product {
-  padding: 0;
-  letter-spacing: 0.06em;
+  padding: 3px 4px;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-content: center;
+  letter-spacing: 0.025em;
 }
 .drugs__head-cell--product .drugs__sort-button {
-  padding-inline: 3px;
+  padding: 4px 5px;
+  min-height: 20px;
   gap: 3px;
 }
 
@@ -536,7 +545,7 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
 
 .drugs__head-cell.drugs__sort-button {
   width: 100%;
-  min-height: 46px;
+  min-height: 38px;
   border-radius: 0;
 }
 
@@ -573,7 +582,7 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
   padding: 6px;
   background: var(--bg-panel);
 }
@@ -587,7 +596,7 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
 
 @container market (width < 1110px) {
   .drugs {
-    --cols: 20px minmax(124px, 1fr) 48px 108px repeat(2, 300px);
+    --cols: 20px minmax(128px, 1fr) 48px 114px repeat(2, 290px);
   }
   .drugs__head {
     letter-spacing: 0.06em;

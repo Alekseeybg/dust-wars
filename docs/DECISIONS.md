@@ -17,16 +17,21 @@ Reviewed 19 December 2026. This record explains why a choice was made and when t
 | D09 | Keep the graphic novel illustrations and generated logo. Layer ink, halftone and motion over a quiet charcoal interface.                                           | The earlier photographic direction and permanently bright effects competed with gameplay information. Revisit density after accessibility feedback.    |
 | D10 | Keep Chapter I at neighborhood scale. The development-only Brooklyn experiment separates geometry, ownership and artwork.                                          | A citywide territorial overlay adds complexity before management exists. Revisit once Chapter II defines the decisions on that map.                    |
 
+## Campaign decisions implemented 20 December 2026
+
+- **D11 · Difficulty.** The five [presets](../ROADMAP.md#new-game-and-difficulty) were chosen after comparing debt and deadline combinations. Normal starts at $15,000 over 60 days. Legacy campaigns keep their deadlines. Keep the $20,000 / 75-day alternative for comparison if regular repayments matter too heavily. The $25,000 / 30-day challenge is optional and unapproved.
+
+- **D15 · New Game.** Use an explicit Continue menu at the root and resume valid gameplay links on refresh. One local save keeps the choice simple. Require confirmation and a successful write before replacing it, including after defeat. Revisit multiple slots if players need parallel campaigns.
+- **D16 · Delivery.** Use local font subsets and WebP derivatives of the original illustrations. In local Chrome the Market payload fell from about 6 MB to 1.7 MB. Keep the sources for future crops and review fine grain at full map zoom when re-encoding.
+
 ## Approved direction awaiting implementation
 
-- **D11 · Difficulty.** The five [presets](../ROADMAP.md#next-milestone--new-game-and-difficulty) were chosen after comparing debt and deadline combinations. Normal is planned at $15,000 over 60 days. The browser still starts at 90 days. Keep the $20,000 / 75-day alternative for comparison if regular repayments matter too heavily. The $25,000 / 30-day challenge is optional and unapproved.
 - **D12 · Progression.** The first Building milestone is delegated income from a useful asset and an employee. The path into Empire should depend on organizational growth. Revisit chapter boundaries after the first management loop is playable.
 
 ## Open decisions
 
 - **D13 · Engine.** Continue in the browser. The PDF proposes a later Unity evaluation. Timing, version and migration are uncommitted. Compare a representative UI, save restoration and seeded outcomes before deciding.
 - **D14 · Equipment.** Capacity, protection, information and travel benefits are candidates. Compare effects on recovery, profit per day and the value of route selection before choosing.
-- **D15 · New Game.** Direct resume and a Continue menu are both viable. Decide the return flow, save replacement warning and restart behavior before building the selector.
 
 ## Recording changes
 

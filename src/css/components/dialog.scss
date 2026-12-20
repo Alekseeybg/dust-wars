@@ -159,10 +159,10 @@
     }
   }
   &.dust-dialog--log {
-    --window-art: url('../../assets/market/log.jpg');
+    --window-art: url('../../assets/market/log.webp');
   }
   &.dust-dialog--cargo {
-    --window-art: url('../../assets/market/bag.jpg');
+    --window-art: url('../../assets/market/bag.webp');
     .section-heading::before {
       left: auto;
       right: 0;

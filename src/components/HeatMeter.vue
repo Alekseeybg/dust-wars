@@ -6,7 +6,6 @@ import { CONFIG } from 'data/config';
 
 const props = defineProps<{ level: number; max: number }>();
 
-const hot = computed(() => props.level >= CONFIG.HEAT_WARNING_LEVEL);
 const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < props.level));
 </script>
 
@@ -20,7 +19,6 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
     </div>
     <span
       class="meter"
-      :class="{ 'meter--hot': hot }"
       role="meter"
       :aria-label="t('Heat')"
       :aria-valuenow="level"
@@ -28,7 +26,16 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
       :aria-valuemax="max"
       :aria-valuetext="t('{level} out of {max}', { level: level, max: max })"
     >
-      <span v-for="(on, i) in pips" :key="i" class="meter__pip" :class="{ 'is-on': on }" />
+      <span
+        v-for="(on, i) in pips"
+        :key="i"
+        class="meter__pip"
+        :class="{
+          'is-on': on,
+          'is-warm': i >= CONFIG.HEAT_WARNING_LEVEL - 3,
+          'is-hot': i >= CONFIG.HEAT_WARNING_LEVEL - 1,
+        }"
+      />
     </span>
   </div>
 </template>
@@ -84,13 +91,17 @@ const pips = computed(() => Array.from({ length: props.max }, (_, i) => i < prop
     border-color var(--t-med);
 }
 .meter__pip.is-on {
-  background: linear-gradient(180deg, #f1c773, #c58b32);
-  border-color: rgba(239, 179, 79, 0.65);
+  background: linear-gradient(180deg, #c8a05b, #9d7637);
+  border-color: #d3a75c99;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
-.meter--hot .meter__pip.is-on {
-  background: var(--header-coral, #dc877a);
-  border-color: var(--header-coral, #dc877a);
+.meter__pip.is-on.is-warm {
+  background: linear-gradient(180deg, #d88d56, #a75a35);
+  border-color: #d88d5699;
+}
+.meter__pip.is-on.is-hot {
+  background: linear-gradient(180deg, #d67566, #a14238);
+  border-color: #d6756699;
 }
 @container (width < 140px) {
   .heat__head:lang(bg) {

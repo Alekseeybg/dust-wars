@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import collectorUrl from 'src/assets/events/collector.jpg';
+import collectorUrl from 'src/assets/events/collector.webp';
 import { t } from 'src/presentation/i18n';
 
 import { computed, ref } from 'vue';

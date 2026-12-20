@@ -1,14 +1,14 @@
 # Game economy · Survival
 
-Browser implementation checked 19 December 2026. All prices and place-specific effects are fictional game values. See [configuration](../src/data/config.ts), [campaign rules](../src/domain/rules.ts) and [balance decisions](survival-balance.md). Proposed difficulty values live in the [roadmap](../ROADMAP.md#next-milestone--new-game-and-difficulty).
+Browser implementation checked 20 December 2026. All prices and place-specific effects are fictional game values. See [configuration](../src/data/config.ts), [campaign rules](../src/domain/rules.ts) and [balance decisions](survival-balance.md). Implemented difficulty values live in the [roadmap](../ROADMAP.md#new-game-and-difficulty).
 
 ## Cash, debt and time
 
-New runs start on day 1 in the Bronx with $3,000 cash, $15,000 debt, 40 g capacity, 50 health and zero heat. The deadline is day 90. Starting debt, deadline, interest and collection terms persist per campaign. Market constants are shared across runs.
+New runs start on day 1 in the Bronx with $3,000 cash, 40 g capacity, 50 health and zero heat. Normal starts with $15,000 debt due on day 60. Other presets change only debt and deadline. Starting debt, deadline, interest and collection terms persist per campaign. Market constants are shared across runs.
 
 - **Interest** applies once per elapsed day before the date advances. For a positive rate and outstanding balance, add the larger of $1 and the rounded balance times the daily rate. The default is 1%. A $500 repayment on day 1 leaves $14,500 owed and $145 interest at the next rollover.
 - **Payments** are positive whole dollars up to the smaller of cash and debt. They reduce debt immediately. No automatic living expenses apply.
-- **Collections** occur every seven days strictly before the deadline. Target for week w is $100 + $50 × (w − 1). Subtract this week's voluntary payments, floor at zero, then cap at remaining debt. No credit rolls into a later week. Day 7 through day 84 total $4,500 if all twelve targets apply.
+- **Collections** occur every seven days strictly before the deadline. Target for week w is $100 + $50 × (w − 1). Subtract this week's voluntary payments, floor at zero, then cap at remaining debt. No credit rolls into a later week. Normal has eight scheduled payments through day 56, totaling $2,200 before voluntary credits. Legacy 90-day campaigns have twelve through day 84, totaling $4,500.
 - **Example.** Paying $120 during week two leaves $30 due on day 14. The one available extension moves this to day 15. Week three still ends on day 21. A large voluntary repayment can satisfy the week without a visit.
 - **Failure** occurs on the fifth missed payment or when ending the final day with debt. A missed installment is already part of outstanding debt. Apply only the additional penalties below.
 
@@ -54,7 +54,7 @@ These are inputs to [district markets](../src/domain/markets.ts), not promises o
 - Example with an opening quote of $14 and unchanged underlying conditions. A 20 g purchase costs $280. Even if the next quote rises, immediately reselling pays at most $13 per gram, or $260. Splitting orders does not reset pressure.
 - [FIFO cargo](../src/domain/cargo.ts) merges consecutive purchases of the same product at the same price, place and day. Realized profit is proceeds less the purchase cost of units removed. Travel and interest remain separate expenses.
 - Full-holding hints use the absolute change against purchase cost. Zero change is even. Small is below 10%, moderate starts at 10%, big starts at 25%. Gains and losses use the same thresholds. Positive proceeds on zero-cost goods count as a big gain.
-- [History](../src/domain/history.ts) retains four changed price observations per product and neighborhood. Trends compare market factors at equal supply. The pressure indicator reflects player activity.
+- [History](../src/domain/history.ts) retains four changed price observations per product and neighborhood. The displayed trend percentage compares rounded spot prices from the latest two market conditions at equal supply, independent of the player's trading pressure. Select it to view recorded price history when available. The pressure indicator reflects player activity.
 
 ## Travel, incidents and recovery
 
