@@ -17,6 +17,8 @@ import {
 import type { CampaignSave } from 'src/services/campaignSave';
 import { normal, type Difficulty } from 'data/difficulties';
 import { outcomeMessage } from 'src/presentation/encounters';
+import type { EquipmentId } from 'data/equipment';
+import { equipmentPlan, type EquipmentAction } from 'domain/equipment';
 import { createLogPresenter, logCategory } from 'src/presentation/log';
 import {
   bankTransferLimit,
@@ -225,6 +227,21 @@ export const useGameStore = defineStore('game', () => {
     persist();
     return true;
   }
+  function changeEquipment(action: EquipmentAction, id: EquipmentId) {
+    if (
+      !playing.value ||
+      problem.value ||
+      !engine.changeEquipment(state, action, id, reviewing.value)
+    )
+      return false;
+    persist();
+    return true;
+  }
+  function requestRumor(city: CityId) {
+    if (!playing.value || problem.value || !engine.requestRumor(state, city)) return false;
+    persist();
+    return true;
+  }
   function dismissBankNotice() {
     if (!playing.value || problem.value || !state.bank.unlockNoticePending) return;
     state.bank.unlockNoticePending = false;
@@ -249,6 +266,10 @@ export const useGameStore = defineStore('game', () => {
     maxDeposit: computed(() => (collecting.value ? 0 : bankTransferLimit(state, 'deposit'))),
     maxWithdrawal: computed(() => (collecting.value ? 0 : bankTransferLimit(state, 'withdraw'))),
     bankTransfer,
+    equipmentQuote: (action: EquipmentAction, id: EquipmentId) =>
+      equipmentPlan(state, action, id, reviewing.value),
+    changeEquipment,
+    requestRumor,
     dismissBankNotice,
     city: computed(() => getCity(state.cityId)),
     tradeCount: computed(

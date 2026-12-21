@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useGameStore } from 'stores/game';
 import { CONFIG } from 'data/config';
 import { healthStatus } from 'domain/health';
@@ -12,9 +13,20 @@ import SectionHeading from 'components/SectionHeading.vue';
 import DestinationArt from 'components/DestinationArt.vue';
 import protagonist from 'src/assets/market/protagonist.webp';
 import SkillsPanel from './SkillsPanel.vue';
+import EquipmentPanel from './EquipmentPanel.vue';
 
 const game = useGameStore();
-const view = ref<'overview' | 'skills'>('overview');
+const route = useRoute();
+const router = useRouter();
+const views = ['overview', 'skills', 'equipment'] as const;
+const view = computed(() =>
+  route.query.view === 'skills' || route.query.view === 'equipment' ? route.query.view : 'overview',
+);
+const viewLabel = (id: (typeof views)[number]) =>
+  id === 'overview' ? t('Overview') : id === 'skills' ? t('Skills') : t('Equipment');
+function selectView(id: (typeof views)[number]) {
+  void router.replace({ query: id === 'overview' ? {} : { view: id } });
+}
 const rank = computed(() => reputationRank(game.reputation.points));
 const nextRank = computed(() => nextReputationRank(game.reputation.points));
 </script>
@@ -25,27 +37,26 @@ const nextRank = computed(() => nextReputationRank(game.reputation.points));
       <SectionHeading
         class="section-heading--ink"
         :title="t('Profile')"
-        :subtitle="view === 'overview' ? t('Player overview') : t('Character skills')"
+        :subtitle="
+          view === 'overview'
+            ? t('Player overview')
+            : view === 'skills'
+              ? t('Character skills')
+              : t('Equipment inventory')
+        "
       />
     </template>
     <nav class="profile-views" :aria-label="t('Profile sections')">
       <button
+        v-for="entry in views"
+        :key="entry"
         type="button"
         class="section-action profile-view"
-        :class="{ 'is-active': view === 'overview' }"
-        :aria-pressed="view === 'overview'"
-        @click="view = 'overview'"
+        :class="{ 'is-active': view === entry }"
+        :aria-pressed="view === entry"
+        @click="selectView(entry)"
       >
-        {{ t('Overview') }}
-      </button>
-      <button
-        type="button"
-        class="section-action profile-view"
-        :class="{ 'is-active': view === 'skills' }"
-        :aria-pressed="view === 'skills'"
-        @click="view = 'skills'"
-      >
-        {{ t('Skills') }}
+        {{ viewLabel(entry) }}
       </button>
     </nav>
     <div v-if="view === 'overview'" class="profile-content">
@@ -106,7 +117,7 @@ const nextRank = computed(() => nextReputationRank(game.reputation.points));
               </div>
             </div>
             <p>
-              {{ t('Equipment and contact unlocks are planned for upcoming gameplay milestones.') }}
+              {{ t('Reputation introduces equipment vendors in different neighborhoods.') }}
             </p>
             <h4>{{ t('How to earn reputation') }}</h4>
             <dl class="earnings-list">
@@ -149,12 +160,17 @@ const nextRank = computed(() => nextReputationRank(game.reputation.points));
         </dl>
         <div class="progression">
           <h3>
-            {{ t('Equipment') }} <span>{{ t('Coming soon') }}</span>
+            {{ t('Equipment') }}
+            <span>{{ game.equipment.vendors.length }}/4 {{ t('Vendors unlocked') }}</span>
           </h3>
+          <button type="button" class="section-action" @click="selectView('equipment')">
+            {{ t('View equipment') }}
+          </button>
         </div>
       </section>
     </div>
-    <SkillsPanel v-else />
+    <SkillsPanel v-else-if="view === 'skills'" />
+    <EquipmentPanel v-else />
   </Panel>
 </template>
 
@@ -184,10 +200,12 @@ const nextRank = computed(() => nextReputationRank(game.reputation.points));
 @media (max-width: 560px) {
   .profile-views {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .profile-view {
     min-width: 0;
+    padding-inline: 5px;
+    font-size: 11px;
   }
 }
 .profile-content {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t } from 'src/presentation/i18n';
 
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { notify } from 'src/presentation/notify';
 import { useGameStore } from 'stores/game';
@@ -11,6 +11,7 @@ import SectionHeading from './SectionHeading.vue';
 import RecoveryDialog from './RecoveryDialog.vue';
 import { healthStatus, injuryDamage } from 'domain/health';
 import { CONFIG } from 'data/config';
+import { localVendor } from 'domain/equipment';
 
 import { money } from 'src/presentation/format';
 
@@ -18,6 +19,7 @@ const game = useGameStore();
 const { city, day, debt, finalDay, nextInterest } = storeToRefs(game);
 const confirmingEnd = ref(false);
 const recovering = ref(false);
+const equipmentVendor = computed(() => localVendor(game));
 watch([day, debt, () => game.seed], () => {
   confirmingEnd.value = false;
   recovering.value = false;
@@ -93,6 +95,19 @@ function nextDay() {
       </button>
       <RecoveryDialog v-model="recovering" />
       <button
+        v-if="equipmentVendor"
+        type="button"
+        class="section-action section-action--block actions__button actions__shop"
+        @click="$router.push({ path: '/profile', query: { view: 'equipment', shop: '1' } })"
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M2 6h12v8H2zM1 6l2-4h10l2 4M6 14V9h4v5M1 6c0 3 4 3 4 0 0 3 6 3 6 0 0 3 4 3 4 0"
+          />
+        </svg>
+        <span>{{ t('Equipment shop') }}</span>
+      </button>
+      <button
         v-if="game.canWorkStreetJob"
         type="button"
         class="section-action section-action--block actions__button actions__job"
@@ -157,7 +172,8 @@ function nextDay() {
   color: #bcbcbc;
 }
 .actions__job,
-.actions__cooldown {
+.actions__cooldown,
+.actions__shop {
   flex-wrap: wrap;
   white-space: normal;
 }
@@ -194,6 +210,9 @@ function nextDay() {
     justify-content: center;
   }
   .actions__job {
+    grid-column: 1/-1;
+  }
+  .actions__shop {
     grid-column: 1/-1;
   }
   .actions__cooldown {

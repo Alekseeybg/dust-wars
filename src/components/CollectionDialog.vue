@@ -11,6 +11,7 @@ import { money } from 'src/presentation/format';
 import { collapseWarning } from 'src/presentation/health';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
+import { localVendor } from 'domain/equipment';
 
 const props = defineProps<{ invoice: NonNullable<ReturnType<typeof weeklyPayment>> }>();
 const game = useGameStore();
@@ -114,6 +115,13 @@ function review(destination = '/market') {
           @click="review('/bank')"
         >
           {{ t('Withdraw from bank first') }}
+        </button>
+        <button
+          v-if="localVendor(game) && Object.keys(game.equipment.owned).length"
+          class="section-action section-action--block"
+          @click="review('/profile?view=equipment')"
+        >
+          {{ t('Sell equipment first') }}
         </button>
         <button
           v-if="invoice.canExtend"

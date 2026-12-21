@@ -15,8 +15,9 @@ import { CONFIG } from 'data/config';
 import { reputationRank, restoreReputation } from 'domain/reputation';
 import { restoreSkills } from 'domain/skills';
 import { SKILLS, MAX_SKILL_EXPERIENCE } from 'data/skills';
+import { availableVendors, newEquipment, validEquipment } from 'domain/equipment';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 export function supportsSaveVersion(version: number) {
   return (
     version === 3 ||
@@ -26,6 +27,7 @@ export function supportsSaveVersion(version: number) {
     version === 7 ||
     version === 8 ||
     version === 9 ||
+    version === 10 ||
     version === SAVE_VERSION
   );
 }
@@ -91,6 +93,10 @@ export function restoreCampaign(file: CampaignSave & { version: number }): Campa
   if (saved.phase === 'survival' && saved.debt === 0) saved.phase = 'building';
   if (file.version < 9) saved.reputation = restoreReputation(saved);
   if (file.version < 10) saved.skills = restoreSkills(saved);
+  if (file.version < 11) {
+    saved.equipment = newEquipment(saved.capacity);
+    saved.equipment.vendors = availableVendors(saved);
+  }
 
   if (
     !validCampaign(saved) ||
@@ -237,7 +243,7 @@ function validCampaign(s: GameState) {
         return false;
     }
   }
-  return s.events.every((e) => positive(e.day) && typeof e.type === 'string');
+  return validEquipment(s) && s.events.every((e) => positive(e.day) && typeof e.type === 'string');
 }
 
 function validPoliceNotice(state: GameState) {

@@ -8,6 +8,7 @@ import type { MarketStoryId } from 'data/marketStories';
 import type { EncounterId } from 'data/encounters';
 import type { ReputationRankId } from 'data/reputation';
 import type { SkillId } from 'data/skills';
+import type { EquipmentCategory, EquipmentId, VendorId } from 'data/equipment';
 
 export type DrugId =
   'weed' | 'hash' | 'speed' | 'shrooms' | 'acid' | 'oxy' | 'opium' | 'coke' | 'heroin' | 'fentanyl';
@@ -164,6 +165,14 @@ export interface SkillProgress {
 
 export type PlayerSkills = Record<SkillId, SkillProgress>;
 
+export interface PlayerEquipment {
+  baseCapacity: number;
+  owned: Partial<Record<EquipmentId, number>>;
+  equipped: Record<EquipmentCategory, EquipmentId | null>;
+  vendors: VendorId[];
+  lastRumorDay: number | null;
+}
+
 export interface CollectionHistory {
   paid: number;
   misses: number;
@@ -232,6 +241,7 @@ export interface GameState {
   health: PlayerHealth;
   reputation: PlayerReputation;
   skills: PlayerSkills;
+  equipment: PlayerEquipment;
 
   supply: SupplyState;
   market: MarketPrices | null;
@@ -265,5 +275,14 @@ export type FailureCode =
   | 'police'
   | 'purchaseCash'
   | 'space'
-  | 'held';
+  | 'held'
+  | 'vendorLocked'
+  | 'vendorLocation'
+  | 'equipmentOwned'
+  | 'equipmentMissing'
+  | 'equipmentEquipped'
+  | 'equipmentCapacity'
+  | 'communicationRequired'
+  | 'rumorCooldown'
+  | 'rumorDestination';
 export type TradeResult = { ok: true } | { ok: false; reason: FailureCode; amount?: number };

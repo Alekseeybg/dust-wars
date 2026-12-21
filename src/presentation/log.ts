@@ -4,7 +4,8 @@ import { ENCOUNTERS } from 'data/encounters';
 import type { CampaignEvent, Movement, Penalty } from 'domain/events';
 import type { LogCategory, LogKind, LogEntry, LogSegment } from 'src/presentation/logTypes';
 import { money } from 'src/presentation/format';
-import { outcomeMessage } from './encounters';
+import { outcomeMessage, rumorMessage } from './encounters';
+import { EQUIPMENT_VENDORS, getEquipment } from 'data/equipment';
 import { storyText, productInSentence } from './markets';
 import { locale } from './locale';
 import { t } from './i18n';
@@ -86,6 +87,47 @@ export function presentEvent(e: CampaignEvent): LogEntry {
     };
   }
   switch (e.type) {
+    case 'vendorUnlocked':
+      return entry(
+        'good',
+        t('Equipment vendor unlocked in {city}: {vendor}.', {
+          city: t(getCity(e.city).name),
+          vendor: t(EQUIPMENT_VENDORS.find((vendor) => vendor.city === e.city)!.name),
+        }),
+      );
+    case 'equipment': {
+      const item = t(getEquipment(e.id).name);
+      const city = t(getCity(e.city).name);
+      switch (e.action) {
+        case 'buy':
+          return entry(
+            'info',
+            t('Bought {item} for {amount} in {city}.', { item, amount: money(e.amount), city }),
+          );
+        case 'sell':
+          return entry(
+            'good',
+            t('Sold {item} for {amount} in {city}.', { item, amount: money(e.amount), city }),
+          );
+        case 'equip':
+          return entry('info', t('Equipped {item}.', { item }));
+        case 'unequip':
+          return entry('info', t('Unequipped {item}.', { item }));
+        default:
+          throw new Error('Invalid equipment action');
+      }
+    }
+    case 'rumor':
+      return entry(
+        'info',
+        [
+          gold(t('Price rumor') + ' · '),
+          logSegment(
+            rumorMessage(e.report) + ' · ' + t('Paid {amount}', { amount: money(e.cost) }),
+          ),
+        ],
+        'market',
+      );
     case 'heatChanged': {
       const heat = e.delta > 0 ? '+' + e.delta : String(e.delta);
       const values = { heat, level: e.level };

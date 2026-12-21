@@ -5,6 +5,7 @@ import { newHeatActivity } from './heat';
 import { newHealth } from './health';
 import { newReputation } from './reputation';
 import { newSkills } from './skills';
+import { newEquipment } from './equipment';
 import { getCity } from 'data/cities';
 import { CONFIG } from 'data/config';
 import { createDistricts } from './markets';
@@ -48,6 +49,7 @@ export function createGame(seed: number, overrides: Partial<CampaignRules> = {})
     health: newHealth(),
     reputation: newReputation(),
     skills: newSkills(),
+    equipment: newEquipment(CONFIG.START_CAPACITY),
     supply: emptySupply(),
     market: null,
     openingPrices: null,

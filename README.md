@@ -8,7 +8,7 @@ See the [development roadmap](ROADMAP.md) for current work, completed features a
 
 ## Screenshots
 
-Choose a deadline and plan a route across nine neighborhoods. Select a screenshot to view it at full size.
+Choose a deadline and plan a route across nine neighborhoods. Screenshots include staged campaign states for UI review. Select a screenshot to view it at full size.
 
 [![New Game with five difficulty options and Normal selected](docs/screenshots/new-game.jpg)](docs/screenshots/new-game.jpg)
 
@@ -19,6 +19,10 @@ Choose a deadline and plan a route across nine neighborhoods. Select a screensho
 [![Illustrated Profile showing character status, reputation and rank progress](docs/screenshots/profile.jpg)](docs/screenshots/profile.jpg)
 
 [![Four skills showing character levels, experience and gameplay benefits](docs/screenshots/skills.jpg)](docs/screenshots/skills.jpg)
+
+[![Equipment inventory with four active slots, owned items and resale values](docs/screenshots/equipment.jpg)](docs/screenshots/equipment.jpg)
+
+[![Equipment shop at Jersey Docks with discounted prices and vendor progression](docs/screenshots/equipment-shop.jpg)](docs/screenshots/equipment-shop.jpg)
 
 [![Recovery dialog showing Lie Low and Medical Treatment](docs/screenshots/recovery.jpg)](docs/screenshots/recovery.jpg)
 
@@ -52,6 +56,7 @@ Choose **Continue** to resume a saved campaign. Select the Dust Wars logo during
 - Open Recovery from Actions to spend one day lying low or receiving medical treatment. The Profile shows health, condition and emergency treatment status. See [health and recovery rules](docs/GAME_ECONOMY.md#health-and-recovery).
 - Earn permanent reputation through profitable trading, discovery, work and debt payments. The top bar shows the rank and bank balance, and Profile explains rank progress and future unlock requirements.
 - Develop four skills automatically through relevant gameplay. Profile displays current effects, experience and the next level's benefit.
+- Discover four equipment vendors as reputation rises. Buy equipment locally at a Negotiation discount, equip items from Profile, and resell equipment to unlocked vendors for 35% of the discounted purchase price. Equipped cargo gear increases capacity, protection reduces escape injuries, travel equipment discounts fares and reduces encounter odds, and a handset enables paid directional rumors every three days.
 
 ## Language
 
@@ -60,7 +65,7 @@ Use the UK and Bulgarian flags in the header to switch between English and Bulga
 ## Local saves
 
 There is no backend, account system or telemetry. Game state is saved to
-localStorage when a campaign starts and after successful gameplay actions. The save key is dust-wars:save. Version 10 accepts versions 3–9 and reconstructs skill experience from available structured event history, including early settlements. Versions before 9 also reconstruct reputation from saved discoveries and events. Versions before 8 start with emergency treatment unused. Version 5 and later accounts retain their savings and allowance. Earlier campaigns start with an empty bank account and unlock banking when eligible. Use one gameplay tab at a time. If a save fails, keep the page open and retry. Download a copy of an unreadable save before replacing it.
+localStorage when a campaign starts and after successful gameplay actions. The save key is dust-wars:save. Version 11 accepts versions 3–10 and retains older campaigns' base capacity while initializing equipment inventory and eligible vendors. Versions before 10 reconstruct skill experience from structured history, and versions before 9 reconstruct reputation from discoveries and events. Versions before 8 start with emergency treatment unused. Version 5 and later accounts retain their savings and allowance. Earlier campaigns start with an empty bank account and unlock banking when eligible. Use one gameplay tab at a time. If a save fails, keep the page open and retry. Download a copy of an unreadable save before replacing it.
 
 The game serves Inter, Barlow Condensed and Oswald locally. Gameplay and persistence do not need a server API.
 

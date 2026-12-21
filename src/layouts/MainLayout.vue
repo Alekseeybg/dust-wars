@@ -18,11 +18,30 @@ import { skillLevel } from 'domain/skills';
 import { skillName } from 'src/presentation/skills';
 import { t } from 'src/presentation/i18n';
 import { notify } from 'src/presentation/notify';
+import { getCity } from 'data/cities';
+import { EQUIPMENT_VENDORS } from 'data/equipment';
 
 const game = useGameStore();
 const headerHeight = ref(0);
 const resultVisible = ref(false);
 const development = import.meta.env.DEV;
+watch(
+  () => [...game.equipment.vendors],
+  (vendors, previous) => {
+    const unlocked = vendors.filter((city) => !previous.includes(city));
+    if (!unlocked.length || !game.playing || game.problem) return;
+    notify({
+      type: 'positive',
+      message: t('Equipment vendor unlocked'),
+      caption: unlocked
+        .map(
+          (city) =>
+            `${t(getCity(city).name)} · ${t(EQUIPMENT_VENDORS.find((vendor) => vendor.city === city)!.name)}`,
+        )
+        .join(' · '),
+    });
+  },
+);
 watch(
   () => SKILLS.map(({ id }) => skillLevel(game.skills[id].experience).level),
   (levels, previous) => {

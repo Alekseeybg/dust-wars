@@ -5,8 +5,17 @@ import { reputationName } from 'src/presentation/reputation';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
 import DestinationArt from './DestinationArt.vue';
+import { computed } from 'vue';
+import { EQUIPMENT_VENDORS } from 'data/equipment';
+import { getCity } from 'data/cities';
+import { vendorRequirement } from 'src/presentation/equipment';
+import { REPUTATION_RANKS } from 'data/reputation';
 
 const game = useGameStore();
+const vendor = computed(() => {
+  const rank = REPUTATION_RANKS.find((entry) => entry.id === game.reputation.pendingRank);
+  return EQUIPMENT_VENDORS.find((entry) => entry.reputation === rank?.minimum);
+});
 </script>
 
 <template>
@@ -28,6 +37,10 @@ const game = useGameStore();
           t('Your name is becoming known on the streets. Your rank is recorded in your Profile.')
         }}
       </p>
+      <div v-if="vendor" class="promotion-vendor">
+        <strong>{{ t(vendor.name) }} · {{ t(getCity(vendor.city).name) }}</strong>
+        <span>{{ vendorRequirement(game, vendor) }}</span>
+      </div>
       <button
         type="button"
         class="section-action section-action--block section-action--accent"
@@ -61,5 +74,16 @@ const game = useGameStore();
   font-size: var(--fs-sm);
   line-height: 1.5;
   color: var(--muted);
+}
+.promotion-vendor {
+  display: grid;
+  gap: 5px;
+  background: #141414;
+  border: 1px solid #6c5940;
+  padding: 10px;
+  font-size: var(--fs-note);
+}
+.promotion-vendor strong {
+  color: var(--gold-soft);
 }
 </style>

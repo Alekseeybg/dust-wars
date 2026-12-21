@@ -27,6 +27,15 @@ const messages: Record<FailureCode, string> = {
   purchaseCash: 'Not enough cash (need {amount}).',
   space: 'Not enough space ({amount} free).',
   held: 'You only hold {amount}g.',
+  vendorLocked: 'This equipment vendor is locked.',
+  vendorLocation: 'Visit an appropriate equipment vendor.',
+  equipmentOwned: 'You already own this item.',
+  equipmentMissing: 'You do not own this item.',
+  equipmentEquipped: 'This equipment slot is already set.',
+  equipmentCapacity: 'Sell {amount}g of cargo before reducing capacity.',
+  communicationRequired: 'Equip a handset to request rumors.',
+  rumorCooldown: 'Your contacts need time before another report.',
+  rumorDestination: 'Select another previously visited neighborhood.',
 };
 export function failureText(code: FailureCode, amount = 0) {
   return t(messages[code], { amount: code === 'purchaseCash' ? money(amount) : amount });

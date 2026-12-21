@@ -2,6 +2,7 @@ import { isFinalDay } from './debt';
 import { CONFIG } from 'data/config';
 import { CITIES, getCity } from 'data/cities';
 import type { FailureCode, CityId, GameState } from 'types';
+import { equipmentBenefit } from './equipment';
 
 export type Discovery = 'locked' | 'accessible' | 'unlocked';
 
@@ -24,7 +25,8 @@ export function restoreVisits(state: GameState) {
 }
 
 export function planTravel(
-  state: Pick<GameState, 'cityId' | 'cash' | 'day' | 'rules' | 'debt' | 'visitedCities'>,
+  state: Pick<GameState, 'cityId' | 'cash' | 'day' | 'rules' | 'debt' | 'visitedCities'> &
+    Partial<Pick<GameState, 'equipment'>>,
   destination: CityId,
 ) {
   const origin = getCity(state.cityId);
@@ -37,14 +39,15 @@ export function planTravel(
         10,
     ) / 10;
   const rawFare = CONFIG.BASE_FARE + miles * CONFIG.FARE_PER_MILE;
-  const fare = Math.min(CONFIG.MAX_FARE, Math.round(rawFare / 5) * 5);
+  const baseFare = Math.min(CONFIG.MAX_FARE, Math.round(rawFare / 5) * 5);
+  const fare = Math.max(1, Math.round(baseFare * (1 - equipmentBenefit(state, 'travel') / 100)));
   const arrival = state.day + 1;
   let reason: FailureCode | '' = '';
   if (isFinalDay(state)) reason = 'deadline';
   else if (state.cityId === destination) reason = 'sameCity';
   else if (status === 'locked') reason = 'lockedRoute';
   else if (state.cash < fare) reason = 'fare';
-  return { ok: !reason, status, reason, fare, arrival, miles };
+  return { ok: !reason, status, reason, fare, baseFare, arrival, miles };
 }
 
 // Show the fewest connected legs without implying visits to unexplored districts.

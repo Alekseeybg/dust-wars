@@ -11,6 +11,8 @@
 | Health condition, damage and emergency treatment                | src/domain/health.ts                                |
 | Reputation earnings, ranks and migration                        | src/domain/reputation.ts and src/data/reputation.ts |
 | Skill experience, effects and level catalog                     | src/domain/skills.ts and src/data/skills.ts         |
+| Equipment catalog, vendor gates, inventory, slots and resale    | src/data/equipment.ts and src/domain/equipment.ts   |
+| Directional rumors and paid handset requests                    | src/domain/rumors.ts                                |
 | Campaign rules and event payloads                               | src/domain/rules.ts and src/domain/events.ts        |
 | Balance defaults and static catalogs                            | src/data                                            |
 | Converting event data to translated, styled text                | src/presentation                                    |
@@ -53,6 +55,10 @@ Recovery quotes and commands belong in the engine, which uses the same calendar 
 Version 9 stores reputation points, the last rewarded profitable day, profitable neighborhoods and the pending promotion rank. Older versions reconstruct earnings from saved discoveries and structured events, including early weekly repayments, without replaying presentation notifications. Legacy translated log text cannot reliably restore old transaction-level earnings. Engine commands award reputation for committed actions using the same domain rules in the browser and simulations. Profile and HUD derive their labels from the shared rank catalog, and the store persists acknowledgment of promotion dialogs.
 
 Version 10 adds skill experience and the last qualifying day for each skill. Earlier saves recover one point per recorded qualifying day and skill without replaying level-up notifications. Reputation and skill migration share the historical settlement reconstruction in [collections.ts](../src/domain/collections.ts). Relevant engine commands apply both progression systems from the same committed event. Skill effects are computed by the domain and reused by order quotes, recovery previews, encounter choices and Profile benefit details. Directional rumors and the resolved outcomes remain structured saved events.
+
+### Equipment inventory and vendors
+
+Version 11 adds equipment inventory, equipped category slots, per-item discounted purchase prices, vendor discovery and the last paid rumor request day. Earlier saves preserve their existing capacity as the base, begin with empty purchased equipment and derive vendor unlocks from saved visits, rank and debt. [Equipment rules](../src/domain/equipment.ts) provide quotes and apply validated purchases, sales and slot changes. The engine commits structured events, awards skill experience and discovers eligible vendors. The effective capacity is synchronized with equipped cargo gear and validated on load and execution. [Rumor logic](../src/domain/rumors.ts) serves both random encounters and paid requests, which use a saved common cooldown. Travel and encounter rules read equipped item benefits directly. The store persists each committed action and presentation translates the event history. The later goals feature can use saved milestone evidence.
 
 Trade events capture the city ID when the order fills. Older entries without a location display the original trade details. The presenter never infers a past location from the current neighborhood.
 

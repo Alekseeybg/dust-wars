@@ -2,6 +2,9 @@ import type { CityId, ConfiscatedCargo, DrugId, GameState, TradeDirection } from
 import type { MarketStoryId } from 'data/marketStories';
 import type { ReputationRankId } from 'data/reputation';
 import type { SkillId } from 'data/skills';
+import type { EquipmentId, VendorId } from 'data/equipment';
+import type { EquipmentAction } from './equipment';
+import type { RumorReport } from './rumors';
 import type { resolveEncounter } from './encounters';
 import type { missedPayment } from './collections';
 
@@ -42,6 +45,9 @@ type EventData =
   | { type: 'healthLost' }
   | { type: 'reputationPromoted'; rank: ReputationRankId; points: number }
   | { type: 'skillLevel'; skill: SkillId; level: number }
+  | { type: 'vendorUnlocked'; city: VendorId }
+  | { type: 'equipment'; action: EquipmentAction; id: EquipmentId; amount: number; city: CityId }
+  | { type: 'rumor'; report: RumorReport; cost: number }
   | { type: 'settled'; week: number }
   | { type: 'cleared' | 'deadline' }
   | { type: 'extension'; remaining: number; due: number }

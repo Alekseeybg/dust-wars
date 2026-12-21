@@ -55,6 +55,10 @@ function qualifyingSkills(event: CampaignEvent): SkillId[] {
     case 'settled':
     case 'cleared':
       return ['negotiation'];
+    case 'equipment':
+      return event.action === 'buy' ? ['negotiation'] : [];
+    case 'rumor':
+      return ['negotiation', 'connections'];
     case 'recovery':
       return event.method === 'treatment' && event.cost > 0 ? ['negotiation'] : [];
     case 'encounter': {

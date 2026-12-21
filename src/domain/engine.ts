@@ -14,6 +14,10 @@ import { advanceBankDay, unlockBank } from './bank';
 import { healthStatus, injuryDamage, recoveryGain, stabilizeHealth } from './health';
 import { awardReputation } from './reputation';
 import { awardSkillExperience, negotiatedCost } from './skills';
+import { blockedAction as blocked } from './actions';
+import { applyEquipment, unlockEquipmentVendors, type EquipmentAction } from './equipment';
+import { purchaseRumor } from './rumors';
+import type { EquipmentId } from 'data/equipment';
 import {
   advanceHeatDay,
   applyBankScrutiny,
@@ -26,18 +30,31 @@ import {
   updateHeatWarning,
 } from './heat';
 
-function blocked(state: GameState): FailureCode | '' {
-  if (state.phase === 'lost') return 'lost';
-  if (state.health.emergencyNotice !== null) return 'emergency';
-  if (state.pendingEncounter) return 'encounter';
-  if (state.heatActivity.policeNotice) return 'police';
-  return '';
-}
-
 function recordProgress(state: GameState, event: Parameters<typeof record>[1]) {
   const recorded = record(state, event);
   awardReputation(state, recorded);
   awardSkillExperience(state, recorded);
+  unlockEquipmentVendors(state);
+}
+
+export function changeEquipment(
+  state: GameState,
+  action: EquipmentAction,
+  id: EquipmentId,
+  reviewingCollection = false,
+) {
+  const event = applyEquipment(state, action, id, reviewingCollection);
+  if (!event) return false;
+  recordProgress(state, event);
+  unlockBank(state);
+  return true;
+}
+
+export function requestRumor(state: GameState, city: CityId) {
+  const event = purchaseRumor(state, city);
+  if (!event) return false;
+  recordProgress(state, event);
+  return true;
 }
 
 export function trade(

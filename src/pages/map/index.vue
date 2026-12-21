@@ -3,12 +3,16 @@ import { failureText } from 'src/presentation/errors';
 import { t } from 'src/presentation/i18n';
 
 import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { notify } from 'src/presentation/notify';
 import Panel from 'components/Panel.vue';
 import SectionHeading from 'components/SectionHeading.vue';
 import { useGameStore } from 'stores/game';
-import { getCity } from 'data/cities';
+import { getCity, CITY_BY_ID } from 'data/cities';
+import { EQUIPMENT_VENDORS } from 'data/equipment';
+import { encounterReduction, equippedItem, vendorStatus } from 'domain/equipment';
+import { rumorPlan } from 'domain/rumors';
+import { vendorRequirement } from 'src/presentation/equipment';
 import { typicalDemand } from 'domain/markets';
 import { encounterChance } from 'domain/encounters';
 import { policeRisk } from 'domain/heat';
@@ -26,7 +30,9 @@ import type { CityId, MarketEvent } from 'types';
 
 const game = useGameStore();
 const router = useRouter();
-const selected = ref(game.cityId);
+const route = useRoute();
+const initial = route.query.destination as CityId;
+const selected = ref(CITY_BY_ID.has(initial) ? initial : game.cityId);
 const destination = computed(() => getCity(selected.value));
 const marketNews = computed(() => {
   const news: Partial<Record<CityId, MarketEvent>> = {};
@@ -38,12 +44,30 @@ const marketNews = computed(() => {
 const destinationNews = computed(() => marketNews.value[selected.value]);
 const lastRumor = computed(() => {
   const event = game.events.findLast(
-    (event) => event.type === 'encounter' && event.outcome.effect.report?.city === selected.value,
+    (event) =>
+      (event.type === 'encounter' && event.outcome.effect.report?.city === selected.value) ||
+      (event.type === 'rumor' && event.report.city === selected.value),
   );
+  if (event?.type === 'rumor') return { day: event.day, text: rumorMessage(event.report) };
   return event?.type === 'encounter' && event.outcome.effect.report
     ? { day: event.day, text: rumorMessage(event.outcome.effect.report) }
     : null;
 });
+const rumor = computed(() => rumorPlan(game, selected.value));
+const contactDevice = computed(() => equippedItem(game, 'communication'));
+const destinationVendor = computed(() =>
+  EQUIPMENT_VENDORS.find(
+    (vendor) => vendor.city === selected.value && game.reputation.points >= vendor.reputation,
+  ),
+);
+function requestReport() {
+  if (game.requestRumor(selected.value))
+    notify({
+      type: 'positive',
+      message: t('Price rumor received'),
+      caption: t(destination.value.name),
+    });
+}
 
 const trip = computed(() => planTravel(game, selected.value));
 const finalArrival = computed(() =>
@@ -55,7 +79,7 @@ const arrivalChance = computed(() =>
     ? 0
     : Number(
         (
-          encounterChance(selected.value, game.heat) *
+          encounterChance(selected.value, game.heat, encounterReduction(game)) *
           (1 - (arrivalPoliceRisk.value?.chance ?? 0) / 100)
         ).toFixed(1),
       ),
@@ -163,6 +187,35 @@ function finishTravel() {
           <p>{{ lastRumor.text }}</p>
           <small v-if="lastRumor.day !== game.day">{{ t('Historical information') }}</small>
         </div>
+        <div
+          v-if="selected !== game.cityId && trip.status === 'unlocked' && contactDevice"
+          class="market-intel rumor-intel"
+        >
+          <strong>{{ t('Contact network') }}</strong>
+          <p>{{ t('{count} products in report', { count: rumor.count }) }}</p>
+          <button
+            type="button"
+            class="section-action section-action--block"
+            :disabled="!!rumor.reason || travelling"
+            @click="requestReport"
+          >
+            {{ t('Request rumor · {amount}', { amount: money(rumor.cost) }) }}
+          </button>
+          <small v-if="rumor.reason === 'rumorCooldown'">{{
+            t('Next report available on day {day}', { day: rumor.nextDay })
+          }}</small>
+          <small v-else-if="rumor.reason">{{ failureText(rumor.reason) }}</small>
+        </div>
+        <div v-if="destinationVendor" class="market-intel">
+          <strong>{{ t(destinationVendor.name) }}</strong>
+          <p>{{ t('Equipment vendor') }} · {{ vendorRequirement(game, destinationVendor) }}</p>
+          <router-link
+            v-if="selected === game.cityId && vendorStatus(game, destinationVendor) === 'unlocked'"
+            class="section-action section-action--block"
+            :to="{ path: '/profile', query: { view: 'equipment', shop: '1' } }"
+            >{{ t('Visit local shop') }}</router-link
+          >
+        </div>
         <dl v-if="trip.status !== 'locked' && selected !== game.cityId && !game.finalDay">
           <div>
             <dt>{{ t('Distance') }}</dt>
@@ -174,7 +227,12 @@ function finishTravel() {
           </div>
           <div>
             <dt>{{ t('Fare') }}</dt>
-            <dd class="fare mono">{{ money(trip.fare) }}</dd>
+            <dd class="fare mono">
+              <del v-if="trip.fare < trip.baseFare" class="base-fare">{{
+                money(trip.baseFare)
+              }}</del>
+              {{ money(trip.fare) }}
+            </dd>
           </div>
           <div>
             <dt>{{ t('Arrival') }}</dt>
@@ -317,6 +375,16 @@ function finishTravel() {
   display: block;
   margin-top: 5px;
   color: #d3b88a;
+}
+.market-intel .section-action {
+  text-decoration: none;
+  margin-block: 4px;
+  white-space: normal;
+}
+.base-fare {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: var(--fs-note);
 }
 .rumor-intel {
   border-left-color: #9c9b82;

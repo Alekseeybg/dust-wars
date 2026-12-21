@@ -35,6 +35,7 @@ The original options remain useful when comparing new balance proposals.
 - Health and recovery use provisional treatment costs, injury damage and one emergency treatment per campaign. Include recovery days, medical spending, critical-health work restrictions and injury defeats in the complete Chapter I balance pass. Earlier simulation results precede this system.
 - Reputation uses permanent, capped points and a once-per-day profitable-sale award. Compare rank timing against equipment and skill availability, the loan deadline and the post-repayment goals when all systems are implemented.
 - Four automatically improving skills affect margins, service costs, risky encounter outcomes and market intelligence. Evaluate how their progression interacts with each difficulty, vendor discounts and the goals needed for 100% completion. Historical simulations predate these skill benefits.
+- Equipment adds an optional use for working capital. Compare campaigns with no equipment, early 50 g purchase, later 60 g purchase and mixed protective, communication and travel equipment across all difficulties. Track rank and vendor unlock days, time to recover purchase cost, resale for liquidity, report frequency, encounter outcomes and repayment days. Evaluate 80 g capacity in the post-repayment sandbox. The existing simulation results predate this milestone.
 
 ## Weekly collection simulation
 
