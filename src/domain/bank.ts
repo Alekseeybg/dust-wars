@@ -1,6 +1,7 @@
 import { CONFIG } from 'data/config';
 import type { BankAccount, GameState } from 'types';
 import { record } from './events';
+import { updateGoals } from './goals';
 
 const interestDenominator = 100 * CONFIG.BANK_WEEK_LENGTH;
 export type BankTransfer = 'deposit' | 'withdraw';
@@ -29,6 +30,7 @@ export function unlockBank(state: GameState) {
   state.bank.unlockNoticePending = true;
   state.bank.nextSettlementDay = state.day + CONFIG.BANK_WEEK_LENGTH;
   record(state, { type: 'bankUnlocked' });
+  updateGoals(state);
   return true;
 }
 
@@ -79,6 +81,7 @@ export function transferBank(state: GameState, direction: BankTransfer, amount: 
     amount,
     balance: state.bank.balance,
   });
+  updateGoals(state);
   return true;
 }
 

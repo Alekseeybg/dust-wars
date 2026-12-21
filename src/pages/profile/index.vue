@@ -14,16 +14,26 @@ import DestinationArt from 'components/DestinationArt.vue';
 import protagonist from 'src/assets/market/protagonist.webp';
 import SkillsPanel from './SkillsPanel.vue';
 import EquipmentPanel from './EquipmentPanel.vue';
+import GoalsPanel from './GoalsPanel.vue';
+import GoalProgressMeter from 'components/GoalProgressMeter.vue';
 
 const game = useGameStore();
 const route = useRoute();
 const router = useRouter();
-const views = ['overview', 'skills', 'equipment'] as const;
+const views = ['overview', 'skills', 'equipment', 'goals'] as const;
 const view = computed(() =>
-  route.query.view === 'skills' || route.query.view === 'equipment' ? route.query.view : 'overview',
+  route.query.view === 'skills' || route.query.view === 'equipment' || route.query.view === 'goals'
+    ? route.query.view
+    : 'overview',
 );
 const viewLabel = (id: (typeof views)[number]) =>
-  id === 'overview' ? t('Overview') : id === 'skills' ? t('Skills') : t('Equipment');
+  id === 'overview'
+    ? t('Overview')
+    : id === 'skills'
+      ? t('Skills')
+      : id === 'equipment'
+        ? t('Equipment')
+        : t('Goals');
 function selectView(id: (typeof views)[number]) {
   void router.replace({ query: id === 'overview' ? {} : { view: id } });
 }
@@ -35,14 +45,16 @@ const nextRank = computed(() => nextReputationRank(game.reputation.points));
   <Panel class="profile-panel" :title="t('Profile')" variant="sidebar">
     <template #header>
       <SectionHeading
-        class="section-heading--ink"
+        class="profile-banner"
         :title="t('Profile')"
         :subtitle="
           view === 'overview'
             ? t('Player overview')
             : view === 'skills'
               ? t('Character skills')
-              : t('Equipment inventory')
+              : view === 'equipment'
+                ? t('Equipment inventory')
+                : t('Campaign goals')
         "
       />
     </template>
@@ -69,21 +81,27 @@ const nextRank = computed(() => nextReputationRank(game.reputation.points));
       </div>
       <section class="profile-details" :aria-label="t('Player overview')">
         <h3>{{ t('Character status') }}</h3>
-        <div class="condition condition--health" :data-condition="healthStatus(game.health)">
-          <div class="condition__heading">
-            <span>{{ t('Health') }} · {{ healthLabel(game.health) }}</span>
-            <strong class="mono">{{ game.health.current }} / {{ game.health.max }}</strong>
+        <div class="conditions">
+          <div class="condition condition--health" :data-condition="healthStatus(game.health)">
+            <div class="condition__heading">
+              <span>{{ t('Health') }} · {{ healthLabel(game.health) }}</span>
+              <strong class="mono">{{ game.health.current }} / {{ game.health.max }}</strong>
+            </div>
+            <progress
+              :value="game.health.current"
+              :max="game.health.max"
+              :aria-label="t('Health')"
+            />
+            <p v-if="healthStatus(game.health) !== 'healthy'">{{ healthWarning(game.health) }}</p>
+            <p v-if="game.health.emergencyUsed">{{ t('Emergency treatment already used.') }}</p>
           </div>
-          <progress :value="game.health.current" :max="game.health.max" :aria-label="t('Health')" />
-          <p v-if="healthStatus(game.health) !== 'healthy'">{{ healthWarning(game.health) }}</p>
-          <p v-if="game.health.emergencyUsed">{{ t('Emergency treatment already used.') }}</p>
-        </div>
-        <div class="condition condition--heat">
-          <div class="condition__heading">
-            <span>{{ t('Heat') }}</span>
-            <strong class="mono">{{ game.heat }} / {{ CONFIG.HEAT_MAX }}</strong>
+          <div class="condition condition--heat">
+            <div class="condition__heading">
+              <span>{{ t('Heat') }}</span>
+              <strong class="mono">{{ game.heat }} / {{ CONFIG.HEAT_MAX }}</strong>
+            </div>
+            <progress :value="game.heat" :max="CONFIG.HEAT_MAX" :aria-label="t('Heat')" />
           </div>
-          <progress :value="game.heat" :max="CONFIG.HEAT_MAX" :aria-label="t('Heat')" />
         </div>
         <section class="reputation-panel" aria-labelledby="profile-reputation">
           <div class="condition__heading">
@@ -148,85 +166,171 @@ const nextRank = computed(() => nextReputationRank(game.reputation.points));
             </dl>
           </details>
         </section>
-        <dl class="profile-stats">
-          <div>
-            <dt>{{ t('Day') }}</dt>
-            <dd class="mono">{{ game.day }}</dd>
+      </section>
+      <div class="overview-summary">
+        <section class="summary-card">
+          <h3>{{ t('Run statistics') }}</h3>
+          <dl class="profile-stats">
+            <div>
+              <dt>{{ t('Day') }}</dt>
+              <dd class="mono">{{ game.day }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('Trades') }}</dt>
+              <dd class="mono">{{ game.tradeCount }}</dd>
+            </div>
+          </dl>
+        </section>
+        <section class="summary-card progression">
+          <h3>{{ t('Equipment') }}</h3>
+          <div class="vendor-count">
+            <strong class="mono">{{ game.equipment.vendors.length }}/4</strong
+            ><span>{{ t('Vendors unlocked') }}</span>
           </div>
-          <div>
-            <dt>{{ t('Trades') }}</dt>
-            <dd class="mono">{{ game.tradeCount }}</dd>
-          </div>
-        </dl>
-        <div class="progression">
-          <h3>
-            {{ t('Equipment') }}
-            <span>{{ game.equipment.vendors.length }}/4 {{ t('Vendors unlocked') }}</span>
-          </h3>
           <button type="button" class="section-action" @click="selectView('equipment')">
             {{ t('View equipment') }}
           </button>
-        </div>
-      </section>
+        </section>
+        <section class="summary-card goals-preview">
+          <GoalProgressMeter compact />
+          <button type="button" class="section-action" @click="selectView('goals')">
+            {{ t('Review goals') }}
+          </button>
+        </section>
+      </div>
     </div>
     <SkillsPanel v-else-if="view === 'skills'" />
-    <EquipmentPanel v-else />
+    <EquipmentPanel v-else-if="view === 'equipment'" />
+    <GoalsPanel v-else />
   </Panel>
 </template>
 
 <style scoped lang="scss">
+@use '../../css/components/ink-frame';
+
 .profile-panel :deep(.panel__body) {
   padding: clamp(12px, 2vw, 22px);
 }
+.profile-banner {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(100px, 10vw, 138px);
+  overflow: hidden;
+  background:
+    var(--print-grain),
+    linear-gradient(90deg, transparent 10%, #080808cc 39%, #080808de 60%, transparent 90%),
+    url('../../assets/profile/masthead.webp') center 53% / cover no-repeat,
+    #101010;
+}
+.profile-banner::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  pointer-events: none;
+  mask: var(--brush);
+  background: linear-gradient(90deg, transparent, var(--ember), transparent);
+}
+.profile-banner :deep(.section-heading__titles) {
+  position: relative;
+  isolation: isolate;
+  gap: 5px;
+}
+.profile-banner :deep(.section-heading__titles)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -14% -32%;
+  background: #080808e8;
+  mask: var(--brush);
+}
+.profile-banner :deep(.section-heading__title) {
+  font: 800 clamp(36px, 4vw, 56px)/1 var(--display);
+  color: var(--paper);
+  letter-spacing: 0.045em;
+  padding: 0;
+  transform: skewX(-8deg) rotate(-1deg);
+  text-shadow: var(--ink-shadow);
+}
+.profile-banner :deep(.section-heading__subtitle) {
+  color: #ffb667;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  letter-spacing: 0.015em;
+  text-shadow: 1px 2px #000;
+}
 .profile-views {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 18px;
+  padding-bottom: 13px;
   border-bottom: 1px solid var(--stroke-2);
 }
 .profile-view {
-  min-width: 130px;
-  min-height: 36px;
-  border-radius: 3px;
-  font-size: var(--fs-note);
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 42px;
+  border-radius: 2px;
+  font: 800 var(--fs-sm)/1.1 var(--display);
+  letter-spacing: 0.08em;
+  background: var(--print-grain), linear-gradient(150deg, #242424, #111);
 }
-.profile-view.is-active {
-  color: var(--gold-soft);
-  border-color: #9e7944;
-  background: linear-gradient(160deg, #30302d, #171717);
-  box-shadow: inset 0 -2px #bf9855;
+.profile-view.is-active,
+.profile-view.is-active:hover {
+  color: #201408;
+  border-color: #ad864c;
+  background: #101010;
+}
+.profile-view.is-active::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  background: var(--hot-gold);
+  mask: var(--brush);
 }
 @media (max-width: 560px) {
   .profile-views {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .profile-view {
-    min-width: 0;
     padding-inline: 5px;
-    font-size: 11px;
+    font-size: var(--fs-control);
+    min-height: 38px;
+  }
+  .profile-banner {
+    min-height: 94px;
+    background-position: center;
+  }
+  .profile-banner :deep(.section-heading__subtitle) {
+    font-size: var(--fs-note);
   }
 }
 .profile-content {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-  gap: clamp(14px, 2vw, 24px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: clamp(12px, 1.6vw, 20px);
 }
 .portrait {
   position: relative;
-  min-height: 390px;
+  isolation: isolate;
+  min-height: 310px;
+  max-height: 530px;
   overflow: hidden;
   display: grid;
   align-items: end;
-  border: 1px solid #6c5940;
+  border: 1px solid transparent;
   background: #0b0b0b;
+  @include ink-frame.frame;
 }
 .portrait-city {
   position: absolute;
   inset: 0;
   aspect-ratio: auto;
-  filter: brightness(0.68);
+  filter: brightness(0.74) saturate(0.85);
 }
 .portrait img {
   position: absolute;
@@ -236,18 +340,19 @@ const nextRank = computed(() => nextReputationRank(game.reputation.points));
   object-fit: contain;
   object-position: center bottom;
 }
-.portrait::after {
+.portrait::before {
   content: '';
   position: absolute;
+  z-index: 1;
   inset: auto 0 0;
   height: 38%;
-  background: linear-gradient(transparent, #090909f5);
+  background: var(--print-grain), linear-gradient(transparent 25%, #090909f5);
   pointer-events: none;
 }
 .portrait-caption {
   position: relative;
-  z-index: 1;
-  padding: 18px;
+  z-index: 2;
+  padding: 12px 18px 17px;
   display: grid;
   gap: 3px;
   font: 800 var(--fs-value)/1.2 var(--display);
@@ -259,13 +364,19 @@ const nextRank = computed(() => nextReputationRank(game.reputation.points));
   font-size: clamp(25px, 3vw, 40px);
   letter-spacing: 0.015em;
   color: var(--paper);
-  text-shadow: 2px 2px #090909;
+  transform: skewX(-6deg);
+  text-shadow: var(--ink-shadow);
 }
 .profile-details {
   min-width: 0;
   display: grid;
   align-content: start;
-  gap: 14px;
+  gap: 12px;
+}
+.conditions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 h3 {
   margin: 0;
@@ -276,11 +387,22 @@ h3 {
 }
 .condition {
   border: 1px solid var(--stroke-2);
-  background: linear-gradient(160deg, #212121, #101010);
+  border-top: 2px solid #5c624f;
+  background: var(--print-grain), linear-gradient(160deg, #212121, #101010);
   padding: 12px;
+}
+.condition--heat {
+  border-top-color: #a67042;
+}
+.condition--health[data-condition='injured'] {
+  border-top-color: #a5874d;
+}
+.condition--health[data-condition='critical'] {
+  border-top-color: var(--wine);
 }
 .condition__heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 6px;
@@ -327,16 +449,19 @@ h3 {
   line-height: 1.4;
 }
 .reputation-panel {
-  padding: 12px;
-  border: 1px solid #6c5940;
-  background: linear-gradient(160deg, #242424, #101010);
+  position: relative;
+  padding: 15px;
+  border: 1px solid transparent;
+  background: var(--print-grain), linear-gradient(160deg, #262626, #111 75%);
+  @include ink-frame.frame;
 }
 .reputation-rank {
   display: block;
   margin: 4px 0 8px;
   color: var(--gold-soft);
-  font: 800 var(--fs-lg)/1.2 var(--display);
+  font: 800 clamp(23px, 2.4vw, 32px)/1.15 var(--display);
   text-transform: uppercase;
+  text-shadow: 2px 2px #080808;
 }
 .reputation-panel progress {
   display: block;
@@ -451,11 +576,10 @@ h3 {
 }
 .profile-stats {
   margin: 0;
-  border: 1px solid var(--stroke-2);
-  background: #121212;
+  background: #111;
 }
 .profile-stats > div {
-  padding: 10px 12px;
+  padding: 7px 8px;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -473,24 +597,49 @@ h3 {
   font-weight: 700;
   text-align: right;
 }
-.progression {
+.overview-summary {
+  grid-column: 1/-1;
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.summary-card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
   gap: 8px;
   padding: 12px;
   border: 1px solid var(--stroke-2);
-  background: #101010;
+  border-top-color: #806544;
+  background: var(--print-grain), linear-gradient(155deg, #222, #111 70%);
+  min-width: 0;
 }
-.progression h3 {
+.vendor-count {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 5px 12px;
+  min-width: 0;
 }
-.progression h3 span {
-  font: 600 var(--fs-note)/1.1 var(--sans);
+.vendor-count strong {
+  color: var(--gold-soft);
+  font-size: var(--fs-xl);
+  text-shadow: 1px 2px #000;
+}
+.vendor-count span {
+  font-size: var(--fs-note);
   color: var(--muted);
-  text-transform: none;
-  letter-spacing: 0;
+}
+.summary-card .section-action {
+  align-self: end;
+  width: 100%;
+}
+.goals-preview {
+  grid-template-rows: 1fr auto;
+}
+.goals-preview :deep(.goal-meter) {
+  border: 0;
+  padding: 0;
+  background: transparent;
 }
 @media (max-width: 720px) {
   .profile-content {
@@ -500,6 +649,14 @@ h3 {
     min-height: 280px;
     max-height: 400px;
     aspect-ratio: 1.2;
+  }
+  .overview-summary {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 460px) {
+  .conditions {
+    grid-template-columns: 1fr;
   }
 }
 </style>

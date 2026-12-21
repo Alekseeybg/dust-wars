@@ -6,6 +6,7 @@ import { newHealth } from './health';
 import { newReputation } from './reputation';
 import { newSkills } from './skills';
 import { newEquipment } from './equipment';
+import { newGoals, updateGoals } from './goals';
 import { getCity } from 'data/cities';
 import { CONFIG } from 'data/config';
 import { createDistricts } from './markets';
@@ -50,6 +51,7 @@ export function createGame(seed: number, overrides: Partial<CampaignRules> = {})
     reputation: newReputation(),
     skills: newSkills(),
     equipment: newEquipment(CONFIG.START_CAPACITY),
+    goals: newGoals(),
     supply: emptySupply(),
     market: null,
     openingPrices: null,
@@ -58,6 +60,7 @@ export function createGame(seed: number, overrides: Partial<CampaignRules> = {})
   };
 
   refreshMarket(state);
+  updateGoals(state);
   return state;
 }
 

@@ -6,13 +6,13 @@ Updated 21 December 2026 · Browser game · Chapter I — Dust Wars
 
 ## Current status
 
-| Priority          | Status                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Current milestone | Finish Chapter I. The trading and debt campaign and equipment progression are playable.                                               |
-| Just completed    | Four reputation-gated equipment vendors, twelve illustrated items, inventory and equip slots, purchases, resale and gameplay effects. |
-| In progress       | Define the remaining Chapter I goals and completion experience.                                                                       |
-| Next step         | Develop twenty persistent campaign goals and their Profile and repayment-result presentation.                                         |
-| After that        | Implement the 100% Chapter I completion experience, then balance and playtest the complete gameplay loop.                             |
+| Priority          | Status                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Current milestone | Finish Chapter I. The trading and debt campaign and equipment progression are playable.                                   |
+| Just completed    | Twenty persistent campaign goals with grouped Profile progress, milestone notifications and repayment-result integration. |
+| In progress       | Define the 100% Chapter I completion experience.                                                                          |
+| Next step         | Add the illustrated full-completion result and continued sandbox experience.                                              |
+| After that        | Balance and playtest the complete gameplay loop.                                                                          |
 
 **Done** means implemented in the browser project. It does not imply a public release. **Planned** indicates an agreed direction. **Proposed** items need a design decision. **Prototype** means isolated experimental work.
 
@@ -56,6 +56,7 @@ The presets come from section 4 of the [design baseline](docs/Power_Above_All_Ga
 | Profile and reputation | Illustrated character status, run statistics, permanent reputation ranks, earnings and promotion notifications.                                                                                    |
 | Skills                 | Automatic trading, negotiation, street smarts and connections experience, five levels, gameplay benefits and level-up notifications.                                                               |
 | Equipment              | Four progressive neighborhood vendors, twelve items, four equipped slots, persistent owned inventory, Negotiation discounts and 35% resale, capacity, protection, paid rumors and travel benefits. |
+| Campaign goals         | Twenty permanent goals across trading, street life, finance and character progression, saved progress, notifications and Profile and debt-cleared result views.                                    |
 | Street Log             | Trade locations, events and market news. Latest 10, category filters, full history and movable, resizable log and cargo windows.                                                                   |
 | Survival outcome       | Illustrated win and loss summaries, restart after defeat and continued trading after repayment.                                                                                                    |
 | Presentation           | English and Bulgarian, responsive graphic novel UI, money feedback, illustrated map with subtle atmosphere, notifications, tooltips, confirmations, keyboard focus and reduced-motion support.     |
@@ -65,15 +66,16 @@ The presets come from section 4 of the [design baseline](docs/Power_Above_All_Ga
 
 Chapter I is the active development scope. Chapters II and III are on hold until the project owner revisits them.
 
-| Feature                         | Status                                       | Next decision                                                                                                                                                                  |
-| ------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Personal Heat                   | Implemented                                  | Playtest product-specific exposure, cooling, police consequences and recent market changes.                                                                                    |
-| Health and recovery             | Implemented                                  | Balance medical costs, incident severity and the time cost of recovery against completed progression systems.                                                                  |
-| Profile and progression         | Reputation, skills and equipment implemented | Connect campaign goals to the recorded progress.                                                                                                                               |
-| Equipment and cargo upgrades    | Implemented                                  | Evaluate item prices, tier availability, capacity and risk effects in the final balance pass.                                                                                  |
-| Campaign goals                  | Planned                                      | Define twenty permanent campaign milestones, show completion in Profile and repayment results, and celebrate 100% completion.                                                  |
-| Banking and ledger              | Implemented                                  | Day 10 + $5,000 cash unlock, $5,000 weekly allowance and 2% weekly interest. Playtest financial decisions and weekly scrutiny.                                                 |
-| Survival balance and completion | Planned                                      | Review repayment timing, recovery after mistakes, viable strategies, encounter fatigue and reasons to travel after full discovery. Polish the Chapter I completion experience. |
+| Feature                         | Status                                              | Next decision                                                                                                                                                                  |
+| ------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Personal Heat                   | Implemented                                         | Playtest product-specific exposure, cooling, police consequences and recent market changes.                                                                                    |
+| Health and recovery             | Implemented                                         | Balance medical costs, incident severity and the time cost of recovery against completed progression systems.                                                                  |
+| Profile and progression         | Reputation, skills, equipment and goals implemented | Review rank, skill and goal timing during balancing.                                                                                                                           |
+| Equipment and cargo upgrades    | Implemented                                         | Evaluate item prices, tier availability, capacity and risk effects in the final balance pass.                                                                                  |
+| Campaign goals                  | Implemented                                         | Review milestone attainability and progression during balancing.                                                                                                               |
+| Chapter I completion            | Planned                                             | Celebrate 100% completion separately from repayment and offer continued sandbox play.                                                                                          |
+| Banking and ledger              | Implemented                                         | Day 10 + $5,000 cash unlock, $5,000 weekly allowance and 2% weekly interest. Playtest financial decisions and weekly scrutiny.                                                 |
+| Survival balance and completion | Planned                                             | Review repayment timing, recovery after mistakes, viable strategies, encounter fatigue and reasons to travel after full discovery. Polish the Chapter I completion experience. |
 
 ## Later chapters — on hold
 
@@ -117,6 +119,7 @@ The following plans are retained for future consideration. Development currently
 | Reputation                       | Added permanent gameplay-earned ranks, saved progression, illustrated promotions, Profile rank details and the combined cash and bank HUD.                                                                                        |
 | Skills and character development | Added four automatically improving skills, active bonuses, localized level-up feedback and illustrated Profile cards.                                                                                                             |
 | Equipment and cargo upgrades     | Added twelve illustrated items through four vendors, persistent inventory and equip slots, discounted purchases, resale and active gameplay benefits.                                                                             |
+| Campaign goals                   | Added twenty campaign milestones, permanent completion tracking, Profile checklist and progress on repayment results.                                                                                                             |
 
 ## Keeping this document current
 

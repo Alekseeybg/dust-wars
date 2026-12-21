@@ -9,7 +9,7 @@ import { notify } from 'src/presentation/notify';
 import { useGameStore } from 'stores/game';
 import { headline } from 'src/presentation/markets';
 import { DRUGS } from 'data/drugs';
-import { marketPriceChange, supplyAt, supplyPressure } from 'domain/pricing';
+import { supplyAt, supplyPressure } from 'domain/pricing';
 import { sellingSpread, skillLevel } from 'domain/skills';
 
 import type { DrugId, PricePoint } from 'types';
@@ -48,8 +48,6 @@ const rows = computed<MarketRow[]>(() => {
     return {
       drug,
       price: snapshot.prices[drug.id],
-      trend: snapshot.trends[drug.id],
-      priceChange: marketPriceChange(game, drug.id),
       held: game.heldQty(drug.id),
       pressure: supplyPressure(supplyLevel),
       defaultOrder: index,

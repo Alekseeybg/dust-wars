@@ -5,12 +5,14 @@ import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useGameStore } from 'stores/game';
 import { tradeQuote } from 'domain/pricing';
+import { goalSummary } from 'domain/goals';
 import { money } from 'src/presentation/format';
 import DestinationArt from './DestinationArt.vue';
 import collectorUrl from 'src/assets/events/collector.webp';
 import clinicUrl from 'src/assets/events/clinic.jpg';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
+import GoalProgressMeter from './GoalProgressMeter.vue';
 
 const game = useGameStore();
 const emit = defineEmits<{ visibility: [visible: boolean] }>();
@@ -51,6 +53,14 @@ function proceed() {
   }
   visible.value = false;
 }
+function reviewGoals() {
+  visible.value = false;
+  const summary = goalSummary(game);
+  void router.push({
+    path: '/profile',
+    query: { view: 'goals', filter: summary.completed < summary.total ? 'remaining' : undefined },
+  });
+}
 </script>
 <template>
   <BaseDialog v-model="visible" variant="survival" persistent :title="title">
@@ -74,7 +84,7 @@ function proceed() {
               ? t('You did not survive your injuries. Your run is over.')
               : t('The loan shark called in the debt. Your run is over.')
             : t(
-                'You paid off the loan shark. The Building phase is open. Keep trading without interest or a deadline.',
+                'You paid off the loan shark. Keep trading without interest or a deadline and complete your Dust Wars campaign goals.',
               )
         }}
       </p>
@@ -100,13 +110,24 @@ function proceed() {
           <dd :class="lost ? 'loss' : 'paid'">{{ money(game.debt) }}</dd>
         </div>
       </dl>
-      <button
-        type="button"
-        class="section-action section-action--block section-action--accent"
-        @click="proceed"
-      >
-        {{ lost ? t('Start new run') : t('Continue building') }}
-      </button>
+      <GoalProgressMeter compact />
+      <div class="result-actions">
+        <button
+          v-if="!lost"
+          type="button"
+          class="section-action section-action--block"
+          @click="reviewGoals"
+        >
+          {{ t('Review goals') }}
+        </button>
+        <button
+          type="button"
+          class="section-action section-action--block section-action--accent"
+          @click="proceed"
+        >
+          {{ lost ? t('Start new run') : t('Continue trading') }}
+        </button>
+      </div>
     </div>
   </BaseDialog>
 </template>
@@ -170,5 +191,10 @@ dd {
 }
 .paid {
   color: var(--forest-soft);
+}
+.result-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
 }
 </style>

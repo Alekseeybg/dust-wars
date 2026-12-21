@@ -44,7 +44,8 @@ const paymentHint = computed(() => {
     return t('Available to repay · {amount}', { amount: money(maxDebtPayment.value) });
   const plan = payment.value;
   if (!plan.ok) return failureText(plan.reason);
-  if (!plan.update.debt) return t('Clears the debt and starts the Building phase.');
+  if (!plan.update.debt)
+    return t('Clears the debt and opens continued trading without a deadline.');
   if (
     plan.update.cash + game.bank.balance < CONFIG.JOB_CASH_LIMIT &&
     !game.cargoUsed &&

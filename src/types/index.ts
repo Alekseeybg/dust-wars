@@ -9,6 +9,7 @@ import type { EncounterId } from 'data/encounters';
 import type { ReputationRankId } from 'data/reputation';
 import type { SkillId } from 'data/skills';
 import type { EquipmentCategory, EquipmentId, VendorId } from 'data/equipment';
+import type { GoalId } from 'data/goals';
 
 export type DrugId =
   'weed' | 'hash' | 'speed' | 'shrooms' | 'acid' | 'oxy' | 'opium' | 'coke' | 'heroin' | 'fentanyl';
@@ -173,6 +174,23 @@ export interface PlayerEquipment {
   lastRumorDay: number | null;
 }
 
+export interface PlayerGoals {
+  completed: GoalId[];
+  eventCursor: number;
+  tradeCount: number;
+  soldProducts: DrugId[];
+  firstProfit: boolean;
+  netProfit: number;
+  bestProfit: number;
+  encounters: number;
+  paidRumor: boolean;
+  healthyDay: boolean;
+  receivedInterest: boolean;
+  peakBankBalance: number;
+  peakWealth: number;
+  boughtCargoKit: boolean;
+}
+
 export interface CollectionHistory {
   paid: number;
   misses: number;
@@ -242,6 +260,7 @@ export interface GameState {
   reputation: PlayerReputation;
   skills: PlayerSkills;
   equipment: PlayerEquipment;
+  goals: PlayerGoals;
 
   supply: SupplyState;
   market: MarketPrices | null;

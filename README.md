@@ -24,6 +24,10 @@ Choose a deadline and plan a route across nine neighborhoods. Screenshots includ
 
 [![Equipment shop at Jersey Docks with discounted prices and vendor progression](docs/screenshots/equipment-shop.jpg)](docs/screenshots/equipment-shop.jpg)
 
+[![Campaign goals checklist showing all twenty goals and completion progress](docs/screenshots/goals.jpg)](docs/screenshots/goals.jpg)
+
+[![Debt-cleared result with campaign goal progress and review controls](docs/screenshots/goals-repayment.jpg)](docs/screenshots/goals-repayment.jpg)
+
 [![Recovery dialog showing Lie Low and Medical Treatment](docs/screenshots/recovery.jpg)](docs/screenshots/recovery.jpg)
 
 | Market and cargo                                                                                                                             | Street encounter                                                                                                                      |
@@ -57,6 +61,7 @@ Choose **Continue** to resume a saved campaign. Select the Dust Wars logo during
 - Earn permanent reputation through profitable trading, discovery, work and debt payments. The top bar shows the rank and bank balance, and Profile explains rank progress and future unlock requirements.
 - Develop four skills automatically through relevant gameplay. Profile displays current effects, experience and the next level's benefit.
 - Discover four equipment vendors as reputation rises. Buy equipment locally at a Negotiation discount, equip items from Profile, and resell equipment to unlocked vendors for 35% of the discounted purchase price. Equipped cargo gear increases capacity, protection reduces escape injuries, travel equipment discounts fares and reduces encounter odds, and a handset enables paid directional rumors every three days.
+- Open Goals in Profile to track twenty permanent campaign milestones. The debt-cleared result shows your completion percentage and lets you review remaining goals or continue trading. Progress continues after repayment.
 
 ## Language
 
@@ -65,7 +70,7 @@ Use the UK and Bulgarian flags in the header to switch between English and Bulga
 ## Local saves
 
 There is no backend, account system or telemetry. Game state is saved to
-localStorage when a campaign starts and after successful gameplay actions. The save key is dust-wars:save. Version 11 accepts versions 3–10 and retains older campaigns' base capacity while initializing equipment inventory and eligible vendors. Versions before 10 reconstruct skill experience from structured history, and versions before 9 reconstruct reputation from discoveries and events. Versions before 8 start with emergency treatment unused. Version 5 and later accounts retain their savings and allowance. Earlier campaigns start with an empty bank account and unlock banking when eligible. Use one gameplay tab at a time. If a save fails, keep the page open and retry. Download a copy of an unreadable save before replacing it.
+localStorage when a campaign starts and after successful gameplay actions. The save key is dust-wars:save. Version 12 accepts versions 3–11 and reconstructs campaign goals from saved state and structured history. Versions before 11 retain their base capacity while initializing equipment inventory and eligible vendors. Versions before 10 reconstruct skill experience from structured history, and versions before 9 reconstruct reputation from discoveries and events. Versions before 8 start with emergency treatment unused. Version 5 and later accounts retain their savings and allowance. Earlier campaigns start with an empty bank account and unlock banking when eligible. Use one gameplay tab at a time. If a save fails, keep the page open and retry. Download a copy of an unreadable save before replacing it.
 
 The game serves Inter, Barlow Condensed and Oswald locally. Gameplay and persistence do not need a server API.
 

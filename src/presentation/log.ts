@@ -6,6 +6,7 @@ import type { LogCategory, LogKind, LogEntry, LogSegment } from 'src/presentatio
 import { money } from 'src/presentation/format';
 import { outcomeMessage, rumorMessage } from './encounters';
 import { EQUIPMENT_VENDORS, getEquipment } from 'data/equipment';
+import { getGoal } from 'data/goals';
 import { storyText, productInSentence } from './markets';
 import { locale } from './locale';
 import { t } from './i18n';
@@ -17,12 +18,7 @@ const logSegment = (text: string, opts: Omit<LogSegment, 'text'> = {}): LogSegme
   ...opts,
 });
 
-/** Older saves predate explicit categories; only their trade messages need inference. */
-export function logCategory(entry: LogEntry): LogCategory {
-  return (
-    entry.category ?? (/^(Bought|Sold) /.test(entry.segments[0]?.text ?? '') ? 'trade' : 'event')
-  );
-}
+export { logCategory } from './logTypes';
 
 function movementSegments(changes: Movement[]): LogSegment[] {
   const risers = changes.filter((c) => c.delta > 0).sort((a, b) => b.delta - a.delta);
@@ -87,6 +83,11 @@ export function presentEvent(e: CampaignEvent): LogEntry {
     };
   }
   switch (e.type) {
+    case 'goalCompleted':
+      return entry(
+        'good',
+        rich('Campaign goal completed: {goal}.', { goal: gold(t(getGoal(e.goal).name)) }),
+      );
     case 'vendorUnlocked':
       return entry(
         'good',
@@ -271,7 +272,10 @@ export function presentEvent(e: CampaignEvent): LogEntry {
         ),
       );
     case 'cleared':
-      return entry('good', t('Survival complete. You are debt-free. The Building phase begins.'));
+      return entry(
+        'good',
+        t('Survival complete. You are debt-free and can pursue the remaining campaign goals.'),
+      );
     case 'settled':
       return entry('good', t('Week {week} payment settled.', { week: e.week }));
     case 'extension':

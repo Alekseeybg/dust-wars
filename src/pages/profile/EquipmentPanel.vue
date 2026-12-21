@@ -382,6 +382,8 @@ watch(
 </template>
 
 <style scoped lang="scss">
+@use '../../css/components/ink-frame';
+
 .equipment-panel {
   display: grid;
   gap: 14px;
@@ -393,6 +395,8 @@ watch(
   gap: 10px;
   flex-wrap: wrap;
   margin-top: 6px;
+  padding-block: 6px;
+  border-bottom: 1px solid #6c5940;
 }
 h3,
 h4 {
@@ -405,6 +409,7 @@ h3 {
   color: var(--gold-soft);
   font-size: var(--fs-lg);
   text-transform: uppercase;
+  text-shadow: 1px 2px #080808;
 }
 h4 {
   font-size: var(--fs-md);
@@ -421,19 +426,26 @@ h4 {
 .vendor,
 .shop-item {
   border: 1px solid var(--stroke-2);
-  background: linear-gradient(155deg, #222, #111);
+  background: var(--print-grain), linear-gradient(155deg, #222, #111);
   min-width: 0;
 }
 .slot {
+  position: relative;
   display: grid;
   grid-template-columns: 90px minmax(0, 1fr);
   align-items: start;
   gap: 8px 12px;
   padding: 10px;
+  border-top: 2px solid #444;
 }
-.slot--equipped,
+.slot--equipped {
+  border: 1px solid transparent;
+  box-shadow: inset 0 0 0 1px #b9923526;
+  @include ink-frame.frame;
+}
 .inventory-card--active {
   border-color: #a68a56;
+  border-left: 3px solid #a68a56;
   box-shadow: inset 0 0 0 1px #b9923526;
 }
 .slot-details {
@@ -442,14 +454,15 @@ h4 {
   min-width: 0;
 }
 .category {
-  color: var(--muted);
+  color: #b6a48a;
   font-size: var(--fs-note);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 .slot-details strong {
   color: var(--paper);
-  font-size: var(--fs-sm);
+  font: 800 var(--fs-md)/1.15 var(--display);
+  text-shadow: 1px 2px #080808;
 }
 .benefit {
   color: var(--forest-soft);
@@ -546,9 +559,11 @@ p {
   border-color: #6d4346;
 }
 .local-shop {
-  border: 1px solid #6c5940;
+  position: relative;
+  border: 1px solid transparent;
   background: #101010;
   scroll-margin-top: calc(var(--app-header-height, 140px) + 16px);
+  @include ink-frame.frame;
 }
 .shop-banner {
   position: relative;
@@ -562,13 +577,19 @@ p {
   position: absolute;
   inset: 0;
   aspect-ratio: auto;
-  filter: brightness(0.55);
+  filter: brightness(0.78) saturate(0.88);
   z-index: -1;
 }
 .shop-banner > div:last-child {
   padding: 14px;
-  background: linear-gradient(90deg, #080808df, transparent);
+  background: var(--print-grain), linear-gradient(90deg, #080808ee, #080808a0 42%, transparent);
   width: 100%;
+}
+.shop-banner h3 {
+  font: 800 clamp(24px, 2.4vw, 34px)/1.1 var(--display);
+  color: var(--paper);
+  text-shadow: var(--ink-shadow);
+  transform: skewX(-5deg);
 }
 .shop-banner span {
   color: var(--paper);
@@ -610,6 +631,7 @@ p {
 .vendor :deep(.destination-art) {
   height: 100%;
   aspect-ratio: auto;
+  border-right: 2px solid #080808;
 }
 .vendor--locked :deep(.destination-art) {
   filter: grayscale(1) brightness(0.6);

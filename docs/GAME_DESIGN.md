@@ -122,7 +122,7 @@ Prices are in US dollars before Negotiation. Protection values reduce physical d
 - Any unlocked vendor in the player's current neighborhood buys back equipment in any category for 35% of the discounted purchase price, rounded to the nearest dollar. For example, a $1,200 bag costs $1,128 at Negotiation level 3 and can later be sold for $395. Prices stay consistent between vendors.
 - A purchase adds an item to inventory, with an explicit Equip action. Preview price, discount, resale value and projected cash for the relevant transaction before confirmation. Selling an equipped item also clears its slot. Block any sale, unequip or replacement that would reduce capacity below the grams currently held, with an explanation to sell cargo first.
 - Existing mandatory decisions take precedence. During collection review, allow local equipment resale to raise repayment cash and defer new equipment purchases until the collection is resolved. After a successful sale, the player can use the proceeds for loan payments. Warn about spending cash needed for imminent collections or repayment on the final day. Keep the existing ability to make decisions about liquidity.
-- Equipment survives ordinary travel, street encounters, police incidents and full loan repayment. Vendors, owned items, equipped slots and the rumor interval are saved within the campaign. Equipment has no durability or running costs. Recorded vendor unlocks and purchases provide permanent historical facts for the later campaign goals, including if an item is subsequently sold.
+- Equipment survives ordinary travel, street encounters, police incidents and full loan repayment. Vendors, owned items, equipped slots and the rumor interval are saved within the campaign. Equipment has no durability or running costs. Recorded vendor unlocks and purchases provide permanent evidence for campaign goals, including if an item is subsequently sold.
 
 #### Balance rationale
 
@@ -148,38 +148,38 @@ The bank balance persists after repayment and appears in the campaign results. A
 
 ### Chapter completion
 
-The results screen shows trade count, cash, bank balance when unlocked, cargo at local prices and remaining debt. Repayment preserves the campaign, inventory, discoveries, market knowledge, bank account, health and heat. Continued trading works today. The management systems in the following chapters are on hold.
+The debt-cleared results screen shows trade count, cash, bank balance when unlocked, cargo at local prices, remaining debt and campaign goal completion. Repayment preserves the campaign, inventory, discoveries, market knowledge, bank account, health and Heat. Review Goals opens the Profile checklist, and Continue trading resumes the run without interest or a deadline. The separate illustrated 100% Chapter I completion result is the next milestone. The management systems in the following chapters are on hold.
 
 ### Campaign goals
 
-The planned Goals section tracks the player's progress toward full Dust Wars completion. Goals are permanent milestones within a campaign, with a count such as 7/20 and a percentage. The debt-cleared screen will show the same progress and offer a way to review remaining goals or continue playing. Completing all goals triggers a separate Chapter I completion screen, with continued sandbox play available afterward. Goals grant recognition and do not award cash or equipment.
+The Goals section in Profile tracks the player's progress toward full Dust Wars completion. Goals are permanent milestones within a campaign, with a count such as 7/20 and a percentage. Twenty goals are grouped into Trading, Street life, Finances and Character progression. Each goal displays its requirement and completion status, with numerical progress where applicable. Filter the list by all, remaining or completed goals. New achievements appear in the Street Log and a gameplay notification. The debt-cleared screen shows the same progress and offers a way to review remaining goals or continue trading. Reaching 100% records full goal completion, with the separate completion screen planned for the next milestone. Goals grant recognition and do not award cash or equipment.
 
-Proposed initial goal list (thresholds and names subject to review):
+Implemented goal list (thresholds remain provisional for final balancing):
 
-| Goal               | Requirement                                                   |
-| ------------------ | ------------------------------------------------------------- |
-| First profit       | Complete a profitable sale.                                   |
-| Street trader      | Complete 30 trades.                                           |
-| Full catalog       | Complete a sale of each of the ten products.                  |
-| Citywide business  | Complete a profitable sale in five different neighborhoods.   |
-| Trader's fortune   | Earn $10,000 in cumulative net trading profit.                |
-| Beyond the Bronx   | Visit five neighborhoods.                                     |
-| Know the city      | Discover all nine neighborhoods.                              |
-| Word on the street | Obtain a paid price rumor.                                    |
-| Street experience  | Resolve ten street encounters.                                |
-| Back in shape      | Finish a day at full health and zero Heat on or after day 10. |
-| Open for business  | Unlock your bank account.                                     |
-| Money at work      | Receive your first bank interest payment.                     |
-| Rainy day fund     | Reach a bank balance of $25,000.                              |
-| Debt free          | Repay the loan shark in full.                                 |
-| Established        | Reach the middle reputation tier.                             |
-| City legend        | Reach the highest reputation tier.                            |
-| Specialist         | Reach the maximum level in any skill.                         |
-| Well equipped      | Unlock every equipment vendor.                                |
-| Heavy load         | Obtain the highest cargo capacity upgrade.                    |
-| Financial freedom  | Reach $50,000 in combined cash and bank savings.              |
+| Goal               | Requirement                                                 |
+| ------------------ | ----------------------------------------------------------- |
+| First profit       | Complete a profitable sale.                                 |
+| Street trader      | Complete 30 trades.                                         |
+| Full catalog       | Complete a sale of each of the ten products.                |
+| Citywide business  | Complete a profitable sale in five different neighborhoods. |
+| Trader's fortune   | Earn $10,000 in cumulative net trading profit.              |
+| Beyond the Bronx   | Visit five neighborhoods.                                   |
+| Know the city      | Discover all nine neighborhoods.                            |
+| Word on the street | Obtain a paid price rumor.                                  |
+| Street experience  | Resolve ten street encounters.                              |
+| Back in shape      | Finish day 10 or later with full health and zero Heat.      |
+| Open for business  | Unlock your bank account.                                   |
+| Money at work      | Receive your first bank interest payment.                   |
+| Rainy day fund     | Reach a bank balance of $25,000.                            |
+| Debt free          | Repay the loan shark in full.                               |
+| Established        | Reach the middle reputation tier.                           |
+| City legend        | Reach the highest reputation tier.                          |
+| Specialist         | Reach the maximum level in any skill.                       |
+| Well equipped      | Unlock every equipment vendor.                              |
+| Heavy load         | Purchase the highest cargo capacity upgrade.                |
+| Financial freedom  | Reach $50,000 in combined cash and bank savings.            |
 
-Every goal remains attainable after repayment. Progress uses actual campaign actions, with no resetting of completed goals when cash, health or equipment changes. Existing saves should preserve milestones that can be reconstructed from their campaign history. The goal screen and all notifications will support English and Bulgarian.
+Every goal remains attainable after repayment. Progress uses committed campaign actions and the best recorded cumulative net trading profit, bank balance and combined wealth. The full-health and zero-Heat goal is checked after ending day 10 or later, following daily rollover and before any arrival encounter. Buying the highest cargo item qualifies even if it is later unequipped or sold. Paid street rumors and handset requests both qualify for Word on the street. Completed goals remain recorded when cash, health or equipment changes. Existing saves reconstruct milestones supported by saved state and structured campaign history, without replaying achievement notifications. Older text-only log entries provide a trade count when identifiable. The goal screen and notifications support English and Bulgarian.
 
 ## Chapter II — Rise of the Syndicate (on hold)
 

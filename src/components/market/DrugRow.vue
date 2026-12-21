@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { compactMoney, number, percentage } from 'src/presentation/format';
+import { compactMoney, number } from 'src/presentation/format';
 import { productBalance } from 'data/drugs';
 import { t } from 'src/presentation/i18n';
 
 import { computed, ref, watchEffect } from 'vue';
 import { QMenu, QTooltip } from 'quasar';
-import type { DrugId, PricePoint, PriceTrend } from 'types';
+import type { DrugId, PricePoint } from 'types';
 import type { MarketRow } from './types';
 import TradeControls from './TradeControls.vue';
 
@@ -19,16 +19,7 @@ const emit = defineEmits<{
   buy: [drugId: DrugId, qty: number];
   sell: [drugId: DrugId, qty: number];
 }>();
-const trendLabel = computed<Record<PriceTrend, string>>(() => ({
-  up: t('Price is rising'),
-  down: t('Price is falling'),
-  flat: t('Price is holding steady'),
-}));
 const hasHistory = computed(() => props.history.length >= 2);
-const changeLabel = computed(() => percentage(props.row.priceChange));
-const trendTitle = computed(() =>
-  t('{change} since the last market update', { change: changeLabel.value }),
-);
 const historyTrigger = ref<HTMLButtonElement>();
 const historyHeading = ref<HTMLDivElement>();
 
@@ -71,18 +62,24 @@ watchEffect((onCleanup) => {
 const historyRows = computed(() =>
   props.history.map((point, index) => {
     const previous = props.history[index - 1];
-    const delta = previous ? point.price - previous.price : undefined;
+    const delta = previous ? point.price - previous.price : 0;
     return {
       ...point,
-      deltaLabel:
-        delta === undefined
-          ? ''
-          : delta === 0
-            ? '—'
-            : `${delta > 0 ? '+' : '−'}${compactMoney(Math.abs(delta))}`,
-      deltaClass: delta === undefined || delta === 0 ? 'flat' : delta > 0 ? 'up' : 'down',
+      deltaLabel: !previous
+        ? ''
+        : delta === 0
+          ? '—'
+          : `${delta > 0 ? '+' : '−'}${compactMoney(Math.abs(delta))}`,
+      deltaClass: delta === 0 ? 'flat' : delta > 0 ? 'up' : 'down',
     };
   }),
+);
+const latestHistoryRow = computed(() => historyRows.value.at(-1));
+const changeLabel = computed(() => latestHistoryRow.value?.deltaLabel || '—');
+const trendTitle = computed(() =>
+  hasHistory.value
+    ? `${t('{change} since the previous recorded price', { change: changeLabel.value })}. ${t('View price history')}`
+    : t('Price history will appear after the price changes'),
 );
 </script>
 
@@ -133,12 +130,21 @@ const historyRows = computed(() =>
         <button
           ref="historyTrigger"
           class="row__history-trigger mono"
-          :class="`row__trend--${row.trend}`"
+          :class="`row__trend--${latestHistoryRow?.deltaClass ?? 'flat'}`"
           type="button"
           :disabled="!hasHistory"
-          :aria-label="`${trendLabel[row.trend]}. ${trendTitle}. ${hasHistory ? t('View price history') : t('Price history will appear after the market changes')}`"
-          :title="`${trendTitle}. ${hasHistory ? t('View price history') : t('Price history will appear after the market changes')}`"
+          :aria-label="trendTitle"
+          :title="trendTitle"
         >
+          <svg
+            v-if="latestHistoryRow?.deltaClass === 'up' || latestHistoryRow?.deltaClass === 'down'"
+            class="row__trend-arrow"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+          >
+            <path d="M7.7 1.2 14.5 7.9 10.7 8.1 10.3 14.6 5.3 14.2 5.8 8.1 1.5 8.4Z" />
+            <path class="row__trend-arrow-ink" d="m8 10.2-.2 2.4m1.8-8.5 2 2" />
+          </svg>
           {{ changeLabel }}
 
           <QMenu
@@ -363,7 +369,7 @@ const historyRows = computed(() =>
   flex-direction: column;
   justify-content: center;
   gap: 5px;
-  padding: 4px var(--sp-3) 7px;
+  padding: 4px var(--sp-1) 7px;
   line-height: 1;
 }
 
@@ -371,7 +377,9 @@ const historyRows = computed(() =>
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
 }
 
 .row__price {
@@ -389,11 +397,11 @@ const historyRows = computed(() =>
 }
 
 .row__trend--up {
-  color: var(--gold-soft);
+  color: var(--forest-soft);
 }
 
 .row__trend--down {
-  color: #b6b4af;
+  color: var(--wine-soft);
 }
 
 .row__trend--flat {
@@ -404,15 +412,17 @@ const historyRows = computed(() =>
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   min-width: 39px;
   min-height: 22px;
   padding: 2px 3px;
   font-size: var(--fs-label);
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
-  background: rgba(0, 0, 0, 0.19);
+  background: var(--print-grain), linear-gradient(160deg, #242424, #0c0c0c);
   border: 1px solid rgba(214, 204, 184, 0.1);
-  border-radius: 5px;
+  border-radius: 2px;
+  box-shadow: inset 0 -2px #070707;
   cursor: pointer;
   transition:
     color var(--t-fast),
@@ -420,11 +430,30 @@ const historyRows = computed(() =>
     border-color var(--t-fast);
 }
 
+.row__trend-arrow {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: currentColor;
+  stroke: #060606;
+  stroke-width: 1.1;
+  stroke-linejoin: bevel;
+  filter: drop-shadow(1px 1px 0 #000);
+}
+
+.row__trend-arrow-ink {
+  fill: none;
+  stroke-width: 0.8;
+}
+
+.row__trend--down .row__trend-arrow {
+  transform: rotate(180deg);
+}
+
 .row__history-trigger:hover:not(:disabled),
 .row__history-trigger:focus-visible {
-  color: var(--gold-soft);
-  background: rgba(184, 137, 63, 0.12);
-  border-color: rgba(184, 137, 63, 0.32);
+  background: var(--print-grain), linear-gradient(160deg, #39352c, #141414);
+  border-color: var(--gold-dim);
   outline: none;
 }
 
@@ -432,6 +461,7 @@ const historyRows = computed(() =>
   background: transparent;
   border-color: transparent;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .row__pressure {
@@ -501,11 +531,11 @@ const historyRows = computed(() =>
 }
 
 .price-history__delta--up {
-  color: var(--gold-soft);
+  color: var(--forest-soft);
 }
 
 .price-history__delta--down {
-  color: #b6b4af;
+  color: var(--wine-soft);
 }
 
 .price-history__delta--flat {

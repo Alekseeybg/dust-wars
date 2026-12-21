@@ -20,11 +20,29 @@ import { t } from 'src/presentation/i18n';
 import { notify } from 'src/presentation/notify';
 import { getCity } from 'data/cities';
 import { EQUIPMENT_VENDORS } from 'data/equipment';
+import { GOALS, getGoal } from 'data/goals';
 
 const game = useGameStore();
 const headerHeight = ref(0);
 const resultVisible = ref(false);
 const development = import.meta.env.DEV;
+watch(
+  () => [...game.goals.completed],
+  (completed, previous) => {
+    const earned = completed.filter((id) => !previous.includes(id));
+    if (!earned.length || !game.playing || game.problem) return;
+    notify({
+      type: 'positive',
+      message:
+        completed.length === GOALS.length
+          ? t('All campaign goals completed')
+          : earned.length === 1
+            ? t('Campaign goal completed')
+            : t('Campaign goals completed'),
+      caption: earned.map((id) => t(getGoal(id).name)).join(' · '),
+    });
+  },
+);
 watch(
   () => [...game.equipment.vendors],
   (vendors, previous) => {

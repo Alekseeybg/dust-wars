@@ -74,6 +74,8 @@ const cards = computed(() =>
 </template>
 
 <style scoped lang="scss">
+@use '../../css/components/ink-frame';
+
 .skills-heading {
   display: flex;
   align-items: baseline;
@@ -81,6 +83,8 @@ const cards = computed(() =>
   justify-content: space-between;
   gap: 6px;
   margin-bottom: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #6c5940;
 }
 .skills-heading h3 {
   margin: 0;
@@ -99,16 +103,19 @@ const cards = computed(() =>
   gap: 12px;
 }
 .skill-card {
+  position: relative;
   display: grid;
-  grid-template-columns: clamp(86px, 12vw, 130px) minmax(0, 1fr);
+  grid-template-columns: clamp(116px, 16vw, 185px) minmax(0, 1fr);
   min-width: 0;
-  border: 1px solid var(--stroke-2);
-  background: linear-gradient(160deg, #212122, #101011);
+  border: 1px solid transparent;
+  background: var(--print-grain), linear-gradient(160deg, #242424, #101010);
   overflow: hidden;
+  @include ink-frame.frame;
 }
 .skill-art {
   position: relative;
   min-width: 0;
+  border-right: 2px solid #090909;
 }
 .skill-art img {
   display: block;
@@ -117,19 +124,19 @@ const cards = computed(() =>
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.85);
+  filter: brightness(0.95) saturate(0.9);
 }
 .skill-art::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(transparent 48%, #080808df);
+  background: var(--print-grain), linear-gradient(transparent 48%, #080808e8);
 }
 .skill-level {
   position: absolute;
   z-index: 1;
-  bottom: 10px;
-  left: 10px;
+  bottom: 12px;
+  left: 12px;
   display: flex;
   align-items: baseline;
   gap: 4px;
@@ -137,8 +144,10 @@ const cards = computed(() =>
   text-shadow: 1px 2px #000;
 }
 .skill-level strong {
-  font: 800 clamp(28px, 3vw, 42px)/1 var(--display);
-  color: var(--gold-soft);
+  font: 800 clamp(34px, 4vw, 54px)/1 var(--display);
+  color: var(--paper);
+  transform: skewX(-7deg);
+  text-shadow: var(--ink-shadow);
 }
 .skill-level span {
   font-size: var(--fs-caption);
@@ -147,7 +156,7 @@ const cards = computed(() =>
 .skill-body {
   display: grid;
   gap: 7px;
-  padding: 12px;
+  padding: 14px;
   min-width: 0;
 }
 .skill-title,
@@ -161,8 +170,12 @@ const cards = computed(() =>
 .skill-title h4 {
   margin: 0;
   color: var(--paper);
-  font: 800 var(--fs-md)/1.1 var(--display);
+  font: 800 var(--fs-lg)/1.1 var(--display);
   text-transform: uppercase;
+  text-shadow:
+    1px 2px #8f2d13,
+    2px 3px #080808;
+  transform: skewX(-4deg);
 }
 .skill-title span,
 .skill-xp,
@@ -196,6 +209,11 @@ progress::-webkit-progress-value {
 .skill-next {
   display: grid;
   gap: 2px;
+}
+.skill-effect {
+  padding: 7px 8px;
+  background: #101010;
+  border-left: 2px solid #7d9360;
 }
 .skill-effect > span,
 .skill-next > span:first-child {

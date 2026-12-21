@@ -17,6 +17,7 @@ import { awardSkillExperience, negotiatedCost } from './skills';
 import { blockedAction as blocked } from './actions';
 import { applyEquipment, unlockEquipmentVendors, type EquipmentAction } from './equipment';
 import { purchaseRumor } from './rumors';
+import { observeHealthyDay, updateGoals } from './goals';
 import type { EquipmentId } from 'data/equipment';
 import {
   advanceHeatDay,
@@ -47,6 +48,7 @@ export function changeEquipment(
   if (!event) return false;
   recordProgress(state, event);
   unlockBank(state);
+  updateGoals(state);
   return true;
 }
 
@@ -54,6 +56,7 @@ export function requestRumor(state: GameState, city: CityId) {
   const event = purchaseRumor(state, city);
   if (!event) return false;
   recordProgress(state, event);
+  updateGoals(state);
   return true;
 }
 
@@ -85,6 +88,7 @@ export function trade(
   refreshMarket(state);
   applyTradeHeat(state, tradeRiskUnits(drugId, qty, heatRules), heatRules);
   unlockBank(state);
+  updateGoals(state);
   return { ok: true };
 }
 
@@ -105,6 +109,7 @@ export function payDebt(state: GameState, amount = Math.min(state.cash, state.de
     state.phase = 'building';
     recordProgress(state, { type: 'cleared' });
   }
+  updateGoals(state);
   return { ok: true as const, paid: plan.paid };
 }
 
@@ -117,10 +122,12 @@ export function resolveCollection(state: GameState, choice: CollectionChoice) {
     if (!invoice.canExtend) return false;
     state.collections.extensionDay = state.day + 1;
     record(state, { type: 'extension', remaining: invoice.remaining, due: state.day + 1 });
+    updateGoals(state);
     return true;
   }
   if (choice !== 'miss') return false;
   missCollection(state);
+  updateGoals(state);
   return true;
 }
 
@@ -171,6 +178,7 @@ function tick(state: GameState, heatRules = personalHeatRules) {
     record(state, { type: 'warning', daysLeft });
   updateMarkets(state);
   unlockBank(state);
+  observeHealthyDay(state);
 }
 
 function advanceCampaignDay(state: GameState, heatRules = personalHeatRules) {
@@ -186,6 +194,7 @@ function advanceCampaignDay(state: GameState, heatRules = personalHeatRules) {
 export function advanceDay(state: GameState, heatRules = personalHeatRules) {
   if (blocked(state) || weeklyPayment(state)?.dueNow) return false;
   advanceCampaignDay(state, heatRules);
+  updateGoals(state);
   return true;
 }
 
@@ -227,6 +236,7 @@ export function recover(state: GameState, method: RecoveryMethod, heatRules = pe
       health: state.health.current,
     });
   advanceCampaignDay(state, heatRules);
+  updateGoals(state);
   return true;
 }
 
@@ -259,6 +269,7 @@ export function serveCustodyDay(state: GameState, heatRules = personalHeatRules)
   notice.custodyRemaining--;
   if (lost) state.heatActivity.policeNotice = null;
   else if (!notice.custodyRemaining) releaseCustody(state);
+  updateGoals(state);
   return true;
 }
 
@@ -282,6 +293,7 @@ export function workStreetJob(state: GameState, heatRules = personalHeatRules) {
   recordProgress(state, { type: 'job', amount: CONFIG.JOB_PAY, damage });
   stabilizeHealth(state);
   if (state.phase !== 'lost') tick(state, heatRules);
+  updateGoals(state);
   return true;
 }
 
@@ -309,6 +321,7 @@ export function travel(state: GameState, destination: CityId, heatRules = person
   recordProgress(state, arrival);
   if (!resolvePoliceArrival(state, departureHeat, heatRules))
     state.pendingEncounter = rollEncounter(state, departureHeat);
+  updateGoals(state);
   return { ...trip, ok: true as const, arrivalEvent: arrival };
 }
 
@@ -322,6 +335,7 @@ export function chooseEncounter(state: GameState, index: number) {
   recordProgress(state, { type: 'encounter', outcome: result.outcome });
   stabilizeHealth(state);
   unlockBank(state);
+  updateGoals(state);
   return result.outcome;
 }
 
@@ -330,5 +344,6 @@ export function debugAddMoney(state: GameState, amount: number) {
   state.cash += amount;
   record(state, { type: 'debug', amount });
   unlockBank(state);
+  updateGoals(state);
   return true;
 }

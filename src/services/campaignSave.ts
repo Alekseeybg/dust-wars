@@ -3,7 +3,7 @@ import { DRUGS, DRUG_BY_ID } from 'data/drugs';
 import { ENCOUNTERS } from 'data/encounters';
 import { MARKET_STORIES } from 'data/marketStories';
 import type { DrugId, GameState } from 'types';
-import type { LogEntry } from 'src/presentation/logTypes';
+import { logCategory, type LogEntry } from 'src/presentation/logTypes';
 import { newCollections } from 'domain/collections';
 import { createDistricts } from 'domain/markets';
 import { restoreVisits } from 'domain/travel';
@@ -16,8 +16,9 @@ import { reputationRank, restoreReputation } from 'domain/reputation';
 import { restoreSkills } from 'domain/skills';
 import { SKILLS, MAX_SKILL_EXPERIENCE } from 'data/skills';
 import { availableVendors, newEquipment, validEquipment } from 'domain/equipment';
+import { restoreGoals, updateGoals, validGoals } from 'domain/goals';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 export function supportsSaveVersion(version: number) {
   return (
     version === 3 ||
@@ -28,6 +29,7 @@ export function supportsSaveVersion(version: number) {
     version === 8 ||
     version === 9 ||
     version === 10 ||
+    version === 11 ||
     version === SAVE_VERSION
   );
 }
@@ -107,6 +109,11 @@ export function restoreCampaign(file: CampaignSave & { version: number }): Campa
     )
   )
     return null;
+  if (file.version < 12)
+    restoreGoals(saved, previousLog.filter((entry) => logCategory(entry) === 'trade').length);
+  else if (!validGoals(saved)) return null;
+  else updateGoals(saved, false);
+  if (!validGoals(saved)) return null;
   delete saved.collections.reviewing;
   refreshMarket(saved);
   return { state: saved, previousLog };

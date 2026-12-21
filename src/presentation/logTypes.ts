@@ -26,3 +26,10 @@ export interface LogEntry {
   category?: LogCategory;
   segments: LogSegment[];
 }
+
+/** Older saves predate explicit categories; only their trade messages need inference. */
+export function logCategory(entry: LogEntry): LogCategory {
+  return (
+    entry.category ?? (/^(Bought|Sold) /.test(entry.segments[0]?.text ?? '') ? 'trade' : 'event')
+  );
+}

@@ -19,7 +19,7 @@ import { normal, type Difficulty } from 'data/difficulties';
 import { outcomeMessage } from 'src/presentation/encounters';
 import type { EquipmentId } from 'data/equipment';
 import { equipmentPlan, type EquipmentAction } from 'domain/equipment';
-import { createLogPresenter, logCategory } from 'src/presentation/log';
+import { createLogPresenter } from 'src/presentation/log';
 import {
   bankTransferLimit,
   bankWeek,
@@ -272,11 +272,7 @@ export const useGameStore = defineStore('game', () => {
     requestRumor,
     dismissBankNotice,
     city: computed(() => getCity(state.cityId)),
-    tradeCount: computed(
-      () =>
-        previousLog.value.filter((entry) => logCategory(entry) === 'trade').length +
-        state.events.filter((event) => event.type === 'trade').length,
-    ),
+    tradeCount: computed(() => state.goals.tradeCount),
     log: computed(() => previousLog.value.concat(state.events.map(presentEvent))),
     canWorkStreetJob: computed(() => engine.canWorkStreetJob(state)),
     restPlan: computed(() => engine.recoveryPlan(state, 'lieLow')),
