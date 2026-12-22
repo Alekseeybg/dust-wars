@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en-US">
   <head>
     <title><%= productName %></title>
 
@@ -20,6 +20,114 @@
     <meta name="theme-color" content="#070707" />
     <meta property="og:title" content="Dust Wars | Power Above All" />
     <meta property="og:description" content="<%= productDescription %>" />
+    <style>
+      html {
+        background-color: #070707;
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background-color: #070707;
+      }
+      #dust-wars-startup {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 12px;
+        padding: 24px;
+        color: #e6c58e;
+        background: radial-gradient(ellipse at center, #191919 0%, #070707 65%);
+        text-align: center;
+        font-family: system-ui, sans-serif;
+      }
+      #dust-wars-startup img {
+        width: 84px;
+        height: 84px;
+      }
+      #dust-wars-startup strong {
+        color: #ffd17a;
+        font-size: clamp(24px, 5vw, 36px);
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      #dust-wars-startup p {
+        margin: 0;
+        font-size: 13px;
+      }
+      #dust-wars-startup .startup-track {
+        width: min(174px, 52vw);
+        height: 5px;
+        margin-top: 5px;
+        overflow: hidden;
+        border: 0;
+        border-radius: 2px;
+        background: #37312a;
+        appearance: none;
+      }
+      #dust-wars-startup .startup-track::-webkit-progress-bar {
+        background: #37312a;
+      }
+      #dust-wars-startup .startup-track::-webkit-progress-value {
+        background: #e3b45e;
+      }
+      #dust-wars-startup .startup-track::-moz-progress-bar {
+        background: #e3b45e;
+      }
+      #dust-wars-startup .startup-percent {
+        color: #ffd17a;
+        font-size: 15px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      #dust-wars-startup .startup-stage {
+        display: none;
+      }
+      #dust-wars-startup .startup-file-count {
+        display: none;
+        color: #a9a39a;
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      #dust-wars-startup[data-stage='files']:not([data-failed]) .startup-file-count {
+        display: block;
+      }
+      #dust-wars-startup[data-stage='files'] .startup-files,
+      #dust-wars-startup[data-stage='campaign'] .startup-campaign,
+      #dust-wars-startup[data-stage='view'] .startup-view,
+      #dust-wars-startup[data-stage='ready'] .startup-ready {
+        display: inline;
+      }
+      #dust-wars-startup .startup-bg,
+      #dust-wars-startup .startup-error {
+        display: none;
+      }
+      html:lang(bg) #dust-wars-startup .startup-en {
+        display: none;
+      }
+      html:lang(bg) #dust-wars-startup .startup-bg {
+        display: inline;
+      }
+      #dust-wars-startup[data-failed] .startup-loading,
+      #dust-wars-startup[data-failed] .startup-percent,
+      #dust-wars-startup[data-failed] .startup-track {
+        display: none;
+      }
+      #dust-wars-startup[data-failed] .startup-error {
+        display: block;
+      }
+    </style>
+    <script>
+      try {
+        if (localStorage.getItem('dust-wars:language') === 'bg-BG')
+          document.documentElement.lang = 'bg-BG';
+      } catch {
+        /* The English fallback is available without storage. */
+      }
+    </script>
     <link
       rel="preload"
       href="/fonts/inter-latin-wght-normal.woff2"
@@ -29,6 +137,56 @@
     />
   </head>
   <body>
+    <div id="dust-wars-startup" data-stage="files" role="status" aria-live="polite">
+      <img src="icons/favicon-128x128.png" width="84" height="84" alt="" />
+      <strong>Dust Wars</strong>
+      <progress class="startup-track" value="25" max="100" aria-hidden="true"></progress>
+      <p class="startup-percent">25%</p>
+      <p class="startup-loading">
+        <span class="startup-stage startup-files">
+          <span class="startup-en">Loading game files…</span
+          ><span class="startup-bg">Зареждане на файловете на играта…</span>
+        </span>
+        <span class="startup-stage startup-campaign">
+          <span class="startup-en">Preparing campaign…</span
+          ><span class="startup-bg">Подготовка на кампанията…</span>
+        </span>
+        <span class="startup-stage startup-view">
+          <span class="startup-en">Preparing the screen…</span
+          ><span class="startup-bg">Подготовка на екрана…</span>
+        </span>
+        <span class="startup-stage startup-ready">
+          <span class="startup-en">Ready</span><span class="startup-bg">Готово</span>
+        </span>
+      </p>
+      <p class="startup-file-count" aria-hidden="true">
+        <span class="startup-en">Files received:</span>
+        <span class="startup-bg">Получени файлове:</span>
+        <span class="startup-file-total">0</span>
+      </p>
+      <p class="startup-error">
+        <span class="startup-en">Could not load the game. Reload the page.</span
+        ><span class="startup-bg">Играта не можа да се зареди. Презареди страницата.</span>
+      </p>
+    </div>
+    <script>
+      if (typeof PerformanceObserver !== 'undefined') {
+        const startupScreen = document.getElementById('dust-wars-startup');
+        const fileTotal = startupScreen.querySelector('.startup-file-total');
+        let received = 0;
+        const observer = new PerformanceObserver((list) => {
+          if (!startupScreen.isConnected || startupScreen.dataset.stage !== 'files') {
+            observer.disconnect();
+            return;
+          }
+          received += list
+            .getEntries()
+            .filter((entry) => entry.name.startsWith(location.origin + '/')).length;
+          fileTotal.textContent = String(received);
+        });
+        observer.observe({ type: 'resource', buffered: true });
+      }
+    </script>
     <!-- quasar:entry-point -->
   </body>
 </html>

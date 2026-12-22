@@ -24,6 +24,23 @@
 
 ## Running the engine
 
+The browser entry keeps a dark loading screen in the HTML until Vue and the
+initial route are ready. Its percentage counts four completed milestones (HTML,
+game modules, campaign initialization and first route render), and shows the
+number of received resource requests while modules load. Development explicitly
+prebundles the SPA's five browser dependencies without waiting for Vite's initial
+dependency crawl. Update the list in `quasar.config.ts` when introducing a browser
+dependency that needs prebundling. Vite's watcher excludes `.tmp` and `dist`.
+The scratch directory can contain tens of thousands of browser profile files
+and generated previews, which otherwise make Windows cold starts take tens of
+seconds while registering file watchers. In the measured regression, roughly
+40,000 scratch files cost about 32 seconds of watcher setup before the exclusion,
+compared with less than 0.1 seconds afterward. Gameplay screens, save problem
+dialogs and campaign replacement confirmations load on demand. Quasar's
+precompiled CSS is used with the existing palette defined as CSS custom
+properties in `src/css/quasar-overrides.scss`, avoiding a full framework Sass
+compile at startup.
+
 Create a plain TypeScript state and pass it to the same commands the browser uses.
 
 ```ts
@@ -65,6 +82,8 @@ Version 11 adds equipment inventory, equipped category slots, per-item discounte
 
 Version 12 adds permanent completed goal IDs, incremental event-based statistics, peak financial values and an observed healthy-day milestone. [Goal definitions](../src/data/goals.ts) contain targets and translatable catalog text. The [goal domain](../src/domain/goals.ts) uses committed events, reputation, skills, visits, vendor unlocks and current financial state. An event cursor consumes appended events once per command, avoiding repeated replay of the full campaign history. The engine observes health and Heat after daily rollover and checks goals at the end of successful commands. Bank operations use the same domain evaluation. Goal completion produces a structured event and changes neither money nor progression earned from other systems. Both the Profile checklist and repayment results read the same progress.
 
+Version 13 adds a completion snapshot to campaign goals. The goal domain captures the day, trade count, cash, savings and net profit when all goals are complete in the debt-free phase. The store saves the snapshot with the action and persists acknowledgement separately. The [completion dialog](../src/components/ChapterCompletionDialog.vue) reads the saved snapshot and opens after pending gameplay notices. Profile permits explicit review after acknowledgement. Version 12 retains its existing goal progress and earlier versions reconstruct it as before. Eligible older saves capture completion statistics on restoration.
+
 Earlier saves recover trade count, sales, cumulative trading profit, paid rumors, encounters, interest and equipment purchases from structured events. They preserve permanent discoveries, reputation, skills, bank and vendor state, reconstruct historical combined wealth from recorded cash and bank movements, and recover the full-health day when the complete structured history supports it. Legacy text-only trade entries count toward total trades when their category can be identified. Unavailable historical detail leaves those milestones attainable during continued play. Migration initializes the event cursor and completed IDs without generating historical notifications.
 
 Trade events capture the city ID when the order fills. Older entries without a location display the original trade details. The presenter never infers a past location from the current neighborhood.
@@ -73,9 +92,9 @@ Version 3 imports retain their existing English log as previousLog outside the s
 
 ## Interface timing
 
-The map waits for the travel animation before calling the engine. First visits use the discovery dialog, which also carries the final-day warning. Return trips use the shared notification helper in `src/presentation/notify.ts`.
+The map captures the selected destination before its 1.2-second travel animation and commits the travel command once. First visits reveal the district and open the discovery dialog, which also carries the final-day warning. Return trips preview the destination artwork and use the shared notification helper in `src/presentation/notify.ts`.
 
-`CashFeedback.vue` observes completed store actions and animates the displayed balance. Affordability checks always use the current campaign balance. Reduced motion skips the travel delay and counter interpolation. The Debug panel keeps its click streak and random messages local so they never consume campaign random draws.
+`MoneyFeedback.vue` observes committed amount changes and interpolates the displayed cash, bank and debt values, with the signed cash delta anchored to the HUD. Affordability checks always use the current campaign balance. The presentation-only [feedback directives](../src/presentation/feedback.ts) retrigger value and surface effects on stable elements and ease the native progress meter fill independently of its accessible value. `CampaignFeedback.vue` observes day and health changes to present brief, non-blocking cues. Dialog tones and scene transitions use the shared motion styles. Reduced motion skips decorative movement, travel delay and counter interpolation. The Debug panel keeps its click streak and random messages local so they never consume campaign random draws.
 
 ## Balance research
 

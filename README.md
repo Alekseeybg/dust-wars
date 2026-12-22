@@ -28,6 +28,8 @@ Choose a deadline and plan a route across nine neighborhoods. Screenshots includ
 
 [![Debt-cleared result with campaign goal progress and review controls](docs/screenshots/goals-repayment.jpg)](docs/screenshots/goals-repayment.jpg)
 
+[![Chapter I completion result with final campaign statistics](docs/screenshots/chapter-completion.jpg)](docs/screenshots/chapter-completion.jpg)
+
 [![Recovery dialog showing Lie Low and Medical Treatment](docs/screenshots/recovery.jpg)](docs/screenshots/recovery.jpg)
 
 | Market and cargo                                                                                                                             | Street encounter                                                                                                                      |
@@ -61,7 +63,7 @@ Choose **Continue** to resume a saved campaign. Select the Dust Wars logo during
 - Earn permanent reputation through profitable trading, discovery, work and debt payments. The top bar shows the rank and bank balance, and Profile explains rank progress and future unlock requirements.
 - Develop four skills automatically through relevant gameplay. Profile displays current effects, experience and the next level's benefit.
 - Discover four equipment vendors as reputation rises. Buy equipment locally at a Negotiation discount, equip items from Profile, and resell equipment to unlocked vendors for 35% of the discounted purchase price. Equipped cargo gear increases capacity, protection reduces escape injuries, travel equipment discounts fares and reduces encounter odds, and a handset enables paid directional rumors every three days.
-- Open Goals in Profile to track twenty permanent campaign milestones. The debt-cleared result shows your completion percentage and lets you review remaining goals or continue trading. Progress continues after repayment.
+- Open Goals in Profile to track twenty permanent campaign milestones. The debt-cleared result shows your completion percentage. Completing all twenty goals unlocks the illustrated Chapter I result and saves your completion statistics. Continue sandbox to keep playing, or revisit the result in Profile → Goals.
 
 ## Language
 
@@ -70,7 +72,7 @@ Use the UK and Bulgarian flags in the header to switch between English and Bulga
 ## Local saves
 
 There is no backend, account system or telemetry. Game state is saved to
-localStorage when a campaign starts and after successful gameplay actions. The save key is dust-wars:save. Version 12 accepts versions 3–11 and reconstructs campaign goals from saved state and structured history. Versions before 11 retain their base capacity while initializing equipment inventory and eligible vendors. Versions before 10 reconstruct skill experience from structured history, and versions before 9 reconstruct reputation from discoveries and events. Versions before 8 start with emergency treatment unused. Version 5 and later accounts retain their savings and allowance. Earlier campaigns start with an empty bank account and unlock banking when eligible. Use one gameplay tab at a time. If a save fails, keep the page open and retry. Download a copy of an unreadable save before replacing it.
+localStorage when a campaign starts and after successful gameplay actions. The save key is dust-wars:save. Version 13 accepts versions 3–12 and saves completion-day statistics and acknowledgement. Earlier eligible completed campaigns use their restored statistics. Versions before 12 reconstruct campaign goals from saved state and structured history. Versions before 11 retain their base capacity while initializing equipment inventory and eligible vendors. Versions before 10 reconstruct skill experience from structured history, and versions before 9 reconstruct reputation from discoveries and events. Versions before 8 start with emergency treatment unused. Version 5 and later accounts retain their savings and allowance. Earlier campaigns start with an empty bank account and unlock banking when eligible. Use one gameplay tab at a time. If a save fails, keep the page open and retry. Download a copy of an unreadable save before replacing it.
 
 The game serves Inter, Barlow Condensed and Oswald locally. Gameplay and persistence do not need a server API.
 
@@ -83,7 +85,9 @@ supported versions are listed in package.json.
     npm ci
     npm run dev
 
-The development server prints its local URL and opens a browser by default.
+The development server prints its local URL and opens a browser by default. A
+small dark loading screen shows completed startup stages as a percentage while
+the campaign interface initializes.
 A global Quasar CLI installation is optional; npm scripts use the project's
 installed CLI.
 
@@ -145,7 +149,7 @@ from disk does not work. The project targets a client-side SPA.
 ## Design and status
 
 The graphic novel interface uses inked frames, halftone textures and orange-gold accents on charcoal surfaces. Green and red distinguish trading actions. CSS tokens live in src/css/tokens.scss; Quasar semantic colors
-live in src/css/quasar.variables.scss. Shared buttons, chips, tooltips,
+live in src/css/quasar-overrides.scss. Shared buttons, chips, tooltips,
 dialogs and scrollbars are defined in src/css/components.
 
 Market trading, FIFO cargo, supply pressure, recent price history and browser
@@ -155,8 +159,7 @@ All revealed districts remain reachable from anywhere for the rest of the run.
 Travel takes one day. Fares use estimated map distance, at $5 plus $4
 per mile, rounded to the nearest $5 and capped at $100. Older saves recover
 visited districts from market history.
-New runs have 40g of cargo space. Before the final day, players in Survival with
-an empty hold and less than $200 can work a street job for $100 and one day.
+New runs have 40g of cargo space. Players with an empty hold, less than $200 in cash and savings and sufficient health can work a street job for $100 and one day, including after repaying the debt.
 See [Survival balance decisions and simulations](docs/survival-balance.md).
 
 Each new day, including travel, adds 1% interest to outstanding debt, rounded
@@ -167,7 +170,7 @@ phase with unrestricted trading and no deadline.
 
 ## Weekly collections
 
-During Survival the loan shark collects $100 on day 7. Each week adds $50, with collections scheduled strictly before the deadline. Payments reduce the loan. Voluntary payments count toward the current week only. The remaining balance is still due on the final day.
+On Normal the loan shark collects $150 on day 7. Each week adds $75; other presets scale these amounts with starting debt, with collections scheduled strictly before the deadline. Payments reduce the loan. Voluntary payments count toward the current week only. The remaining balance is still due on the final day.
 
 The Debt panel tracks weekly credit. The Street Log gives two days of notice, and the market warns before a purchase leaves too little cash for an imminent payment. Settle on collection day, sell cargo locally first, take one extra day once per run or accept a miss. Extensions leave later dates unchanged.
 
@@ -175,8 +178,8 @@ Misses accumulate throughout Survival. The first is a warning, the second adds $
 
 ## Neighborhood markets
 
-Each neighborhood refreshes independently every 2 to 3 days. A routine
-refresh samples 4 to 6 products. Each order fills at one price. Volume affects subsequent orders.
+Each neighborhood refreshes independently every 1 to 3 days. A routine
+refresh samples 4 to 6 products. Each order fills at one price. Large sales include projected supply pressure in the displayed order quote; volume also affects subsequent orders.
 Sales include a 5% starting spread rounded to whole
 dollars (minimum $1 per gram). High-value products generate more supply pressure and recover more slowly than cheaper products.
 Trading mastery reduces the spread to 4% while preserving the minimum deduction.

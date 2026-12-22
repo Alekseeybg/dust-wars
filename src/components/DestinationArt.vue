@@ -25,10 +25,18 @@ const scenes = {
 </script>
 
 <template>
-  <img v-if="priority" :src="scenes[city]" fetchpriority="high" alt="" />
+  <img
+    v-if="priority"
+    :key="city"
+    class="scene-art"
+    :src="scenes[city]"
+    fetchpriority="high"
+    alt=""
+  />
   <div
     v-else
-    class="destination-art"
+    :key="city"
+    class="destination-art scene-art"
     aria-hidden="true"
     :style="{ backgroundImage: 'url(' + scenes[city] + ')' }"
   />
@@ -37,5 +45,16 @@ const scenes = {
 .destination-art {
   aspect-ratio: 1.5;
   background: center / cover no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene-art {
+    animation: art-arrive 460ms ease-out both;
+  }
+  @keyframes art-arrive {
+    from {
+      opacity: 0.6;
+      filter: brightness(0.7);
+    }
+  }
 }
 </style>

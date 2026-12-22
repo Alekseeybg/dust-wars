@@ -27,6 +27,7 @@ import TravelMap from './TravelMap.vue';
 import { headline } from 'src/presentation/markets';
 import { rumorMessage } from 'src/presentation/encounters';
 import type { CityId, MarketEvent } from 'types';
+import { reducedMotion } from 'src/presentation/feedback';
 
 const game = useGameStore();
 const router = useRouter();
@@ -97,20 +98,27 @@ const neighbors = computed(() => {
   };
 });
 const demand = computed(() => typicalDemand(destination.value));
-const travelling = ref(false);
+const journey = ref<{ destination: CityId; discovery: boolean } | null>(null);
+const travelling = computed(() => journey.value !== null);
 
 function travel() {
   if (travelling.value || !trip.value.ok || game.requestCollection()) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    finishTravel();
+  if (reducedMotion()) {
+    commitTravel(selected.value);
     return;
   }
-  travelling.value = true;
+  journey.value = { destination: selected.value, discovery: trip.value.status === 'accessible' };
 }
 
 function finishTravel() {
-  travelling.value = false;
-  const result = game.travel(selected.value);
+  const pending = journey.value;
+  if (!pending) return;
+  journey.value = null;
+  commitTravel(pending.destination);
+}
+
+function commitTravel(target: CityId) {
+  const result = game.travel(target);
   if (!result.ok) return;
   if (!result.arrivalEvent.firstVisit) {
     notify({
@@ -124,10 +132,11 @@ function finishTravel() {
 </script>
 <template>
   <TravelProgress
-    v-if="travelling"
+    v-if="journey"
     :origin="t(game.city.name)"
-    :destination="t(destination.name)"
-    :discovery="trip.status === 'accessible' ? selected : undefined"
+    :destination="t(getCity(journey.destination).name)"
+    :destination-id="journey.destination"
+    :discovery="journey.discovery ? journey.destination : undefined"
     @complete="finishTravel"
   />
   <div class="travel">

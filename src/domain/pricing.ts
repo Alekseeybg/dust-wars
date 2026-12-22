@@ -135,8 +135,17 @@ export function tradeQuote(
   const ask = state.market?.prices[id] ?? 0;
   if (direction === 'buy') return { price: ask, total: ask * quantity };
   const factor = effectiveFactors(state.districts[state.cityId])[id];
-  const spot = spotPrice(factor, supplyAt(state.supply, state.cityId, id), id);
-  const reference = Math.min(spot, state.openingPrices?.[id] ?? spot);
+  const level = supplyAt(state.supply, state.cityId, id);
+  const spot = spotPrice(factor, level, id);
+  const openingReference = Math.min(spot, state.openingPrices?.[id] ?? spot);
+  // A bulk delivery affects its own resale quote as well as future orders.
+  const afterOrder = boundedSupply(
+    level + Math.max(0, quantity) * CONFIG.SUPPLY_IMPACT_PER_GRAM * productBalance(id).pressure,
+  );
+  const closingReference = Math.min(openingReference, spotPrice(factor, afterOrder, id));
+  const reference = Math.round(
+    openingReference + (closingReference - openingReference) * CONFIG.SELL_ORDER_IMPACT,
+  );
   const spread = Math.max(
     1,
     Math.round(reference * sellingSpread(skillLevel(state.skills.trading.experience).level)),

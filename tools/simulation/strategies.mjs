@@ -6,7 +6,8 @@ import { createGame } from 'domain/game';
 import { planTravel } from 'domain/travel';
 import { encounterChoices } from 'domain/encounters';
 import { CITIES } from 'data/cities';
-import { DRUGS } from 'data/drugs';
+import { DRUGS, productBalance } from 'data/drugs';
+import { CONFIG } from 'data/config';
 import { MARKET_STORIES } from 'data/marketStories';
 import { makeRng } from 'utils/rng';
 import { bankTransferLimit, transferBank } from 'domain/bank';
@@ -22,7 +23,7 @@ const tour = [
   'queens',
   'longisland',
 ];
-function encounter(game, mode, rng) {
+export function encounter(game, mode, rng) {
   if (!game.pendingEncounter) return;
   const id = game.pendingEncounter,
     choices = encounterChoices(game);
@@ -40,7 +41,7 @@ function encounter(game, mode, rng) {
   };
   const options = choices.map((c, i) => i).filter((i) => !choices[i].blocked);
   const i =
-    mode === 'longMixed'
+    mode === 'longMixed' || mode === 'mixedChoices'
       ? options[Math.floor(options.length * rng())]
       : options.includes(priority[id])
         ? priority[id]
@@ -50,7 +51,7 @@ function encounter(game, mode, rng) {
 }
 
 // This strategy can use only prices the player previously observed.
-function memoryPlan(game, mode, known, rng, products, readNews) {
+export function memoryPlan(game, mode, known, rng, products, readNews) {
   const prices = game.market.prices;
   const basket = mode.toLowerCase().endsWith('basket');
   const fare = (id) => planTravel(game, id).fare;
@@ -115,6 +116,29 @@ function memoryPlan(game, mode, known, rng, products, readNews) {
   return candidates[Math.floor(rng() * candidates.length)] ?? ranked[0];
 }
 
+/** Choose between selective, medium and mixed loads using remembered prices only. */
+export function adaptivePlan(game, known, rng, products, readNews) {
+  return ['memory', 'Medium', 'basket']
+    .map((mode) => memoryPlan(game, mode, known, rng, products, readNews))
+    .filter(Boolean)
+    .map((plan) => ({
+      ...plan,
+      score: plan.order.reduce((sum, [id, quantity]) => {
+        const seen = game.marketHistory[plan.to][id].at(-1).price;
+        const pressure = productBalance(id).pressure;
+        const impact =
+          CONFIG.SELL_ORDER_IMPACT *
+          pressure *
+          (Math.min(quantity, CONFIG.LIGHT_VOLUME) * CONFIG.LIGHT_IMPACT_PER_GRAM +
+            Math.max(0, quantity - CONFIG.LIGHT_VOLUME) * CONFIG.SUPPLY_IMPACT_PER_GRAM);
+        const ask = Math.max(1, Math.round(seen / (1 + impact)));
+        const sale = Math.max(1, ask - Math.max(1, Math.round(ask * CONFIG.SELL_SPREAD)));
+        return sum + quantity * sale - tradeQuote(game, id, 'buy', quantity).total;
+      }, -planTravel(game, plan.to).fare),
+    }))
+    .sort((a, b) => b.score - a.score)[0];
+}
+
 export function play(seed, mode, rules, policy = 'review', banking = false, experiment, scenario) {
   const game = createGame(seed, rules);
   const heat = experiment ?? currentHeatExperiment();
@@ -156,7 +180,7 @@ export function play(seed, mode, rules, policy = 'review', banking = false, expe
   for (let turn = 0; game.phase === 'survival'; turn++) {
     if (turn > game.rules.deadline) throw Error('Campaign failed to progress at day ' + game.day);
     if (heat.serveCustodyDay(game)) continue;
-    encounter(game, mode, rng);
+    encounter(game, scenario?.encounterMode ?? mode, rng);
     heat.afterEncounter(game);
     engine.acknowledgeEmergencyTreatment(game);
     if (game.phase !== 'survival') break;
@@ -182,7 +206,8 @@ export function play(seed, mode, rules, policy = 'review', banking = false, expe
       engine.acknowledgeEmergencyTreatment(game);
     }
     sell();
-    if (totalCash() >= game.debt && (!long || day === game.rules.deadline)) {
+    const payoffReserve = day === game.rules.deadline ? 0 : (scenario?.payoffReserve ?? 0);
+    if (totalCash() >= game.debt + payoffReserve && (!long || day === game.rules.deadline)) {
       withdrawFor(game.debt);
       pay(game.debt);
       break;
@@ -191,6 +216,7 @@ export function play(seed, mode, rules, policy = 'review', banking = false, expe
       advanceDay();
       break;
     }
+    if (scenario?.prepareDay?.(game)) continue;
     if (mode.startsWith('partial') && game.cash > 3000) pay(game.cash - 3000);
     if (banking && game.unlockedFeatures.bank) {
       withdrawFor(3000);
@@ -251,7 +277,11 @@ export function play(seed, mode, rules, policy = 'review', banking = false, expe
       go(explore);
       continue;
     }
-    const best = memoryPlan(game, mode, known, rng, products, scenario?.readNews);
+    const preferred = scenario?.targetDestination?.(game, known);
+    const destinations = preferred ? [preferred] : known;
+    const best = mode.toLowerCase().endsWith('adaptive')
+      ? adaptivePlan(game, destinations, rng, products, scenario?.readNews)
+      : memoryPlan(game, mode, destinations, rng, products, scenario?.readNews);
     if (!best) {
       advanceDay();
       continue;
@@ -286,6 +316,7 @@ export function play(seed, mode, rules, policy = 'review', banking = false, expe
       .filter((event) => ['heroin', 'fentanyl'].includes(event.drugId))
       .reduce((sum, event) => sum + event.qty, 0);
   }
+  if (scenario?.captureState) result.state = game;
   return result;
 }
 

@@ -2,6 +2,7 @@
 import { t } from 'src/presentation/i18n';
 
 import { computed } from 'vue';
+import { vFeedback } from 'src/presentation/feedback';
 
 const props = defineProps<{ used: number; capacity: number }>();
 const percent = computed(() =>
@@ -15,10 +16,8 @@ const warning = computed(() => percent.value >= 90);
   <div class="cargo-capacity" :class="{ 'cargo-capacity--warning': warning }">
     <div class="cargo-capacity__head">
       <span class="cargo-capacity__label">{{ t('Capacity') }}</span>
-      <span class="cargo-capacity__value mono">
-        <Transition name="value"
-          ><span :key="used">{{ used }}</span></Transition
-        ><span class="cargo-capacity__max"> / {{ capacity }}{{ t('g') }}</span>
+      <span v-feedback.gold="`${used}/${capacity}`" class="cargo-capacity__value mono">
+        {{ used }}<span class="cargo-capacity__max"> / {{ capacity }}{{ t('g') }}</span>
       </span>
     </div>
     <div

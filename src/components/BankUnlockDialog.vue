@@ -15,7 +15,13 @@ function openBank() {
 </script>
 
 <template>
-  <BaseDialog :model-value="true" persistent variant="encounter" :title="t('Banking unlocked')">
+  <BaseDialog
+    :model-value="true"
+    persistent
+    variant="encounter"
+    tone="reward"
+    :title="t('Banking unlocked')"
+  >
     <template #header="{ titleId }">
       <SectionHeading
         class="section-heading--ink"

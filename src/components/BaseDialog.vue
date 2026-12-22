@@ -11,10 +11,15 @@ const props = defineProps<{
   title: string;
   subtitle?: string;
   variant: 'discovery' | 'cargo' | 'log' | 'survival' | 'encounter' | 'confirm';
+  tone?: 'neutral' | 'danger' | 'reward';
   persistent?: boolean;
 }>();
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const adjustable = computed(() => props.variant === 'cargo' || props.variant === 'log');
+const story = computed(
+  () =>
+    props.variant === 'encounter' || props.variant === 'survival' || props.variant === 'discovery',
+);
 const { panel, positioned, style, start, onKey, reset, captureDefault } = useDialogWindow();
 const emit = defineEmits<{ show: [] }>();
 function onShow() {
@@ -42,7 +47,7 @@ defineExpose({ scrollTo, scrollToTop });
     :persistent="persistent"
     transition-show="dust"
     transition-hide="dust"
-    :transition-duration="motion.matches ? 0 : 180"
+    :transition-duration="motion.matches ? 0 : story ? 320 : 180"
     @show="onShow"
   >
     <div
@@ -52,7 +57,9 @@ defineExpose({ scrollTo, scrollToTop });
         ['dust-dialog--' + variant]: true,
         'dust-dialog--window': adjustable,
         'dust-dialog--positioned': positioned,
+        'dust-dialog--story': story,
       }"
+      :data-tone="tone"
       :style="adjustable ? style : undefined"
       :aria-labelledby="titleId"
     >

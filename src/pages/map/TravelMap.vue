@@ -448,6 +448,27 @@ line,
   transform: translateY(-45%) rotate(-45deg);
   border-width: 0.52em;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .current .dot {
+    animation: location-pulse 2.8s ease-out infinite;
+  }
+  @keyframes location-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 10px #ff9900;
+    }
+    40% {
+      box-shadow:
+        0 0 13px #ffae36,
+        0 0 0 8px #ffca602b;
+    }
+    72% {
+      box-shadow:
+        0 0 10px #ff9900,
+        0 0 0 12px #ffca6000;
+    }
+  }
+}
 small {
   display: block;
   color: #ffca60;

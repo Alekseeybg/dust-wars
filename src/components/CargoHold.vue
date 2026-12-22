@@ -12,6 +12,7 @@ import CargoDialog from './CargoDialog.vue';
 import CargoCapacity from './cargo/CargoCapacity.vue';
 import CargoLabel from './cargo/CargoLabel.vue';
 import CargoEmpty from './cargo/CargoEmpty.vue';
+import { vFeedback } from 'src/presentation/feedback';
 
 const { cargoGroups: items, cargoUsed: used, capacity } = storeToRefs(useGameStore());
 const showDialog = ref(false);
@@ -32,7 +33,14 @@ function openDialog(drugId: DrugId | null = null) {
 
     <CargoCapacity :used="used" :capacity="capacity" />
 
-    <ul v-if="items.length" v-drag-scroll class="cargo dust-scroll dust-scroll--neutral">
+    <TransitionGroup
+      v-if="items.length"
+      v-drag-scroll
+      tag="ul"
+      name="inventory-item"
+      appear
+      class="cargo dust-scroll dust-scroll--neutral"
+    >
       <li v-for="item in items" :key="item.id">
         <button
           class="cargo__row"
@@ -46,13 +54,13 @@ function openDialog(drugId: DrugId | null = null) {
           @click="openDialog(item.id)"
         >
           <CargoLabel :name="item.name" :swatch="item.swatch" />
-          <span class="cargo__qty mono"
+          <span v-feedback.gold="item.total" class="cargo__qty mono"
             >{{ item.total }}<span class="cargo__unit">{{ t('g') }}</span></span
           >
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
         </button>
       </li>
-    </ul>
+    </TransitionGroup>
     <CargoEmpty v-else />
 
     <button

@@ -10,6 +10,8 @@ import SectionHeading from 'components/SectionHeading.vue';
 import BankTransferForm from './BankTransferForm.vue';
 import BankLedger from './BankLedger.vue';
 import wallet from 'src/assets/events/wallet.webp';
+import MoneyFeedback from 'components/MoneyFeedback.vue';
+import { vFeedback, vMeter } from 'src/presentation/feedback';
 
 const game = useGameStore();
 const review = computed(() => bankReview(game.bank));
@@ -64,6 +66,7 @@ const requirements = computed(() => [
               }}</span>
             </div>
             <progress
+              v-meter
               :value="Math.min(requirement.value, requirement.max)"
               :max="requirement.max"
               :aria-label="requirement.label"
@@ -80,14 +83,18 @@ const requirements = computed(() => [
             <div class="balance-grid">
               <div class="balance balance--bank">
                 <span class="stat-label">{{ t('Bank balance') }}</span>
-                <strong class="balance-value mono">{{ money(game.bank.balance) }}</strong>
+                <strong v-feedback="game.bank.balance" class="balance-value mono"
+                  ><MoneyFeedback :amount="game.bank.balance" :campaign="game.seed"
+                /></strong>
                 <small class="accrued">{{
                   t('+{amount} accrued interest', { amount: money(game.bankWeek.pendingInterest) })
                 }}</small>
               </div>
               <div class="balance balance--cash">
                 <span class="stat-label">{{ t('Cash on hand') }}</span>
-                <strong class="balance-value mono">{{ money(game.cash) }}</strong>
+                <strong v-feedback="game.cash" class="balance-value mono"
+                  ><MoneyFeedback :amount="game.cash" :campaign="game.seed"
+                /></strong>
               </div>
             </div>
             <div class="interest-summary">

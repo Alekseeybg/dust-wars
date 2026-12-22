@@ -16,6 +16,7 @@ import SkillsPanel from './SkillsPanel.vue';
 import EquipmentPanel from './EquipmentPanel.vue';
 import GoalsPanel from './GoalsPanel.vue';
 import GoalProgressMeter from 'components/GoalProgressMeter.vue';
+import { vFeedback, vMeter } from 'src/presentation/feedback';
 
 const game = useGameStore();
 const route = useRoute();
@@ -85,9 +86,12 @@ const nextRank = computed(() => nextReputationRank(game.reputation.points));
           <div class="condition condition--health" :data-condition="healthStatus(game.health)">
             <div class="condition__heading">
               <span>{{ t('Health') }} · {{ healthLabel(game.health) }}</span>
-              <strong class="mono">{{ game.health.current }} / {{ game.health.max }}</strong>
+              <strong v-feedback="game.health.current" class="mono"
+                >{{ game.health.current }} / {{ game.health.max }}</strong
+              >
             </div>
             <progress
+              v-meter
               :value="game.health.current"
               :max="game.health.max"
               :aria-label="t('Health')"
@@ -98,18 +102,23 @@ const nextRank = computed(() => nextReputationRank(game.reputation.points));
           <div class="condition condition--heat">
             <div class="condition__heading">
               <span>{{ t('Heat') }}</span>
-              <strong class="mono">{{ game.heat }} / {{ CONFIG.HEAT_MAX }}</strong>
+              <strong v-feedback.inverse="game.heat" class="mono"
+                >{{ game.heat }} / {{ CONFIG.HEAT_MAX }}</strong
+              >
             </div>
-            <progress :value="game.heat" :max="CONFIG.HEAT_MAX" :aria-label="t('Heat')" />
+            <progress v-meter :value="game.heat" :max="CONFIG.HEAT_MAX" :aria-label="t('Heat')" />
           </div>
         </div>
         <section class="reputation-panel" aria-labelledby="profile-reputation">
           <div class="condition__heading">
             <h3 id="profile-reputation">{{ t('Reputation') }}</h3>
-            <strong class="mono">{{ game.reputation.points }} / {{ CONFIG.REPUTATION_MAX }}</strong>
+            <strong v-feedback.gold="game.reputation.points" class="mono"
+              >{{ game.reputation.points }} / {{ CONFIG.REPUTATION_MAX }}</strong
+            >
           </div>
-          <strong class="reputation-rank">{{ t(rank.name) }}</strong>
+          <strong v-feedback.gold="rank.id" class="reputation-rank">{{ t(rank.name) }}</strong>
           <progress
+            v-meter
             :value="game.reputation.points"
             :max="CONFIG.REPUTATION_MAX"
             :aria-label="t('Reputation')"

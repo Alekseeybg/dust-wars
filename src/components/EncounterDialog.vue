@@ -8,6 +8,7 @@ import { presentChoices } from 'src/presentation/encounters';
 import { money } from 'src/presentation/format';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
+import { vFeedback } from 'src/presentation/feedback';
 
 import robbery from 'src/assets/events/robbery.jpg';
 import stranger from 'src/assets/events/stranger.jpg';
@@ -33,7 +34,11 @@ const illustrations = {
   diner,
 } satisfies Record<EncounterId, string>;
 const game = useGameStore();
-const result = ref<{ id: EncounterId; message: string } | null>(null);
+const result = ref<{
+  id: EncounterId;
+  message: string;
+  tone: 'neutral' | 'danger' | 'reward';
+} | null>(null);
 const scene = computed(() => {
   if (game.phase === 'lost') return null;
   const id = game.pendingEncounter ?? result.value?.id;
@@ -45,9 +50,29 @@ const continueButton = useTemplateRef<HTMLButtonElement>('continueButton');
 async function choose(index: number) {
   const id = game.pendingEncounter;
   if (!id) return;
+  const before = {
+    cash: game.cash,
+    health: game.health.current,
+    heat: game.heat,
+    cargo: game.cargoUsed,
+  };
   const message = game.chooseEncounter(index);
   if (!message || game.discovery || game.phase === 'lost') return;
-  result.value = { id, message };
+  const danger =
+    game.health.current < before.health || game.heat > before.heat || game.cargoUsed < before.cargo;
+  const reward =
+    game.cash > before.cash ||
+    game.health.current > before.health ||
+    game.heat < before.heat ||
+    game.cargoUsed > before.cargo;
+  const encounter = game.events.findLast((event) => event.type === 'encounter');
+  const gainedInformation = !!encounter?.outcome.effect.report;
+  const cashLoss = game.cash < before.cash && !reward && !gainedInformation;
+  result.value = {
+    id,
+    message,
+    tone: danger || cashLoss ? 'danger' : reward || gainedInformation ? 'reward' : 'neutral',
+  };
   await nextTick();
   continueButton.value?.focus();
 }
@@ -59,6 +84,7 @@ async function choose(index: number) {
     :model-value="true"
     persistent
     variant="encounter"
+    :tone="result?.tone ?? 'neutral'"
     :title="t(scene.title)"
   >
     <template #header="{ titleId }">
@@ -74,23 +100,23 @@ async function choose(index: number) {
       <dl class="event-stats">
         <div>
           <dt>{{ t('Cash') }}</dt>
-          <dd>{{ money(game.cash) }}</dd>
+          <dd v-feedback="game.cash">{{ money(game.cash) }}</dd>
         </div>
         <div>
           <dt>{{ t('Health') }}</dt>
-          <dd>{{ game.health.current }}</dd>
+          <dd v-feedback="game.health.current">{{ game.health.current }}</dd>
         </div>
         <div>
           <dt>{{ t('Heat') }}</dt>
-          <dd>{{ game.heat }}</dd>
+          <dd v-feedback.inverse="game.heat">{{ game.heat }}</dd>
         </div>
         <div>
           <dt>{{ t('Free space') }}</dt>
-          <dd>{{ game.freeCapacity }}{{ t('g') }}</dd>
+          <dd v-feedback.gold="game.freeCapacity">{{ game.freeCapacity }}{{ t('g') }}</dd>
         </div>
       </dl>
       <template v-if="result">
-        <p role="status">{{ result.message }}</p>
+        <p role="status" class="encounter-outcome" :data-tone="result.tone">{{ result.message }}</p>
         <button
           ref="continueButton"
           type="button"
@@ -145,6 +171,30 @@ p {
   font-size: var(--fs-sm);
   line-height: 1.55;
   margin: 5px 0 9px;
+}
+.encounter-outcome {
+  --outcome-accent: var(--gold-soft);
+  padding: 9px 10px;
+  border-left: 3px solid var(--outcome-accent);
+  background: #171717;
+}
+.encounter-outcome[data-tone='danger'] {
+  --outcome-accent: var(--wine-soft);
+}
+.encounter-outcome[data-tone='reward'] {
+  --outcome-accent: var(--forest-soft);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .encounter-outcome {
+    animation: outcome-arrive 380ms ease-out both;
+  }
+  @keyframes outcome-arrive {
+    from {
+      opacity: 0.6;
+      translate: -5px 0;
+      box-shadow: inset 12px 0 15px -15px var(--outcome-accent);
+    }
+  }
 }
 .choice {
   width: 100%;

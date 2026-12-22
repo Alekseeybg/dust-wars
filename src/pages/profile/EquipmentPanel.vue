@@ -11,6 +11,7 @@ import {
   type EquipmentItem,
 } from 'data/equipment';
 import { getCity } from 'data/cities';
+import { CONFIG } from 'data/config';
 import {
   equippedItem,
   localVendor,
@@ -27,6 +28,7 @@ import BaseDialog from 'components/BaseDialog.vue';
 import SectionHeading from 'components/SectionHeading.vue';
 import DestinationArt from 'components/DestinationArt.vue';
 import EquipmentArt from './EquipmentArt.vue';
+import { vFeedback } from 'src/presentation/feedback';
 
 const game = useGameStore();
 const route = useRoute();
@@ -127,6 +129,7 @@ watch(
       <article
         v-for="slot in slots"
         :key="slot.id"
+        v-feedback.surface.gold="slot.item?.id ?? ''"
         class="slot"
         :class="{ 'slot--equipped': slot.item }"
       >
@@ -157,15 +160,18 @@ watch(
 
     <header class="equipment-heading">
       <h3>{{ t('Equipment inventory') }}</h3>
-      <span class="mono">{{ inventory.length }}/{{ EQUIPMENT.length }}</span>
+      <span v-feedback.gold="inventory.length" class="mono"
+        >{{ inventory.length }}/{{ EQUIPMENT.length }}</span
+      >
     </header>
     <p v-if="!inventory.length" class="empty-inventory">
       {{ t('No purchased equipment yet. Visit an unlocked vendor to buy your first item.') }}
     </p>
-    <div v-else class="inventory-grid">
+    <TransitionGroup v-else tag="div" name="inventory-item" appear class="inventory-grid">
       <article
         v-for="item in inventory"
         :key="item.id"
+        v-feedback.surface.gold="isEquipped(item)"
         class="inventory-card"
         :class="{ 'inventory-card--active': isEquipped(item) }"
       >
@@ -215,7 +221,7 @@ watch(
           }}</small>
         </div>
       </article>
-    </div>
+    </TransitionGroup>
 
     <section v-if="vendor" id="equipment-shop" class="local-shop" :aria-label="t('Equipment shop')">
       <div class="shop-banner">
@@ -343,6 +349,21 @@ watch(
       </dl>
       <p v-if="collectionWarning" class="reason">
         {{ t('This purchase leaves insufficient cash for the upcoming loan payment.') }}
+      </p>
+      <p
+        v-if="
+          receipt.action === 'buy' &&
+          receipt.cash + game.bank.balance < CONFIG.WORKING_CAPITAL_WARNING &&
+          !game.cargoUsed
+        "
+        class="reason"
+      >
+        {{
+          t(
+            'Only {amount} remains in cash and savings after purchase. Keep funds for your next trade.',
+            { amount: money(receipt.cash + game.bank.balance) },
+          )
+        }}
       </p>
       <p v-if="receipt.action === 'buy'">
         {{ t('Equip this item from your inventory to activate its benefit.') }}

@@ -63,7 +63,13 @@ function reviewGoals() {
 }
 </script>
 <template>
-  <BaseDialog v-model="visible" variant="survival" persistent :title="title">
+  <BaseDialog
+    v-model="visible"
+    variant="survival"
+    :tone="lost ? 'danger' : 'reward'"
+    persistent
+    :title="title"
+  >
     <template #header="{ titleId }">
       <SectionHeading
         class="section-heading--ink"
@@ -83,9 +89,11 @@ function reviewGoals() {
             ? healthLost
               ? t('You did not survive your injuries. Your run is over.')
               : t('The loan shark called in the debt. Your run is over.')
-            : t(
-                'You paid off the loan shark. Keep trading without interest or a deadline and complete your Dust Wars campaign goals.',
-              )
+            : game.goals.completion
+              ? t('You paid off the loan shark and completed all Dust Wars campaign goals.')
+              : t(
+                  'You paid off the loan shark. Keep trading without interest or a deadline and complete your Dust Wars campaign goals.',
+                )
         }}
       </p>
       <dl>

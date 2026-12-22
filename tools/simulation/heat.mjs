@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { difficulties } from 'data/difficulties';
+import { difficulties, rulesForDifficulty } from 'data/difficulties';
 import { hashSeed } from 'utils/rng';
 import { play } from './strategies.mjs';
 import { heatExperiment, legacyHeatExperiment } from './heat-experiment.mjs';
@@ -185,7 +185,8 @@ function summarize(difficulty, profile, strategy, results) {
     ...metrics.map((key) => average(results, key).toFixed(2)),
   ];
 }
-for (const { name, startingDebt, deadline } of difficulties) {
+for (const difficulty of difficulties) {
+  const { name } = difficulty;
   for (const profile of selected) {
     const all = [];
     for (const mode of modes) {
@@ -196,7 +197,7 @@ for (const { name, startingDebt, deadline } of difficulties) {
           play(
             firstSeed + n,
             mode,
-            { startingDebt, deadline },
+            rulesForDifficulty(difficulty),
             'review',
             true,
             options ? heatExperiment(options) : legacyHeatExperiment(),

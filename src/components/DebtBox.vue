@@ -11,6 +11,8 @@ import SectionHeading from './SectionHeading.vue';
 import { CONFIG } from 'data/config';
 import { prepareDebtPayment } from 'domain/debt';
 import { money } from 'src/presentation/format';
+import MoneyFeedback from './MoneyFeedback.vue';
+import { vFeedback, vMeter } from 'src/presentation/feedback';
 
 const game = useGameStore();
 const { weekly, day, cash, debt, maxDebtPayment, finalDay, nextInterest } = storeToRefs(game);
@@ -34,6 +36,14 @@ const amount = ref('');
 const paymentAmount = computed(() => (/^\d+$/.test(amount.value) ? Number(amount.value) : 0));
 
 const payment = computed(() => prepareDebtPayment(game, paymentAmount.value));
+const lowWorkingCapital = computed(() => {
+  const plan = payment.value;
+  return (
+    plan.ok &&
+    plan.update.cash + game.bank.balance < CONFIG.WORKING_CAPITAL_WARNING &&
+    !game.cargoUsed
+  );
+});
 const paymentHint = computed(() => {
   if (!debt.value) return t('Debt cleared. Keep what you earn.');
   if (!cash.value)
@@ -44,14 +54,17 @@ const paymentHint = computed(() => {
     return t('Available to repay · {amount}', { amount: money(maxDebtPayment.value) });
   const plan = payment.value;
   if (!plan.ok) return failureText(plan.reason);
+  const remainingFunds = plan.update.cash + game.bank.balance;
+  if (lowWorkingCapital.value) {
+    return t(
+      !plan.update.debt
+        ? 'Debt cleared, but only {amount} remains in cash and savings. Keep funds for your next trade.'
+        : 'Only {amount} remains in cash and savings after payment. Keep funds for your next trade.',
+      { amount: money(remainingFunds) },
+    );
+  }
   if (!plan.update.debt)
     return t('Clears the debt and opens continued trading without a deadline.');
-  if (
-    plan.update.cash + game.bank.balance < CONFIG.JOB_CASH_LIMIT &&
-    !game.cargoUsed &&
-    !game.finalDay
-  )
-    return t('Low cash after payment. A street job costs one day.');
   return t('After payment: {debt} owed, {cash} cash.', {
     debt: money(plan.update.debt),
     cash: money(plan.update.cash),
@@ -84,7 +97,9 @@ function payDebt() {
     <form class="debt-payment" @submit.prevent="payDebt">
       <div class="debt-payment__balance" :class="{ 'debt-payment__balance--cleared': debt === 0 }">
         <span>{{ t('Outstanding') }}</span
-        ><strong class="mono">{{ money(debt) }}</strong>
+        ><strong v-feedback="-debt" class="mono"
+          ><MoneyFeedback :amount="debt" :campaign="game.seed"
+        /></strong>
       </div>
       <p v-if="debt" class="terms">
         <template v-if="finalDay">{{
@@ -120,13 +135,16 @@ function payDebt() {
           <span>{{ countdown }}</span>
         </div>
         <progress
+          v-meter
           :max="weekly.target"
           :value="weekly.paid"
           :aria-label="t('Weekly repayment progress')"
         />
         <div>
           <span>{{ t('Weekly credit') }}</span
-          ><span class="mono">{{ money(weekly.paid) }} / {{ money(weekly.target) }}</span>
+          ><span v-feedback.gold="weekly.paid" class="mono"
+            >{{ money(weekly.paid) }} / {{ money(weekly.target) }}</span
+          >
         </div>
         <button
           type="button"
@@ -170,7 +188,14 @@ function payDebt() {
         <span>{{ debt === 0 ? t('Debt cleared') : t('Pay debt') }}</span>
         <span v-if="payment.ok" class="payment__meta mono">{{ money(payment.paid) }}</span>
       </button>
-      <p :id="paymentHintId" class="debt-payment__hint" aria-live="polite">{{ paymentHint }}</p>
+      <p
+        :id="paymentHintId"
+        class="debt-payment__hint"
+        :class="{ 'debt-payment__hint--warning': lowWorkingCapital }"
+        aria-live="polite"
+      >
+        {{ paymentHint }}
+      </p>
     </form>
   </Panel>
 </template>
@@ -208,6 +233,9 @@ function payDebt() {
   color: #c0bdb7;
   font-size: var(--fs-note);
   line-height: 1.5;
+}
+.debt-payment__hint--warning {
+  color: var(--gold-soft);
 }
 .cash-rule {
   display: block;

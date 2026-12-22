@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { nextTick, onUnmounted, ref, useTemplateRef } from 'vue';
-import { useGameStore } from 'stores/game';
+import { nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { money } from 'src/presentation/format';
+import { reducedMotion } from 'src/presentation/feedback';
 
+const props = defineProps<{ amount: number; campaign: number; floating?: boolean }>();
 const target = useTemplateRef<HTMLElement>('balance');
-const game = useGameStore();
 const change = ref<{ id: number; delta: number; left: string; top: string } | null>(null);
 let sequence = 0;
 
-const displayed = ref(game.cash);
+const displayed = ref(props.amount);
 let frame = 0;
 onUnmounted(() => cancelAnimationFrame(frame));
 
@@ -16,7 +16,7 @@ function countTo(balance: number) {
   cancelAnimationFrame(frame);
   const start = displayed.value;
   const difference = balance - start;
-  if (!difference || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!difference || reducedMotion()) {
     displayed.value = balance;
     return;
   }
@@ -32,21 +32,20 @@ function countTo(balance: number) {
   frame = requestAnimationFrame(tick);
 }
 
-game.$onAction(({ name, after }) => {
-  if (name === 'reset') {
-    sequence++;
-    change.value = null;
-    cancelAnimationFrame(frame);
-    after(() => {
-      displayed.value = game.cash;
-    });
-    return;
-  }
-  const before = game.cash;
-  after(() => {
-    const delta = game.cash - before;
+watch(
+  () => [props.amount, props.campaign] as const,
+  ([amount, campaign], [before, previousCampaign]) => {
+    if (campaign !== previousCampaign) {
+      sequence++;
+      change.value = null;
+      cancelAnimationFrame(frame);
+      displayed.value = amount;
+      return;
+    }
+    const delta = amount - before;
     if (!delta) return;
-    countTo(game.cash);
+    countTo(amount);
+    if (!props.floating || reducedMotion()) return;
     const id = ++sequence;
     // Measure the updated digits and replace any previous amount during rapid trades.
     void nextTick(() => {
@@ -59,12 +58,12 @@ game.$onAction(({ name, after }) => {
         top: rect.bottom + 'px',
       };
     });
-  });
-});
+  },
+);
 </script>
 
 <template>
-  <span ref="balance" :aria-label="money(game.cash)">{{ money(displayed) }}</span>
+  <span ref="balance" :aria-label="money(amount)">{{ money(displayed) }}</span>
   <Teleport to="body">
     <span
       v-if="change"
@@ -94,37 +93,44 @@ game.$onAction(({ name, after }) => {
     0 1px 3px #000,
     0 0 6px #000;
   white-space: nowrap;
-  animation: fade 850ms both;
+  --drift-from: 30px;
+  --drift-to: 0px;
+  animation: cash-drift 850ms ease-out both;
 }
 .loss {
   color: #ff847b;
+  --drift-from: 0px;
+  --drift-to: 30px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .cash-change {
-    animation:
-      fade 850ms both,
-      drift 850ms ease-out reverse both;
-  }
-  .cash-change.loss {
-    animation-direction: normal;
-  }
-}
-@keyframes drift {
+@keyframes cash-drift {
   from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(30px);
-  }
-}
-@keyframes fade {
-  0%,
-  100% {
     opacity: 0;
+    transform: translateY(var(--drift-from));
   }
   10%,
   70% {
     opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(var(--drift-to));
+  }
+}
+@media (max-width: 600px) {
+  .cash-change {
+    --drift-from: 12px;
+    --drift-to: 0px;
+    font-size: 12px;
+  }
+  .cash-change.loss {
+    --drift-from: 0px;
+    --drift-to: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cash-change {
+    --drift-from: 0px;
+    --drift-to: 0px;
   }
 }
 </style>

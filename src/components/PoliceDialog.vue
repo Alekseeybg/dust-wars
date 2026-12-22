@@ -40,7 +40,7 @@ function proceed() {
 }
 </script>
 <template>
-  <BaseDialog :model-value="true" persistent variant="encounter" :title="title">
+  <BaseDialog :model-value="true" persistent variant="encounter" tone="danger" :title="title">
     <template #header="{ titleId }">
       <SectionHeading
         class="section-heading--ink"

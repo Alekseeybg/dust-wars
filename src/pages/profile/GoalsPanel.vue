@@ -11,6 +11,7 @@ import tradingArt from 'src/assets/market/bag.webp';
 import streetArt from 'src/assets/events/robbery.jpg';
 import financeArt from 'src/assets/events/wallet.webp';
 import progressionArt from 'src/assets/events/rumors.jpg';
+import { vFeedback, vMeter } from 'src/presentation/feedback';
 
 const game = useGameStore();
 const route = useRoute();
@@ -64,6 +65,14 @@ function progressText(goal: { value: number; target: number; unit?: 'money' | 'x
 <template>
   <section class="goals-panel" :aria-label="t('Campaign goals')">
     <GoalProgressMeter />
+    <button
+      v-if="game.goals.completion && game.phase === 'building'"
+      type="button"
+      class="section-action section-action--block"
+      @click="router.replace({ query: { ...route.query, result: 'chapter' } })"
+    >
+      {{ t('View completion result') }}
+    </button>
     <nav class="goal-filters" :aria-label="t('Filter goals')">
       <button
         v-for="entry in filters"
@@ -91,11 +100,14 @@ function progressText(goal: { value: number; target: number; unit?: 'money' | 'x
       >
         <header class="group-heading" :style="{ '--group-art': `url(${groupArt[group.id]})` }">
           <h3>{{ t(group.name) }}</h3>
-          <span class="mono">{{ group.completed }}/{{ group.total }}</span>
+          <span v-feedback.gold="group.completed" class="mono"
+            >{{ group.completed }}/{{ group.total }}</span
+          >
         </header>
         <article
           v-for="goal in group.goals"
           :key="goal.id"
+          v-feedback.surface.gold="goal.complete"
           class="goal-row"
           :class="{ 'goal-row--complete': goal.complete }"
         >
@@ -110,10 +122,26 @@ function progressText(goal: { value: number; target: number; unit?: 'money' | 'x
                 >{{ goal.complete ? t('Completed') : t('In progress') }}</span
               >
             </div>
-            <p>{{ t(goal.description) }}</p>
+            <div>
+              <p>{{ t(goal.description, { amount: money(goal.target) }) }}</p>
+              <p v-if="!goal.complete && goal.id === 'wordOnStreet'" class="goal-row__hint">
+                {{
+                  t(
+                    'Buy a rumor during a street encounter, or equip a handset from Queens and request a report on the Travel map.',
+                  )
+                }}
+              </p>
+              <p v-if="!goal.complete && goal.id === 'heavyLoad'" class="goal-row__hint">
+                {{
+                  t(
+                    'Repay the loan, reach City Legend and visit the private supplier in Manhattan.',
+                  )
+                }}
+              </p>
+            </div>
             <div v-if="goal.target > 1" class="goal-row__progress">
-              <progress :value="goal.value" :max="goal.target" :aria-label="t(goal.name)" />
-              <span class="mono">{{ progressText(goal) }}</span>
+              <progress v-meter :value="goal.value" :max="goal.target" :aria-label="t(goal.name)" />
+              <span v-feedback.gold="goal.value" class="mono">{{ progressText(goal) }}</span>
             </div>
           </div>
         </article>
@@ -291,6 +319,10 @@ h4 {
   color: var(--muted);
   font-size: var(--fs-note);
   line-height: 1.4;
+}
+.goal-row .goal-row__hint {
+  margin-top: 5px;
+  color: var(--gold-soft);
 }
 .goal-row__progress {
   display: grid;

@@ -112,8 +112,8 @@ export const GOALS = [
     id: 'rainyDayFund',
     group: 'finance',
     name: 'Rainy day fund',
-    description: 'Reach a bank balance of $25,000.',
-    target: 25000,
+    description: 'Reach a bank balance of {amount}.',
+    target: CONFIG.GOAL_BANK_BALANCE,
     unit: 'money',
   },
   {
@@ -127,8 +127,8 @@ export const GOALS = [
     id: 'financialFreedom',
     group: 'finance',
     name: 'Financial freedom',
-    description: 'Reach $50,000 in combined cash and bank savings.',
-    target: 50000,
+    description: 'Reach {amount} in combined cash and bank savings.',
+    target: CONFIG.GOAL_LIQUID_WEALTH,
     unit: 'money',
   },
   {

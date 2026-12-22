@@ -14,6 +14,7 @@ import { CONFIG } from 'data/config';
 import { localVendor } from 'domain/equipment';
 
 import { money } from 'src/presentation/format';
+import { vFeedback } from 'src/presentation/feedback';
 
 const game = useGameStore();
 const { city, day, debt, finalDay, nextInterest } = storeToRefs(game);
@@ -89,7 +90,10 @@ function nextDay() {
           <path d="M3 4h10v10H3zM6 4V2h4v2M8 6v6M5 9h6" />
         </svg>
         <span>{{ t('Recovery') }}</span>
-        <span class="actions__meta recovery-status" :data-condition="healthStatus(game.health)"
+        <span
+          v-feedback="game.health.current"
+          class="actions__meta recovery-status"
+          :data-condition="healthStatus(game.health)"
           >{{ game.health.current }}/{{ game.health.max }} {{ t('Health') }}</span
         >
       </button>

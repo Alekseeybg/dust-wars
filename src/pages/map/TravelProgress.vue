@@ -5,8 +5,14 @@ import { t } from 'src/presentation/i18n';
 
 import type { CityId } from 'types';
 import CityArtwork from './CityArtwork.vue';
+import DestinationArt from 'components/DestinationArt.vue';
 import { districts } from './districts';
-const props = defineProps<{ origin: string; destination: string; discovery: CityId | undefined }>();
+const props = defineProps<{
+  origin: string;
+  destination: string;
+  destinationId: CityId;
+  discovery: CityId | undefined;
+}>();
 const viewBox = computed(() => {
   if (!props.discovery) return;
   const points = districts[props.discovery].outline.split(' ');
@@ -32,38 +38,59 @@ onUnmounted(() => window.clearTimeout(timer));
 <template>
   <QDialog :model-value="true" persistent no-refocus :transition-duration="120">
     <div class="dust-dialog journey" role="status">
-      <svg v-if="discovery" :viewBox="viewBox" aria-hidden="true">
-        <CityArtwork :selected="discovery" :visited="[]" reveal />
-      </svg>
+      <div class="journey-scene">
+        <svg v-if="discovery" :viewBox="viewBox" aria-hidden="true">
+          <CityArtwork :selected="discovery" :visited="[]" reveal />
+        </svg>
+        <DestinationArt v-else :city="destinationId" />
+        <span class="journey-sweep" aria-hidden="true" />
+      </div>
       <strong>{{ t('Travelling') }}</strong>
       <div class="route">{{ origin }} <span aria-hidden="true">→</span> {{ destination }}</div>
-      <div class="track"><div :style="{ animationDuration: duration + 'ms' }" /></div>
+      <div class="track" :style="{ '--journey-duration': duration + 'ms' }"><div /></div>
     </div>
   </QDialog>
 </template>
 
 <style scoped>
-.journey {
+.journey.dust-dialog {
   width: min(340px, 90vw);
   padding: 24px;
   text-align: center;
+  background: var(--print-grain), linear-gradient(145deg, #242424, #0b0b0b 75%);
+  border: 1px solid #6c5940;
+  border-radius: 3px;
 }
+.journey-scene {
+  position: relative;
+  overflow: hidden;
+  height: min(170px, 30vh);
+  margin-bottom: 18px;
+  border: 1px solid #735b3a;
+  border-radius: 3px;
+  background: #101012;
+}
+.journey-scene :deep(.destination-art),
 svg {
   display: block;
   width: 100%;
-  height: min(170px, 32vh);
-  max-width: 62vh;
-  margin-inline: auto;
-  margin-bottom: 18px;
-  background: #0e202e;
-  border-radius: 6px;
+  height: 100%;
   overflow: hidden;
+}
+.journey-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 26%, #ffcc6638 48%, transparent 65%);
+  transform: translateX(-100%);
+  animation: journey-sweep 1100ms ease-out both;
 }
 strong {
   color: var(--gold-soft);
-  font-size: 17px;
+  font: 800 24px/1.1 var(--display);
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.07em;
+  text-shadow: var(--ink-shadow);
 }
 .route {
   margin: 8px 0 18px;
@@ -74,8 +101,9 @@ strong {
   color: var(--gold-soft);
 }
 .track {
-  height: 5px;
-  border-radius: 5px;
+  height: 7px;
+  border-radius: 2px;
+  position: relative;
   overflow: hidden;
   background: #ffffff1a;
 }
@@ -83,7 +111,8 @@ strong {
   height: 100%;
   transform-origin: left;
   background: linear-gradient(90deg, #d5982e, #ffdb82);
-  animation: fill ease-in-out both;
+  animation: fill var(--journey-duration) ease-in-out both;
+  box-shadow: 0 0 8px #f6aa45;
 }
 @keyframes fill {
   from {
@@ -92,6 +121,17 @@ strong {
   94%,
   to {
     transform: scaleX(1);
+  }
+}
+@keyframes journey-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey-sweep,
+  .track div {
+    animation: none;
   }
 }
 </style>

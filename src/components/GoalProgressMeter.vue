@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useGameStore } from 'stores/game';
 import { goalSummary } from 'domain/goals';
 import { t } from 'src/presentation/i18n';
+import { vFeedback, vMeter } from 'src/presentation/feedback';
 
 defineProps<{ compact?: boolean }>();
 const game = useGameStore();
@@ -11,6 +12,7 @@ const summary = computed(() => goalSummary(game));
 
 <template>
   <div
+    v-feedback.surface.gold="summary.completed"
     class="goal-meter"
     :class="{
       'goal-meter--compact': compact,
@@ -27,15 +29,20 @@ const summary = computed(() => goalSummary(game));
           })
         }}</span>
       </div>
-      <strong class="mono">{{ summary.percent }}%</strong>
+      <strong v-feedback.gold="summary.percent" class="mono">{{ summary.percent }}%</strong>
     </div>
     <progress
+      v-meter
       :value="summary.completed"
       :max="summary.total"
       :aria-label="t('Campaign completion')"
     />
     <p v-if="!compact && summary.completed === summary.total" class="goal-meter__complete">
-      {{ t('All campaign goals completed') }}
+      {{
+        game.goals.completion
+          ? t('Chapter I complete · Day {day}', { day: game.goals.completion.day })
+          : t('All campaign goals completed')
+      }}
     </p>
     <p v-else-if="!compact">
       {{ t('Earn permanent milestones throughout Dust Wars, including after repaying the loan.') }}

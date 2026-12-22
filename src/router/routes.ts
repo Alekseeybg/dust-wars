@@ -1,12 +1,13 @@
 import type { RouteRecordRaw } from 'vue-router';
+import CampaignMenu from 'pages/CampaignMenu.vue';
 
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'home',
-    component: () => import('pages/CampaignMenu.vue'),
+    component: CampaignMenu,
   },
-  { path: '/new', name: 'new', component: () => import('pages/CampaignMenu.vue') },
+  { path: '/new', name: 'new', component: CampaignMenu },
   {
     path: '/',
     meta: { gameplay: true },

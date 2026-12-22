@@ -1,5 +1,5 @@
 import { CONFIG } from 'data/config';
-import { difficulties } from 'data/difficulties';
+import { difficulties, rulesForDifficulty } from 'data/difficulties';
 import { play } from './strategies.mjs';
 import { legacyHeatExperiment } from './heat-experiment.mjs';
 
@@ -10,7 +10,8 @@ const originalRate = CONFIG.BANK_WEEKLY_INTEREST_PERCENT;
 
 console.log('Preset,Policy,Campaigns,Wins,Unlocks,Mean unlock day,Mean interest');
 try {
-  for (const { name, startingDebt, deadline } of difficulties) {
+  for (const difficulty of difficulties) {
+    const { name } = difficulty;
     for (const rate of [null, 1, 2, 3]) {
       CONFIG.BANK_WEEKLY_INTEREST_PERCENT = rate ?? originalRate;
       const results = [];
@@ -20,7 +21,7 @@ try {
             play(
               13001 + n,
               mode,
-              { startingDebt, deadline },
+              rulesForDifficulty(difficulty),
               'review',
               rate !== null,
               legacyHeatExperiment(),

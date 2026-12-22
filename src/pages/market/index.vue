@@ -182,7 +182,7 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
         <div class="trade-note">
           <span>{{
             t(
-              'The listed buy price applies to the whole order. Selling spread {percent}% (minimum $1/g).',
+              'The listed buy price applies to the whole order. Large sales reduce the quoted sell price. Selling spread {percent}% (minimum $1/g).',
               {
                 percent: number(
                   sellingSpread(skillLevel(game.skills.trading.experience).level) * 100,
@@ -203,7 +203,7 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
             <span>{{ t('Reset qty') }}</span>
           </button>
         </div>
-        <div v-if="activeStory" class="market-story">
+        <div v-if="activeStory" :key="activeStory.id" class="market-story">
           <strong>{{ t('Market news') }}</strong> {{ headline(activeStory) }}
         </div>
         <div class="drugs__sort-bar" :aria-label="t('Market sorting')">
@@ -327,6 +327,15 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
     width: 32%;
     background: url('../../assets/market/protagonist.webp') center 19% / cover no-repeat;
   }
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 86% 54%, #e9a8623b, transparent 38%);
+    opacity: 0.2;
+  }
   :deep(.section-heading__titles) {
     position: relative;
     transform: rotate(-3deg);
@@ -366,6 +375,25 @@ function executeTrade(direction: 'buy' | 'sell', drugId: DrugId, qty: number) {
     font-size: clamp(13px, 1.55cqw, 20px);
     font-weight: 700;
     padding-bottom: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .market-banner::after {
+    animation: alley-light 9s ease-in-out infinite alternate;
+  }
+  .market-story {
+    animation: market-headline 420ms ease-out both;
+  }
+  @keyframes alley-light {
+    to {
+      opacity: 0.8;
+    }
+  }
+  @keyframes market-headline {
+    from {
+      opacity: 0.65;
+      box-shadow: inset 4px 0 var(--gold-soft);
+    }
   }
 }
 @container market (width < 620px) {

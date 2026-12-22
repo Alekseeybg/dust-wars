@@ -16,8 +16,14 @@ export function campaignRules(overrides: Partial<CampaignRules> = {}): CampaignR
   for (const [key, value] of Object.entries(rules)) {
     const minimum =
       key === 'increase' || key === 'interestPercent' ? 0 : key === 'interval' ? 2 : 1;
-    if (!Number.isSafeInteger(value) || value < minimum)
-      throw new RangeError('Invalid campaign rule ' + key);
+    const units = value * 100;
+    const valid =
+      key === 'interestPercent'
+        ? typeof value === 'number' &&
+          Number.isSafeInteger(Math.round(units)) &&
+          Math.abs(units - Math.round(units)) < 1e-8
+        : Number.isSafeInteger(value);
+    if (!valid || value < minimum) throw new RangeError('Invalid campaign rule ' + key);
   }
   return Object.freeze(rules);
 }

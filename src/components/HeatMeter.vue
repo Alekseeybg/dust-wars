@@ -6,6 +6,7 @@ import { CONFIG } from 'data/config';
 import { QMenu } from 'quasar';
 import { heatTier } from 'domain/heat';
 import { number } from 'src/presentation/format';
+import { vFeedback } from 'src/presentation/feedback';
 
 const props = defineProps<{
   level: number;
@@ -27,9 +28,7 @@ const tierLabel = computed(() => {
       return t('Low');
   }
 });
-const progressPercent = computed(
-  () => Math.min(1, props.progress / CONFIG.HEAT_TRADE_VOLUME) * 100,
-);
+const progressRatio = computed(() => Math.min(1, props.progress / CONFIG.HEAT_TRADE_VOLUME));
 </script>
 
 <template>
@@ -42,7 +41,7 @@ const progressPercent = computed(
   >
     <span class="heat__head" aria-hidden="true">
       <span class="heat__label">{{ t('Heat') }}</span>
-      <span class="heat__value mono"
+      <span v-feedback.inverse="level" class="heat__value mono"
         >{{ level }}<span> / {{ max }}</span></span
       >
     </span>
@@ -63,9 +62,8 @@ const progressPercent = computed(
           'is-on': on,
           'is-warm': i >= CONFIG.HEAT_WARNING_LEVEL - 3,
           'is-hot': i >= CONFIG.HEAT_WARNING_LEVEL - 1,
-          'is-partial': i === level && progress > 0,
         }"
-        :style="i === level ? { '--exposure-fill': progressPercent + '%' } : undefined"
+        :style="i === level ? { '--exposure-ratio': progressRatio } : undefined"
       />
     </span>
     <QMenu class="heat-details" anchor="bottom right" self="top right" :offset="[0, 10]">
@@ -166,6 +164,8 @@ const progressPercent = computed(
   height: 12px;
 }
 .meter__pip {
+  position: relative;
+  overflow: hidden;
   transform: skewX(-12deg);
   flex: 1;
   height: 13px;
@@ -173,31 +173,33 @@ const progressPercent = computed(
   border: 1px solid rgba(166, 184, 200, 0.12);
   border-radius: 1px;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
-  transition:
-    background var(--t-med),
-    border-color var(--t-med);
+  transition: border-color var(--t-med);
+}
+.meter__pip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #c8a05b, #9d7637);
+  transform: scaleX(var(--exposure-ratio, 0));
+  transform-origin: left;
+  transition: transform 320ms cubic-bezier(0.2, 0.75, 0.3, 1);
 }
 .meter__pip.is-on {
-  background: linear-gradient(180deg, #c8a05b, #9d7637);
+  --exposure-ratio: 1;
   border-color: #d3a75c99;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 .meter__pip.is-on.is-warm {
-  background: linear-gradient(180deg, #d88d56, #a75a35);
   border-color: #d88d5699;
 }
 .meter__pip.is-on.is-hot {
-  background: linear-gradient(180deg, #d67566, #a14238);
   border-color: #d6756699;
 }
-.meter__pip.is-partial {
-  background: linear-gradient(90deg, #c8a05b var(--exposure-fill), #303030 var(--exposure-fill));
+.meter__pip.is-warm::before {
+  background: linear-gradient(180deg, #d88d56, #a75a35);
 }
-.meter__pip.is-partial.is-warm {
-  background: linear-gradient(90deg, #d88d56 var(--exposure-fill), #303030 var(--exposure-fill));
-}
-.meter__pip.is-partial.is-hot {
-  background: linear-gradient(90deg, #d67566 var(--exposure-fill), #303030 var(--exposure-fill));
+.meter__pip.is-hot::before {
+  background: linear-gradient(180deg, #d67566, #a14238);
 }
 .heat-details__content {
   display: grid;
@@ -268,7 +270,8 @@ const progressPercent = computed(
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .meter__pip {
+  .meter__pip,
+  .meter__pip::before {
     transition: none;
   }
 }

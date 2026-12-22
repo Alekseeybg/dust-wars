@@ -10,7 +10,13 @@ const game = useGameStore();
 </script>
 
 <template>
-  <BaseDialog :model-value="true" persistent variant="encounter" :title="t('Emergency treatment')">
+  <BaseDialog
+    :model-value="true"
+    persistent
+    variant="encounter"
+    tone="danger"
+    :title="t('Emergency treatment')"
+  >
     <template #header="{ titleId }">
       <SectionHeading
         class="section-heading--ink"

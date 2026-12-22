@@ -4,7 +4,7 @@ import { defineConfig } from '#q-app';
 
 const projectRoot = dirname(fileURLToPath(import.meta.url));
 
-export default defineConfig(() => ({
+export default defineConfig((ctx) => ({
   css: ['app.scss'],
   extras: ['material-icons'],
   build: {
@@ -23,21 +23,41 @@ export default defineConfig(() => ({
     typescript: { strict: true, vueShim: true },
     // The nested route table in src/router/routes.ts owns routing.
     vueRouterMode: 'history',
-    vitePlugins: [
-      [
-        'vite-plugin-checker',
-        {
-          vueTsc: true,
-          eslint: {
-            lintCommand: 'eslint -c ./eslint.config.js src',
-            useFlatConfig: true,
-          },
-        },
-        { server: false },
-      ],
-    ],
+    extendViteConf(config) {
+      if (ctx.dev && ctx.mode.spa) {
+        // The SPA uses five ESM dependencies. Prebundle them immediately instead of
+        // delaying the initial page while Vite scans and crawls the application graph.
+        config.optimizeDeps = {
+          ...config.optimizeDeps,
+          noDiscovery: true,
+          holdUntilCrawlEnd: false,
+          include: ['@quasar/app-vite', 'vue', 'vue-router', 'pinia', 'quasar'],
+        };
+      }
+    },
+    vitePlugins: ctx.prod
+      ? [
+          [
+            'vite-plugin-checker',
+            {
+              vueTsc: true,
+              eslint: {
+                lintCommand: 'eslint -c ./eslint.config.js src',
+                useFlatConfig: true,
+              },
+            },
+            { server: false },
+          ],
+        ]
+      : [],
   },
-  devServer: { open: true },
+  devServer: {
+    open: true,
+    watch: {
+      // Local browser profiles, generated previews and build output are not game sources.
+      ignored: ['**/.tmp', '**/.tmp/**', '**/dist', '**/dist/**'],
+    },
+  },
   framework: {
     plugins: ['Notify'],
     config: {

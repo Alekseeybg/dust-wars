@@ -4,6 +4,7 @@ const icons = {
   arrival: 'place',
   day: 'schedule',
   positive: 'check_circle_outline',
+  achievement: 'emoji_events',
   warning: 'warning_amber',
   negative: 'error_outline',
 };
@@ -22,7 +23,7 @@ export function notify({ type, message, caption = '' }: Notice) {
     icon: icons[type],
     group: type === 'day' ? 'day' : true,
     classes: 'game-notice game-notice--' + type,
-    position: 'bottom-right',
+    position: 'top-left',
     timeout: urgent ? 5500 : 3600,
     attrs: { role: urgent ? 'alert' : 'status' },
   });

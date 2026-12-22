@@ -23,7 +23,10 @@ function interval(seed: number, city: City, cycle: number) {
 }
 
 function baseline(city: City, id: DrugId) {
-  return getDrug(id).basePrice * (1 + ((city.demand[id] ?? 1) - 1) * CONFIG.DEMAND_WEIGHT);
+  return (
+    getDrug(id).basePrice *
+    (1 + ((city.demand[id] ?? 1) - 1) * CONFIG.DEMAND_WEIGHT * productBalance(id).demand)
+  );
 }
 
 // Use the saved epoch to seed districts when upgrading legacy saves.

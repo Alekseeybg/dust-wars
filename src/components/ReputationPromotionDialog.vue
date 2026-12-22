@@ -19,7 +19,13 @@ const vendor = computed(() => {
 </script>
 
 <template>
-  <BaseDialog :model-value="true" persistent variant="encounter" :title="t('Reputation increased')">
+  <BaseDialog
+    :model-value="true"
+    persistent
+    variant="encounter"
+    tone="reward"
+    :title="t('Reputation increased')"
+  >
     <template #header="{ titleId }">
       <SectionHeading
         class="section-heading--ink"

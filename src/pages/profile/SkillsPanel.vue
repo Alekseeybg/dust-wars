@@ -9,6 +9,7 @@ import trading from 'src/assets/market/bag.webp';
 import negotiation from 'src/assets/events/merchant.jpg';
 import streetSmarts from 'src/assets/events/robbery.jpg';
 import connections from 'src/assets/events/rumors.jpg';
+import { vFeedback, vMeter } from 'src/presentation/feedback';
 
 const game = useGameStore();
 const artwork: Record<SkillId, string> = { trading, negotiation, streetSmarts, connections };
@@ -32,11 +33,16 @@ const cards = computed(() =>
       <p>{{ t('Earn 1 XP per skill on each qualifying day.') }}</p>
     </header>
     <div class="skills-grid">
-      <article v-for="card in cards" :key="card.id" class="skill-card">
+      <article
+        v-for="card in cards"
+        :key="card.id"
+        v-feedback.surface.gold="card.current.level"
+        class="skill-card"
+      >
         <div class="skill-art">
           <img :src="artwork[card.id]" alt="" width="180" height="160" loading="lazy" />
           <div class="skill-level">
-            <strong>{{ card.current.level }}</strong
+            <strong v-feedback.gold="card.current.level">{{ card.current.level }}</strong
             ><span>{{ t('Level') }}</span>
           </div>
         </div>
@@ -47,12 +53,13 @@ const cards = computed(() =>
           </div>
           <div class="skill-xp">
             <span>{{ t('Experience') }}</span
-            ><strong class="mono"
+            ><strong v-feedback.gold="card.experience" class="mono"
               >{{ card.experience }} /
               {{ card.next?.experience ?? MAX_SKILL_EXPERIENCE }} XP</strong
             >
           </div>
           <progress
+            v-meter
             :value="card.experience"
             :max="card.next?.experience ?? MAX_SKILL_EXPERIENCE"
             :aria-label="t(card.name)"

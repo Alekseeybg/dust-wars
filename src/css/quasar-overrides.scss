@@ -1,5 +1,17 @@
 // Strip Quasar's Material Design personality — we want the shell to feel
 // like a bespoke, dim interface, not a web-app kit.
+:root {
+  --q-primary: #b8893f;
+  --q-secondary: #5c7a3f;
+  --q-accent: #d4a860;
+  --q-dark: #0c0a09;
+  --q-dark-page: #050505;
+  --q-positive: #82a35d;
+  --q-negative: #8a2a2a;
+  --q-info: #8b6fe0;
+  --q-warning: #d4a860;
+}
+
 .q-page-container {
   background: transparent !important;
 }

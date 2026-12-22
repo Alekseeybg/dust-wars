@@ -1,6 +1,7 @@
 import type { CampaignRules } from 'domain/rules';
+import { CONFIG } from './config';
 
-// Only debt and deadline override the engine defaults.
+// Collection terms are captured in the campaign's saved rules at creation.
 export const difficulties = [
   {
     name: 'Casual',
@@ -35,6 +36,18 @@ export const difficulties = [
 ] as const;
 export type Difficulty = (typeof difficulties)[number];
 export const normal = difficulties[1] satisfies { name: 'Normal' };
+export function rulesForDifficulty(difficulty: Difficulty): CampaignRules {
+  const scale = difficulty.startingDebt / CONFIG.START_DEBT;
+  return {
+    startingDebt: difficulty.startingDebt,
+    deadline: difficulty.deadline,
+    interestPercent: CONFIG.DAILY_INTEREST_PERCENT,
+    interval: CONFIG.COLLECTION_INTERVAL,
+    firstPayment: Math.round(CONFIG.FIRST_PAYMENT * scale),
+    increase: Math.round(CONFIG.PAYMENT_INCREASE * scale),
+    missLimit: CONFIG.MISSED_PAYMENT_LIMIT,
+  };
+}
 export function difficultyFor(rules: CampaignRules) {
   return difficulties.find(
     (d) => d.startingDebt === rules.startingDebt && d.deadline === rules.deadline,

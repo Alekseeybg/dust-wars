@@ -5,6 +5,7 @@ import type { BankTransfer } from 'domain/bank';
 import { bankReview } from 'domain/bank';
 import { t } from 'src/presentation/i18n';
 import { money } from 'src/presentation/format';
+import { vFeedback, vMeter } from 'src/presentation/feedback';
 
 const game = useGameStore();
 const direction = ref<BankTransfer>('deposit');
@@ -95,6 +96,7 @@ function submit() {
         <span>{{ t('Resets on day {day}', { day: game.bankWeek.resetDay ?? game.day }) }}</span>
       </div>
       <progress
+        v-meter
         :max="game.bankWeek.limit"
         :value="game.bank.depositedThisWeek"
         :aria-label="t('Weekly deposit allowance')"
@@ -102,13 +104,15 @@ function submit() {
       <dl>
         <div>
           <dt>{{ t('Deposited this week') }}</dt>
-          <dd class="mono">
+          <dd v-feedback.gold="game.bank.depositedThisWeek" class="mono">
             {{ money(game.bank.depositedThisWeek) }} / {{ money(game.bankWeek.limit) }}
           </dd>
         </div>
         <div>
           <dt>{{ t('Remaining allowance') }}</dt>
-          <dd class="mono">{{ money(game.bankWeek.remaining) }}</dd>
+          <dd v-feedback.gold="game.bankWeek.remaining" class="mono">
+            {{ money(game.bankWeek.remaining) }}
+          </dd>
         </div>
       </dl>
     </section>

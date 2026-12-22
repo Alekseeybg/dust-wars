@@ -2,6 +2,150 @@
 
 Historical evidence consolidated 19 December 2026, with banking and personal Heat comparisons on 20 December. The [economy reference](GAME_ECONOMY.md) describes the current implementation. [Human playtesting](PLAYTESTING.md) covers enjoyment and comprehension.
 
+## Chapter I rebalance — 22 December 2026
+
+Final settings were evaluated in 16,320 Survival campaigns across all five presets and 690 paired post-repayment continuations. The matched market grid used 96 seeds starting at 61001, the held-out grid used 96 starting at 91001, the stress grid used 48 starting at 81001, and the 15-policy progression grid used 64 starting at 71001. These are scripted strategies that use remembered prices and normal domain commands. They do not predict human win rates.
+
+| Normal policy                      | Baseline win rate | Matched final | Held-out final |
+| ---------------------------------- | ----------------: | ------------: | -------------: |
+| All products, remembered prices    |              100% |         87.5% |          85.4% |
+| Heroin and Fentanyl only           |             34.4% |            0% |             0% |
+| Other eight products               |             33.3% |         58.3% |          57.3% |
+| Mixed basket and bank              |             51.0% |         74.0% |          67.7% |
+| Repeated premium route, no cooling |              8.3% |            0% |             0% |
+| Small cautious orders and bank     |              1.0% |          1.0% |             0% |
+
+Normal's all-product median payoff moved from day 28 to days 37–38, and premium purchase volume fell from 59% to 49.7% (48.8% held-out). Intermediate police odds increased; repeated premium routes produced arrests in 95.8% and 93.8% of the two samples. Broad margin reductions and higher interest made mixed and advanced-difficulty strategies too weak during comparison. The selected market applies tier-specific demand, greater variation and projected bulk-sale pressure. Starting debt, deadline and interest remain as approved previously. Collections scale with starting debt.
+
+### Progression and difficulty
+
+| Policy (64 seeds per preset)          | Casual | Normal |  Hard | Very Hard | Hardcore |
+| ------------------------------------- | -----: | -----: | ----: | --------: | -------: |
+| Remembered prices                     |   100% |  81.3% | 37.5% |      3.1% |       0% |
+| Voluntary partial payments            |   100% |   100% | 89.1% |     51.6% |     6.3% |
+| Adaptive single/mixed orders          |   100% |  92.2% | 40.6% |      4.7% |     1.6% |
+| Adaptive orders with partial payments |   100% |   100% | 90.6% |     48.4% |     6.3% |
+| Adaptive orders and 50 g bag          |   100% |   100% | 90.6% |     51.6% |     6.3% |
+
+Paying part of the loan early and retaining trade capital is particularly important at advanced difficulties. The final settings bring some strategies near the proposed target ranges, while Casual remains highly forgiving, Normal partial-pay policies remain very reliable and Hard/Very Hard are highly policy dependent. Small-only orders remain weak; players can use smaller orders when liquidity requires them and grow into selective full loads. The Normal stress grid recovered after deliberate early overpayment in 28/48 campaigns (median payoff day 50), and after bad opening trades in 25/48. Random trading won 0/48.
+
+All 345 goal-focused continuations completed, including all 115 Normal continuations, with no permanent liquidity stall. The Normal median days after payoff were 50 for mixed gear, 41 for a reserve-gear policy and 39 for an adaptive reserve policy. Intermediate financial targets of $15,000 bank/$35,000 wealth and more expensive bags had longer completion times; the final $12,000/$25,000 goals and adjusted gear prices reduced the grind. Natural trading comparisons did not explicitly pursue the rumor and full-catalog goals, and therefore are not evidence of failed targeted completion. No Hardcore run qualified for the three reserve/gear continuation policies in this 64-seed grid; Hardcore post-repayment pacing remains unmeasured by that grid.
+
+Reproduce the final evaluation with `node --import ./tools/register.mjs tools/simulation/market-risk.mjs 96 61001` (repeat with seed 91001), `node --import ./tools/register.mjs tools/simulation/chapter-one-stress.mjs 48 81001` and `node --import ./tools/register.mjs tools/simulation/chapter-one.mjs 64 71001`. The economy reference documents implemented values; owner playthroughs will assess perceived pace and enjoyment.
+
+## Complete Chapter I baseline — 21 December 2026
+
+All results below use the current campaign engine, including skills, reputation,
+equipment, health and goals. No balance constants were changed. These are policy
+comparisons using matched seeds within each grid, and are not estimates of human
+win rates. Winning Survival means repaying the debt by the preset deadline.
+
+### Sample and methods
+
+| Grid                              | Seeds       | Survival runs | Reproduction                                                                          |
+| --------------------------------- | ----------- | ------------: | ------------------------------------------------------------------------------------- |
+| Market and risk                   | 61001–61096 |         4,320 | `node --import ./tools/register.mjs tools/simulation/market-risk.mjs 96 61001`        |
+| Equipment and progression         | 71001–71064 |         2,560 | `node --import ./tools/register.mjs tools/simulation/chapter-one.mjs 64 71001`        |
+| Collections, banking and mistakes | 81001–81048 |         2,880 | `node --import ./tools/register.mjs tools/simulation/chapter-one-stress.mjs 48 81001` |
+
+Each sample spans all five difficulty presets. In total, 9,760 distinct Survival
+runs and 886 post-repayment continuations were evaluated. The progression grid
+uses the original market-memory strategy, buys gear at the unlocked local vendor
+when it can retain $3,000, and intentionally travels to eligible vendors for
+gear policies. The reserve policy delays payoff until it can retain $2,000 or the
+deadline forces payment. Goal-focused continuations actively sell every product,
+request a paid rumor, rest to full health and zero Heat, deposit savings and buy
+equipment. The comparison policy continues trading, banking and upgrading without
+targeting those particular goals. Both continue for up to 150 additional days
+through the same domain commands. No debug cash or future-price information is used.
+
+### Market and risk — win percentages (96 runs per cell)
+
+| Strategy                               | Casual | Normal | Hard | Very Hard | Hardcore |
+| -------------------------------------- | -----: | -----: | ---: | --------: | -------: |
+| All products, remembered prices        |    100 |    100 | 78.1 |      45.8 |     14.6 |
+| All products with news                 |    100 |    100 | 83.3 |      45.8 |     13.5 |
+| Heroin and Fentanyl only               |   84.4 |   34.4 | 15.6 |       1.0 |      1.0 |
+| Other eight products                   |   99.0 |   33.3 |  2.1 |         0 |        0 |
+| Repeated premium route, no cooling     |   36.5 |    8.3 |  2.1 |         0 |        0 |
+| Repeated all-product route, no cooling |   95.8 |   59.4 | 19.8 |       5.2 |      2.1 |
+| Mixed basket and bank                  |    100 |   51.0 |  2.1 |         0 |        0 |
+| Small cautious orders and bank         |   66.7 |    1.0 |    0 |         0 |        0 |
+
+The all-product Normal policy clears on median day 28 and purchases 59% of its
+grams as Heroin/Fentanyl. Its peak Heat averages 7.63, with 1.21 cooling days and
+no arrests. In contrast, the reckless repeated premium Normal policy experiences
+an arrest in 92.7% of runs. The risk system is consequential when ignored, but
+an informed trader can win every Normal run while controlling exposure.
+
+### Equipment and progression — wins out of 64
+
+| Policy                                               | Casual | Normal | Hard | Very Hard | Hardcore |
+| ---------------------------------------------------- | -----: | -----: | ---: | --------: | -------: |
+| Remembered prices, no equipment                      |     64 |     63 |   43 |        20 |        6 |
+| Voluntary partial payments                           |     64 |     63 |   57 |        33 |       10 |
+| Mixed basket                                         |     63 |     26 |    1 |         0 |        0 |
+| Recovery-aware, no equipment                         |     64 |     63 |   43 |        20 |        6 |
+| Recovery and 50g bag                                 |     64 |     63 |   53 |        34 |       18 |
+| Recovery and 50g/60g bags                            |     64 |     63 |   52 |        34 |       15 |
+| Multiple equipment categories                        |     64 |     62 |   53 |        34 |       10 |
+| Multiple equipment categories, $2,000 payoff reserve |     64 |     62 |   51 |        33 |       10 |
+
+For Normal, the median payoff day was 30 without equipment, 27 with the 50g bag,
+33 with multiple upgrades and 36 with the payoff reserve. The 50g bag was bought
+in every gear-focused run. The 60g bag was bought in 26 of 64 Normal cargo-only runs,
+and buying it offered no clear improvement over the 50g bag. More equipment is not
+automatically better. No health loss or emergency treatment occurred in this grid's
+conservative encounter policies. Normal winners without equipment finished with a
+median $399 cash and 10 of 20 goals. The goal-focused policies usually completed
+around half of the goals by payoff.
+
+### Stress — wins out of 48
+
+| Policy                              | Casual | Normal | Hard | Very Hard | Hardcore |
+| ----------------------------------- | -----: | -----: | ---: | --------: | -------: |
+| Remembered prices                   |     48 |     48 |   40 |        22 |       10 |
+| Same trader, bank savings           |     48 |     48 |   36 |        23 |        7 |
+| Voluntary partial payments          |     48 |     48 |   47 |        29 |       15 |
+| Delay full payoff, bank savings     |     48 |     48 |   36 |        23 |        7 |
+| Pay immediately at collections      |     48 |     48 |   40 |        22 |       10 |
+| Deliberately miss collections       |     47 |     31 |   13 |         0 |        0 |
+| Repay all starting cash immediately |     47 |     40 |   16 |         4 |        0 |
+| Three poor opening days             |     48 |     46 |   35 |         9 |        3 |
+| Only two neighborhoods              |     45 |     27 |   10 |         0 |        0 |
+| Small orders                        |     25 |      1 |    0 |         0 |        0 |
+| Random trading/travel               |      0 |      0 |    0 |         0 |        0 |
+
+All 48 Normal early-overpayment runs used street jobs, and 40 eventually recovered
+(median payoff day 47). Normal bank savers won as often as cash-only traders but
+finished three days later, earning $381 interest on average. Late payoff bank runs
+earned $2,190 interest on average but waited until day 60 by policy. Collections
+were affordable for all informed payers, while deliberately missing them still
+allowed 31 out of 48 Normal wins.
+
+### After debt repayment (paired continuations)
+
+| Payoff and goal policy             | Runs | Completed all 20 | Median additional days among completions | Stalled over 100 waiting days |
+| ---------------------------------- | ---: | ---------------: | ---------------------------------------: | ----------------------------: |
+| Immediate payoff, targeted goals   |  223 |      184 (82.5%) |                                       70 |                            39 |
+| Immediate payoff, ordinary trading |  223 |                0 |                                        — |                            32 |
+| $2,000 reserve, targeted goals     |  220 |      218 (99.1%) |                                       62 |                             2 |
+| $2,000 reserve, ordinary trading   |  220 |                0 |                                        — |                             2 |
+
+All 39 stalled targeted immediate-payoff campaigns ended with $0–$18 cash, zero
+bank savings and no affordable travel. Four ended with no cash at all. Street jobs are disabled
+after repayment, so a player who exhausts their funds in Building may be unable to
+recover. The goal-focused policies demonstrate attainability with adequate working
+capital. The ordinary policy intentionally does not buy rumors or diversify solely
+for milestones, so its zero completion rate identifies objectives requiring
+intentional action rather than an expected failure rate for players who pursue them.
+For Normal alone, 54/62 immediate-payoff and 62/62 reserve goal-focused campaigns
+completed; median additional days were 68 and 64 respectively. The long financial
+targets and specific rumor/catalog goals are worth reviewing for pacing.
+
+The [proposed rebalance](survival-balance.md#proposed-chapter-i-rebalance) is pending
+owner approval. See [browser playthrough observations](PLAYTESTING.md#pt07--agent-assisted-normal-playthrough-21-december-2026).
+
 ## Personal Heat simulation
 
 The initial headless Heat experiments ran 40,960 campaigns across the five approved presets with banking enabled. The approved policy was then implemented in the browser and the [Heat experiments](../tools/simulation/heat-experiment.mjs) were switched to shared production domain commands. The historical prototype results remain below.

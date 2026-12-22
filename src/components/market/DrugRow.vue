@@ -3,11 +3,12 @@ import { compactMoney, number } from 'src/presentation/format';
 import { productBalance } from 'data/drugs';
 import { t } from 'src/presentation/i18n';
 
-import { computed, ref, watchEffect } from 'vue';
+import { computed, ref, watch, watchEffect } from 'vue';
 import { QMenu, QTooltip } from 'quasar';
 import type { DrugId, PricePoint } from 'types';
 import type { MarketRow } from './types';
 import TradeControls from './TradeControls.vue';
+import { reducedMotion, vFeedback } from 'src/presentation/feedback';
 
 const props = defineProps<{
   row: MarketRow;
@@ -19,6 +20,18 @@ const emit = defineEmits<{
   buy: [drugId: DrugId, qty: number];
   sell: [drugId: DrugId, qty: number];
 }>();
+const tradeCue = ref<{ id: number; quantity: number } | null>(null);
+let cueSequence = 0;
+watch(
+  () => props.row.held,
+  (held, previous) => {
+    if (reducedMotion()) {
+      tradeCue.value = null;
+      return;
+    }
+    if (held !== previous) tradeCue.value = { id: ++cueSequence, quantity: held - previous };
+  },
+);
 const hasHistory = computed(() => props.history.length >= 2);
 const historyTrigger = ref<HTMLButtonElement>();
 const historyHeading = ref<HTMLDivElement>();
@@ -84,7 +97,13 @@ const trendTitle = computed(() =>
 </script>
 
 <template>
-  <div class="row">
+  <div v-feedback.surface.gold="row.held" class="row">
+    <span
+      v-if="tradeCue"
+      :key="`sweep-${tradeCue.id}`"
+      class="row__trade-sweep"
+      aria-hidden="true"
+    />
     <span class="row__swatch" :style="{ background: props.row.drug.swatch }" />
 
     <div ref="nameBlock" class="row__name-block">
@@ -112,21 +131,25 @@ const trendTitle = computed(() =>
     </div>
 
     <span
+      v-feedback.gold="row.held"
       class="row__owned mono row__cell row__divided"
       :class="{ 'row__owned--empty': props.row.held === 0 }"
     >
-      <Transition name="value"
-        ><span :key="props.row.held">{{ props.row.held }}</span></Transition
+      {{ props.row.held }}
+      <span
+        v-if="tradeCue"
+        :key="tradeCue.id"
+        class="row__quantity-cue"
+        :class="{ 'row__quantity-cue--out': tradeCue.quantity < 0 }"
+        aria-hidden="true"
+        @animationend="tradeCue = null"
+        >{{ tradeCue.quantity > 0 ? '+' : '−' }}{{ Math.abs(tradeCue.quantity) }}{{ t('g') }}</span
       >
     </span>
 
     <div class="row__price-block row__cell row__divided">
       <div class="row__price-main">
-        <span class="row__price mono"
-          ><Transition name="value"
-            ><span :key="props.row.price">{{ compactMoney(props.row.price) }}</span></Transition
-          ></span
-        >
+        <span v-feedback="row.price" class="row__price mono">{{ compactMoney(row.price) }}</span>
         <button
           ref="historyTrigger"
           class="row__history-trigger mono"
@@ -255,6 +278,68 @@ const trendTitle = computed(() =>
   opacity: 0;
   transition: opacity 155ms ease;
 }
+.row__trade-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 34%,
+    #efbd6633 47%,
+    #ffdc914c 50%,
+    transparent 62%
+  );
+  animation: trade-sweep 560ms ease-out both;
+}
+.row__quantity-cue {
+  position: absolute;
+  z-index: 3;
+  inset: 1px auto auto 50%;
+  translate: -50% 0;
+  padding: 2px 4px;
+  border: 1px solid #a4e890;
+  border-radius: 2px;
+  background: #10150e;
+  color: #b6ef9e;
+  font: 800 12px/1 var(--mono);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: quantity-stamp 850ms ease-out both;
+}
+.row__quantity-cue--out {
+  color: #ffcd7b;
+  border-color: #e7b369;
+  background: #19150f;
+}
+@keyframes trade-sweep {
+  from {
+    transform: translateX(-82%);
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(82%);
+    opacity: 0;
+  }
+}
+@keyframes quantity-stamp {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.82);
+  }
+  18%,
+  72% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
 
 .row:is(:hover, :focus-within) {
   border-color: #efb34f80;
@@ -347,6 +432,7 @@ const trendTitle = computed(() =>
 }
 
 .row__owned {
+  position: relative;
   justify-content: center;
   font-size: var(--fs-sm);
   font-weight: 600;
@@ -648,6 +734,10 @@ const trendTitle = computed(() =>
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .row__trade-sweep,
+  .row__quantity-cue {
+    display: none;
+  }
   .row,
   .row::before,
   .row::after,

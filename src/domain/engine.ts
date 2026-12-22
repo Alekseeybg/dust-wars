@@ -275,7 +275,6 @@ export function serveCustodyDay(state: GameState, heatRules = personalHeatRules)
 
 export function canWorkStreetJob(state: GameState) {
   return (
-    state.phase === 'survival' &&
     !blocked(state) &&
     healthStatus(state.health) !== 'critical' &&
     !isFinalDay(state) &&

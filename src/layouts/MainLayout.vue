@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import CollectionDialog from 'components/CollectionDialog.vue';
 import { useGameStore } from 'stores/game';
 import EncounterDialog from 'components/EncounterDialog.vue';
 import SurvivalResult from 'components/SurvivalResult.vue';
+import ChapterCompletionDialog from 'components/ChapterCompletionDialog.vue';
+import CampaignFeedback from 'components/CampaignFeedback.vue';
 import TopBar from 'components/TopBar.vue';
 import CargoHold from 'components/CargoHold.vue';
 import DebtBox from 'components/DebtBox.vue';
@@ -23,16 +26,41 @@ import { EQUIPMENT_VENDORS } from 'data/equipment';
 import { GOALS, getGoal } from 'data/goals';
 
 const game = useGameStore();
-const headerHeight = ref(0);
+const route = useRoute();
+const router = useRouter();
 const resultVisible = ref(false);
+const screenOrder = ['market', 'map', 'bank', 'profile'];
+const sceneDirection = ref(1);
 const development = import.meta.env.DEV;
+function updateHeaderHeight(height: number) {
+  document.documentElement.style.setProperty('--app-header-height', `${height}px`);
+}
+onBeforeUnmount(() => document.documentElement.style.removeProperty('--app-header-height'));
+watch(
+  () => route.name,
+  (next, previous) => {
+    const from = screenOrder.indexOf(String(previous));
+    const to = screenOrder.indexOf(String(next));
+    sceneDirection.value = to < from ? -1 : 1;
+  },
+  { flush: 'sync' },
+);
+const reviewingCompletion = computed(
+  () =>
+    route.name === 'profile' && route.query.view === 'goals' && route.query.result === 'chapter',
+);
+function closeChapterCompletion() {
+  game.acknowledgeChapterCompletion();
+  if (reviewingCompletion.value)
+    void router.replace({ query: { ...route.query, result: undefined } });
+}
 watch(
   () => [...game.goals.completed],
   (completed, previous) => {
     const earned = completed.filter((id) => !previous.includes(id));
     if (!earned.length || !game.playing || game.problem) return;
     notify({
-      type: 'positive',
+      type: 'achievement',
       message:
         completed.length === GOALS.length
           ? t('All campaign goals completed')
@@ -49,7 +77,7 @@ watch(
     const unlocked = vendors.filter((city) => !previous.includes(city));
     if (!unlocked.length || !game.playing || game.problem) return;
     notify({
-      type: 'positive',
+      type: 'achievement',
       message: t('Equipment vendor unlocked'),
       caption: unlocked
         .map(
@@ -66,7 +94,7 @@ watch(
     const improved = SKILLS.filter((_, index) => levels[index]! > previous[index]!);
     if (!improved.length || !game.playing || game.problem) return;
     notify({
-      type: 'positive',
+      type: 'achievement',
       message: t('Skill level increased'),
       caption: improved
         .map(({ id }) =>
@@ -82,7 +110,7 @@ watch(
 </script>
 
 <template>
-  <q-layout view="hHh lpR fFf" :style="{ '--app-header-height': `${headerHeight}px` }">
+  <q-layout view="hHh lpR fFf">
     <SurvivalResult @visibility="resultVisible = $event" />
     <EncounterDialog>
       <PoliceDialog v-if="game.heatActivity.policeNotice && game.phase !== 'lost'" />
@@ -121,8 +149,22 @@ watch(
           game.phase !== 'lost'
         "
       />
+      <ChapterCompletionDialog
+        v-else-if="
+          game.goals.completion &&
+          (!game.goals.completion.acknowledged || reviewingCompletion) &&
+          game.phase === 'building' &&
+          !resultVisible &&
+          !game.discovery &&
+          !game.collecting &&
+          !game.problem
+        "
+        :completion="game.goals.completion"
+        @close="closeChapterCompletion"
+      />
     </EncounterDialog>
-    <TopBar @resize="headerHeight = $event" />
+    <TopBar @resize="updateHeaderHeight" />
+    <CampaignFeedback />
 
     <q-page-container>
       <div
@@ -133,7 +175,17 @@ watch(
         }"
       >
         <main class="shell__main">
-          <router-view />
+          <router-view>
+            <template #default="{ Component }">
+              <div
+                :key="route.name"
+                class="scene-page"
+                :style="{ '--scene-offset': `${sceneDirection * 14}px` }"
+              >
+                <component :is="Component" />
+              </div>
+            </template>
+          </router-view>
         </main>
         <aside v-if="$route.name !== 'map'" class="shell__sidebar">
           <ActionsBox />
@@ -170,6 +222,25 @@ watch(
   flex-direction: column;
   gap: calc(16px + 2 * var(--desktop-step));
   min-width: 0;
+}
+.scene-page {
+  min-width: 0;
+  animation: scene-enter 280ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@keyframes scene-enter {
+  from {
+    transform: translateX(var(--scene-offset));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-page {
+    animation: none;
+  }
 }
 
 .shell__sidebar > :deep(.panel),

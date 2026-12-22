@@ -11,12 +11,14 @@ import { reputationRank } from 'domain/reputation';
 import { reputationName } from 'src/presentation/reputation';
 import logoUrl from 'src/assets/dust-wars-mark.webp';
 import LanguagePicker from './LanguagePicker.vue';
-import CashFeedback from './CashFeedback.vue';
+import MoneyFeedback from './MoneyFeedback.vue';
 import HeatMeter from './HeatMeter.vue';
+import { vFeedback, vMeter } from 'src/presentation/feedback';
 
 const emit = defineEmits<{ resize: [height: number] }>();
 const {
   cash,
+  seed,
   bank,
   reputation,
   debt,
@@ -67,8 +69,8 @@ function updateHeight({ height }: { height: number }) {
                 <path d="m8 13 2-.4m12-2 2-.4" /></svg
               >{{ t('Cash') }}
             </dt>
-            <dd class="stat__value stat__value--gold mono" :title="cashLabel">
-              <CashFeedback />
+            <dd v-feedback="cash" class="stat__value stat__value--gold mono" :title="cashLabel">
+              <MoneyFeedback :amount="cash" :campaign="seed" floating />
             </dd>
             <dd
               v-if="unlockedFeatures.bank"
@@ -76,7 +78,9 @@ function updateHeight({ height }: { height: number }) {
               :title="t('Bank balance') + ' ' + money(bank.balance)"
             >
               <span>{{ t('Bank') }}</span
-              ><strong class="mono">{{ money(bank.balance) }}</strong>
+              ><strong v-feedback="bank.balance" class="mono"
+                ><MoneyFeedback :amount="bank.balance" :campaign="seed"
+              /></strong>
             </dd>
           </div>
           <div class="stat">
@@ -86,16 +90,15 @@ function updateHeight({ height }: { height: number }) {
               >{{ t('Debt') }}
             </dt>
             <dd
+              v-feedback="-debt"
               :class="{ 'stat__value--wine': debt > 0 }"
               class="stat__value mono"
               :title="debtLabel"
             >
-              <Transition name="value"
-                ><span :key="debtLabel">{{ debtLabel }}</span></Transition
-              >
+              <MoneyFeedback :amount="debt" :campaign="seed" />
             </dd>
           </div>
-          <div class="stat">
+          <div v-feedback.surface.gold="day" class="stat">
             <dt class="stat__label">
               <svg class="stat__icon" aria-hidden="true" viewBox="0 0 32 32">
                 <path d="M4 7h24l-2 20H3zM5 13h22M11 3l-1 6m12-6-1 6M10 19l3 3 8-6" /></svg
@@ -107,7 +110,7 @@ function updateHeight({ height }: { height: number }) {
               ><span v-if="debt" class="stat__of"> / {{ rules.deadline }}</span>
             </dd>
           </div>
-          <div class="stat stat--location">
+          <div v-feedback.surface.gold="city.id" class="stat stat--location">
             <dt class="stat__label">
               <svg class="stat__icon" aria-hidden="true" viewBox="0 0 32 32">
                 <path d="M16 29S6 19 6 13a10 10 0 1 1 20 0c0 6-10 16-10 16Z" />
@@ -125,14 +128,17 @@ function updateHeight({ height }: { height: number }) {
               </svg>
               {{ t('Reputation') }}
             </dt>
-            <dd class="stat__rank" :title="rankName">{{ rankName }}</dd>
+            <dd v-feedback.gold="rankName" class="stat__rank" :title="rankName">{{ rankName }}</dd>
             <dd class="stat__reputation-progress">
               <progress
+                v-meter
                 :value="reputation.points"
                 :max="CONFIG.REPUTATION_MAX"
                 :aria-label="t('Reputation')"
               />
-              <span class="mono">{{ reputation.points }}/{{ CONFIG.REPUTATION_MAX }}</span>
+              <span v-feedback.gold="reputation.points" class="mono"
+                >{{ reputation.points }}/{{ CONFIG.REPUTATION_MAX }}</span
+              >
             </dd>
           </div>
           <div class="stat stat--heat">

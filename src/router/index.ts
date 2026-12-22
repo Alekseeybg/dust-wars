@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useGameStore } from 'stores/game';
+import { updateStartup } from 'src/presentation/startup';
 import routes from './routes';
 
 const router = createRouter({
@@ -9,10 +10,13 @@ const router = createRouter({
 });
 
 router.beforeEach(async (to) => {
+  updateStartup('campaign');
   const game = useGameStore();
-  if (to.meta.gameplay) return (await game.openCampaign()) || '/';
-  if (game.playing && game.problem) return false;
-  return true;
+  const destination = to.meta.gameplay
+    ? (await game.openCampaign()) || '/'
+    : !(game.playing && game.problem);
+  updateStartup('view');
+  return destination;
 });
 router.afterEach((to, from, failure) => {
   if (!failure && from.meta.gameplay && !to.meta.gameplay) useGameStore().leave();

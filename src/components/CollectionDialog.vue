@@ -12,6 +12,7 @@ import { collapseWarning } from 'src/presentation/health';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
 import { localVendor } from 'domain/equipment';
+import { CONFIG } from 'data/config';
 
 const props = defineProps<{ invoice: NonNullable<ReturnType<typeof weeklyPayment>> }>();
 const game = useGameStore();
@@ -40,7 +41,13 @@ function review(destination = '/market') {
 }
 </script>
 <template>
-  <BaseDialog :model-value="true" persistent :title="t('Loan shark')" variant="encounter">
+  <BaseDialog
+    :model-value="true"
+    persistent
+    :title="t('Loan shark')"
+    variant="encounter"
+    tone="danger"
+  >
     <template #header="{ titleId }">
       <SectionHeading
         class="section-heading--ink"
@@ -95,6 +102,21 @@ function review(destination = '/market') {
         </button>
       </template>
       <template v-else>
+        <p
+          v-if="
+            game.cash >= invoice.remaining &&
+            game.cash - invoice.remaining + game.bank.balance < CONFIG.WORKING_CAPITAL_WARNING &&
+            !game.cargoUsed
+          "
+          class="risk"
+        >
+          {{
+            t(
+              'Only {amount} remains in cash and savings after payment. Keep funds for your next trade.',
+              { amount: money(game.cash - invoice.remaining + game.bank.balance) },
+            )
+          }}
+        </p>
         <button
           class="section-action section-action--block section-action--accent"
           :disabled="game.cash < invoice.remaining"

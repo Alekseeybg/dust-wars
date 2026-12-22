@@ -174,8 +174,18 @@ export interface PlayerEquipment {
   lastRumorDay: number | null;
 }
 
+export interface ChapterCompletion {
+  day: number;
+  cash: number;
+  bankBalance: number;
+  tradeCount: number;
+  netProfit: number;
+  acknowledged: boolean;
+}
+
 export interface PlayerGoals {
   completed: GoalId[];
+  completion: ChapterCompletion | null;
   eventCursor: number;
   tradeCount: number;
   soldProducts: DrugId[];

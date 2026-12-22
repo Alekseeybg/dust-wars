@@ -15,7 +15,7 @@ import {
   type SaveStatus,
 } from 'src/services/gameStorage';
 import type { CampaignSave } from 'src/services/campaignSave';
-import { normal, type Difficulty } from 'data/difficulties';
+import { normal, rulesForDifficulty, type Difficulty } from 'data/difficulties';
 import { outcomeMessage } from 'src/presentation/encounters';
 import type { EquipmentId } from 'data/equipment';
 import { equipmentPlan, type EquipmentAction } from 'domain/equipment';
@@ -31,8 +31,8 @@ import {
 export type Discovery = Arrival & {
   encounter?: { id: EncounterOutcome['id']; message: string };
 };
-function fresh({ startingDebt, deadline }: Difficulty, seed = Date.now() >>> 0) {
-  return createGame(seed, { startingDebt, deadline });
+function fresh(difficulty: Difficulty, seed = Date.now() >>> 0) {
+  return createGame(seed, rulesForDifficulty(difficulty));
 }
 
 export const useGameStore = defineStore('game', () => {
@@ -187,6 +187,12 @@ export const useGameStore = defineStore('game', () => {
     state.reputation.pendingRank = null;
     persist();
   }
+  function acknowledgeChapterCompletion() {
+    if (!playing.value || problem.value || !state.goals.completion) return;
+    if (state.goals.completion.acknowledged) return;
+    state.goals.completion.acknowledged = true;
+    persist();
+  }
   function resolvePoliceNotice() {
     const notice = state.heatActivity.policeNotice;
     if (!playing.value || problem.value || !notice) return false;
@@ -302,6 +308,7 @@ export const useGameStore = defineStore('game', () => {
     recover,
     dismissEmergencyNotice,
     dismissReputationNotice,
+    acknowledgeChapterCompletion,
     resolvePoliceNotice,
     dismissHeatWarning,
     chooseEncounter,

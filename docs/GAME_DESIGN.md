@@ -44,9 +44,9 @@ The Travel screen initially selects the current neighborhood. Public market news
 
 - Ten [encounters](../src/data/encounters.ts) offer choices involving money, cargo, health, heat or information. The player sees blocked choices and their reasons. Pending encounters survive reload.
 - Weekly payments count toward the loan. Paying early reduces interest. The player can request one extension per run. Misses accumulate even after later successful payments.
-- A player stranded with cargo can sell locally or wait if time permits. An eligible player with no inventory can work for cash. Poor liquidity is an intended tradeoff.
+- A player stranded with cargo can sell locally or wait if time permits. An eligible player with no inventory can work for cash in Survival and after repayment. Repayment and equipment purchase warnings identify low working capital without blocking the choice. Poor liquidity is an intended tradeoff.
 - Health starts at 50. Robbery, checkpoint choices, physical work and repeated missed loan payments can cause injury. At half health or below, injuries cause 25% more damage rounded up. At 20% or below, physical work is unavailable. Ordinary trading, travel and waiting do not automatically damage health.
-- Recovery is available from the Actions panel in every neighborhood. Lie Low costs one day and restores up to 5 health while reducing Heat by up to three. Medical Treatment costs $150 cash before Negotiation discounts and one day for up to 20 health. Both advance the usual calendar. The night clinic and diner encounters still offer smaller, immediate healing.
+- Recovery is available from the Actions panel in every neighborhood. Lie Low costs one day and restores up to 5 health while reducing Heat by up to three. Medical Treatment costs $175 cash before Negotiation discounts and one day for up to 20 health. Both advance the usual calendar. The night clinic and diner encounters still offer smaller, immediate healing.
 - The first time health reaches zero, emergency treatment immediately restores up to 15 health, takes up to $500 from available cash and displays a persistent illustrated notice. A second collapse ends the campaign, including after debt repayment. Players can review dangerous choice consequences before committing.
 
 ### Player profile and progression
@@ -72,7 +72,7 @@ Four Chapter I skills advance automatically from Beginner through Apprentice, Ex
 | Street Smarts | Resolved street encounters                                                                                | Safe outcome chance rises from 50% to 60% for the risky robbery and checkpoint choices. |
 | Connections   | First neighborhood visits and paid rumors or merchant offers                                              | Price rumors describe up to seven products, using directional comparisons.              |
 
-Level increases appear in the Street Log and a subtle notification. Progress continues after repayment. Leadership and Management belong to the broader design on hold. The numerical [skill benefits](GAME_ECONOMY.md#skills) are provisional pending final balance.
+Level increases appear in the Street Log and a subtle notification. Progress continues after repayment. Leadership and Management belong to the broader design on hold. The numerical [skill benefits](GAME_ECONOMY.md#skills) were retained in the Chapter I rebalance.
 
 ### Equipment and cargo upgrades
 
@@ -96,8 +96,8 @@ Prices are in US dollars before Negotiation. Protection values reduce physical d
 | Category      | Item                       | Vendor       | Base price | Benefit                            |
 | ------------- | -------------------------- | ------------ | ---------: | ---------------------------------- |
 | Cargo         | Reinforced shoulder bag    | Harlem       |     $1,200 | 50 g total capacity                |
-| Cargo         | Large courier bag          | Jersey Docks |     $3,500 | 60 g total capacity                |
-| Cargo         | Heavy-duty cargo kit       | Manhattan    |     $8,000 | 80 g total capacity                |
+| Cargo         | Large courier bag          | Jersey Docks |     $2,800 | 60 g total capacity                |
+| Cargo         | Heavy-duty cargo kit       | Manhattan    |     $6,500 | 80 g total capacity                |
 | Protection    | Reinforced jacket          | Harlem       |       $250 | Reduce applicable base damage by 2 |
 | Protection    | Protective vest            | Jersey Docks |       $750 | Reduce applicable base damage by 4 |
 | Protection    | Heavy protective vest      | Manhattan    |     $1,800 | Reduce applicable base damage by 6 |
@@ -105,7 +105,7 @@ Prices are in US dollars before Negotiation. Protection values reduce physical d
 | Communication | Contact handset            | Jersey Docks |     $1,250 | Same interval, +1 product          |
 | Communication | Private contact handset    | Manhattan    |     $3,000 | Same interval, +2 products         |
 | Travel        | Discount transit pass      | Queens       |       $300 | 20% lower fares, −1 pp encounters  |
-| Travel        | Car service membership     | Jersey Docks |       $800 | 35% lower fares, −2 pp encounters  |
+| Travel        | Car service membership     | Jersey Docks |       $650 | 35% lower fares, −2 pp encounters  |
 | Travel        | Private driver arrangement | Manhattan    |     $1,800 | 50% lower fares, −3 pp encounters  |
 
 #### Gameplay rules
@@ -126,7 +126,7 @@ Prices are in US dollars before Negotiation. Protection values reduce physical d
 
 #### Balance rationale
 
-A 50 g capacity is a 25% increase over the starter hold, 60 g is a 50% increase, and 80 g doubles the initial capacity. At a hypothetical net margin of $15 per gram, the first upgrade's additional 10 g earns up to $150 per fully profitable delivery before travel, interest and market pressure, making the $1,200 initial price a substantial choice. The second upgrade is deliberately expensive and later in the reputation progression. The 80 g tier gives a post-repayment investment objective without doubling capacity during the initial debt challenge. Communication offers optional information on a chosen market while preserving uncertainty. Protection and travel reduce operating risks and costs in smaller increments. Actual upgrade timing, purchase rates, debt clearance and post-repayment play should be evaluated during the complete Chapter I balance pass.
+A 50 g capacity is a 25% increase over the starter hold, 60 g is a 50% increase, and 80 g doubles the initial capacity. At a hypothetical net margin of $15 per gram, the first upgrade's additional 10 g earns up to $150 per fully profitable delivery before travel, interest and market pressure, making the $1,200 initial price a substantial choice. The second upgrade is deliberately expensive and later in the reputation progression. The 80 g tier gives a post-repayment investment objective without doubling capacity during the initial debt challenge. Communication offers optional information on a chosen market while preserving uncertainty. Protection and travel reduce operating risks and costs in smaller increments. The rebalance compared upgrade timing, purchase rates, debt clearance and post-repayment play across seeded strategies.
 
 #### Interface
 
@@ -148,11 +148,13 @@ The bank balance persists after repayment and appears in the campaign results. A
 
 ### Chapter completion
 
-The debt-cleared results screen shows trade count, cash, bank balance when unlocked, cargo at local prices, remaining debt and campaign goal completion. Repayment preserves the campaign, inventory, discoveries, market knowledge, bank account, health and Heat. Review Goals opens the Profile checklist, and Continue trading resumes the run without interest or a deadline. The separate illustrated 100% Chapter I completion result is the next milestone. The management systems in the following chapters are on hold.
+The debt-cleared results screen shows trade count, cash, bank balance when unlocked, cargo at local prices, remaining debt and campaign goal completion. Repayment preserves the campaign, inventory, discoveries, market knowledge, bank account, health and Heat. Review Goals opens the Profile checklist, and Continue trading resumes the run without interest or a deadline. The management systems in the following chapters are on hold.
 
 ### Campaign goals
 
-The Goals section in Profile tracks the player's progress toward full Dust Wars completion. Goals are permanent milestones within a campaign, with a count such as 7/20 and a percentage. Twenty goals are grouped into Trading, Street life, Finances and Character progression. Each goal displays its requirement and completion status, with numerical progress where applicable. Filter the list by all, remaining or completed goals. New achievements appear in the Street Log and a gameplay notification. The debt-cleared screen shows the same progress and offers a way to review remaining goals or continue trading. Reaching 100% records full goal completion, with the separate completion screen planned for the next milestone. Goals grant recognition and do not award cash or equipment.
+The Goals section in Profile tracks the player's progress toward full Dust Wars completion. Goals are permanent milestones within a campaign, with a count such as 7/20 and a percentage. Twenty goals are grouped into Trading, Street life, Finances and Character progression. Each goal displays its requirement and completion status, with numerical progress where applicable. Filter the list by all, remaining or completed goals. New achievements appear in the Street Log and a gameplay notification. The debt-cleared screen shows the same progress and offers a way to review remaining goals or continue trading. Goals grant recognition and do not award cash or equipment.
+
+When a debt-free player completes all twenty goals, the illustrated Chapter I completion result celebrates 100% with the campaign difficulty, completion day, trade count, cash, bank balance and cumulative net trading profit. The recorded statistics remain fixed as the player continues. Continue sandbox resumes the same campaign, with trading, travel, banking, equipment, health, Heat and encounters active. The completion celebration waits for outstanding gameplay dialogs and returns after a reload until acknowledged. View the original result again in Profile → Goals. Debt-free saves already at 100% from an earlier version receive a result using the restored day and statistics.
 
 Implemented goal list (thresholds remain provisional for final balancing):
 
@@ -170,16 +172,16 @@ Implemented goal list (thresholds remain provisional for final balancing):
 | Back in shape      | Finish day 10 or later with full health and zero Heat.      |
 | Open for business  | Unlock your bank account.                                   |
 | Money at work      | Receive your first bank interest payment.                   |
-| Rainy day fund     | Reach a bank balance of $25,000.                            |
+| Rainy day fund     | Reach a bank balance of $12,000.                            |
 | Debt free          | Repay the loan shark in full.                               |
 | Established        | Reach the middle reputation tier.                           |
 | City legend        | Reach the highest reputation tier.                          |
 | Specialist         | Reach the maximum level in any skill.                       |
 | Well equipped      | Unlock every equipment vendor.                              |
 | Heavy load         | Purchase the highest cargo capacity upgrade.                |
-| Financial freedom  | Reach $50,000 in combined cash and bank savings.            |
+| Financial freedom  | Reach $25,000 in combined cash and bank savings.            |
 
-Every goal remains attainable after repayment. Progress uses committed campaign actions and the best recorded cumulative net trading profit, bank balance and combined wealth. The full-health and zero-Heat goal is checked after ending day 10 or later, following daily rollover and before any arrival encounter. Buying the highest cargo item qualifies even if it is later unequipped or sold. Paid street rumors and handset requests both qualify for Word on the street. Completed goals remain recorded when cash, health or equipment changes. Existing saves reconstruct milestones supported by saved state and structured campaign history, without replaying achievement notifications. Older text-only log entries provide a trade count when identifiable. The goal screen and notifications support English and Bulgarian.
+Every goal remains attainable after repayment. Progress uses committed campaign actions and the best recorded cumulative net trading profit, bank balance and combined wealth. The full-health and zero-Heat goal is checked after ending day 10 or later, following daily rollover and before any arrival encounter. Buying the highest cargo item qualifies even if it is later unequipped or sold. Paid street rumors and handset requests both qualify for Word on the street. The goal checklist identifies paid rumors and the final vendor in Manhattan. Completed goals remain recorded when cash, health or equipment changes. Existing saves reconstruct milestones supported by saved state and structured campaign history, without replaying achievement notifications. Older text-only log entries provide a trade count when identifiable. The goal screen and notifications support English and Bulgarian.
 
 ## Chapter II — Rise of the Syndicate (on hold)
 

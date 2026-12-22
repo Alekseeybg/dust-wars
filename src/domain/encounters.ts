@@ -86,7 +86,10 @@ function cargoCost(state: GameState) {
 
 function offers(state: GameState, id: EncounterId): Choice[] {
   const cargoValue = cargoCost(state);
-  const stake = Math.min(500, Math.max(25, Math.round((state.cash + cargoValue) * 0.025)));
+  const stake = Math.min(
+    CONFIG.ENCOUNTER_STAKE_MAX,
+    Math.max(25, Math.round((state.cash + cargoValue) * CONFIG.ENCOUNTER_STAKE_FRACTION)),
+  );
   const leave: Choice = { label: 'walkAway', effect: {} };
   const protection = equipmentBenefit(state, 'protection');
   switch (id) {
@@ -98,7 +101,7 @@ function offers(state: GameState, id: EncounterId): Choice[] {
           effect: { health: -Math.max(1, CONFIG.HEALTH_ROBBERY_DAMAGE - protection) },
           alternate: {},
         },
-        { label: 'callForHelp', effect: { heat: 1 } },
+        { label: 'callForHelp', effect: { heat: CONFIG.ROBBERY_HELP_HEAT } },
       ];
     case 'stranger':
       return [{ label: 'takeTheBet', effect: { cash: -stake }, alternate: { cash: stake } }, leave];
@@ -121,7 +124,10 @@ function offers(state: GameState, id: EncounterId): Choice[] {
       return [
         {
           label: cargoValue ? 'submitToInspection' : 'cooperate',
-          effect: { heat: -1, cash: -Math.min(state.cash, Math.round(cargoValue * 0.03)) },
+          effect: {
+            heat: -1,
+            cash: -Math.min(state.cash, Math.round(cargoValue * CONFIG.CHECKPOINT_FEE_FRACTION)),
+          },
         },
         {
           label: 'makeARunForIt',

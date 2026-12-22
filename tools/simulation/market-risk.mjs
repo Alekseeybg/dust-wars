@@ -1,4 +1,4 @@
-﻿import { difficulties } from 'data/difficulties';
+import { difficulties, rulesForDifficulty } from 'data/difficulties';
 import { DRUGS } from 'data/drugs';
 import { play } from './strategies.mjs';
 import { currentHeatExperiment } from './heat-experiment.mjs';
@@ -55,7 +55,7 @@ console.log(
   'Difficulty,Policy,Count,Wins,WinPct,MedianWinDay,AvgPeakHeat,AvgLieLow,ArrestPct,PremiumShare',
 );
 for (const difficulty of difficulties) {
-  const rules = { startingDebt: difficulty.startingDebt, deadline: difficulty.deadline };
+  const rules = rulesForDifficulty(difficulty);
   for (const scenario of scenarios) {
     const results = Array.from({ length: count }, (_, index) =>
       play(

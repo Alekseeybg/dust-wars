@@ -21,7 +21,7 @@ export const MARKET_STORIES = {
   },
   shipment: {
     headline: 'A shipment just landed. Weed, Hash and Speed are plentiful.',
-    impact: -0.22,
+    impact: -0.264,
     products: ['weed', 'hash', 'speed'],
   },
   supplier: {
@@ -37,7 +37,7 @@ export const MARKET_STORIES = {
   },
   festival: {
     headline: 'A street festival drew a crowd. Demand for Acid and Shrooms is up.',
-    impact: 0.24,
+    impact: 0.288,
     products: ['acid', 'shrooms'],
   },
   counterfeit: {
@@ -52,13 +52,13 @@ export const MARKET_STORIES = {
   },
   shortage: {
     headline: 'Street supplies of {product} have dried up. Buyers are offering a premium.',
-    impact: 0.65,
+    impact: 0.78,
     products: 'affordable',
     minimumDays: 2,
   },
   surplus: {
     headline: 'A surplus of {product} has reached the streets. Sellers are offering discounts.',
-    impact: -0.38,
+    impact: -0.456,
     products: 'affordable',
     minimumDays: 2,
   },

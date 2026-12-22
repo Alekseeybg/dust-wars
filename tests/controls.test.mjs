@@ -4,6 +4,9 @@ import { nextTick } from 'vue';
 import TradeControls from '../src/components/market/TradeControls.vue';
 import QtyStepper from '../src/components/market/QtyStepper.vue';
 import { mount, findAll, textOf, button } from './helpers/render.mjs';
+import './helpers/browser.mjs';
+import { useGameStore } from 'stores/game';
+import { tradeQuote } from 'domain/pricing';
 
 for (const direction of ['buy', 'sell']) {
   test(`${direction} presets, total, submission, changing limits and reset signal stay connected`, async () => {
@@ -11,23 +14,25 @@ for (const direction of ['buy', 'sell']) {
     const wrapper = mount(TradeControls, {
       direction,
       drugName: 'Weed',
-      price: 12,
+      drugId: 'weed',
       max: 25,
       resetSignal: 0,
       onTrade: (qty) => submissions.push(qty),
     });
+    const game = useGameStore();
+    const total = (quantity) => tradeQuote(game, 'weed', direction, quantity).total;
     const label = direction === 'buy' ? 'Buy' : 'Sell';
     button(wrapper.root, '+10').props.onClick();
     await nextTick();
-    assert.equal(textOf(button(wrapper.root, label)), `${label}$132`);
+    assert.equal(textOf(button(wrapper.root, label)), `${label}$${total(11)}`);
     button(wrapper.root, label).props.onClick();
     assert.deepEqual(submissions, [11]);
     button(wrapper.root, 'MAX').props.onClick();
     await nextTick();
-    assert.equal(textOf(button(wrapper.root, label)), `${label}$300`);
+    assert.equal(textOf(button(wrapper.root, label)), `${label}$${total(25)}`);
     wrapper.props.max = 5;
     await nextTick();
-    assert.equal(textOf(button(wrapper.root, label)), `${label}$60`);
+    assert.equal(textOf(button(wrapper.root, label)), `${label}$${total(5)}`);
     button(wrapper.root, label).props.onClick();
     assert.deepEqual(submissions, [11, 5]);
     wrapper.props.resetSignal++;
@@ -44,7 +49,7 @@ for (const direction of ['buy', 'sell']) {
   });
 }
 
-test('quantity input clamps to bounds and floors typed values', async () => {
+test('quantity input preserves typed values for validation and steppers restore valid bounds', async () => {
   const updates = [];
   const wrapper = mount(QtyStepper, {
     modelValue: 1,
@@ -56,11 +61,14 @@ test('quantity input clamps to bounds and floors typed values', async () => {
     },
   });
   const input = findAll(wrapper.root, (target) => target.type === 'input')[0];
-  for (const value of ['7.8', '100', '-5', 'invalid']) {
-    input.props.onInput({ target: { value } });
+  for (const valueAsNumber of [7.8, 100, -5, NaN]) {
+    input.props.onInput({ target: { valueAsNumber } });
     await nextTick();
   }
-  assert.deepEqual(updates, [7, 20, 1]);
+  assert.deepEqual(updates, [7.8, 100, -5, NaN]);
+  button(wrapper.root, '+').props.onClick();
+  await nextTick();
+  assert.equal(input.props.value, 1);
   assert.equal(button(wrapper.root, '−').props.disabled, true);
   button(wrapper.root, '+').props.onClick();
   await nextTick();

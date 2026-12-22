@@ -1,16 +1,23 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, defineAsyncComponent, ref } from 'vue';
 import { onBeforeRouteUpdate, useRouter } from 'vue-router';
 import { useGameStore } from 'stores/game';
 import { CONFIG } from 'data/config';
-import { difficulties, difficultyFor, normal, type Difficulty } from 'data/difficulties';
+import {
+  difficulties,
+  difficultyFor,
+  normal,
+  rulesForDifficulty,
+  type Difficulty,
+} from 'data/difficulties';
 import { money } from 'src/presentation/format';
 import { t } from 'src/presentation/i18n';
 import LanguagePicker from 'components/LanguagePicker.vue';
-import RunConfirmation from 'components/RunConfirmation.vue';
 import SaveNotice from 'components/SaveNotice.vue';
 import logo from 'src/assets/dust-wars-mark.webp';
 import street from 'src/assets/destinations/bronx.webp';
+
+const RunConfirmation = defineAsyncComponent(() => import('components/RunConfirmation.vue'));
 
 const game = useGameStore();
 const router = useRouter();
@@ -44,20 +51,22 @@ function requestStart() {
           <h1>{{ t('Dust Wars') }}</h1>
         </div>
       </div>
-      <section class="choices">
+      <section :key="$route.name" class="choices">
         <template v-if="$route.name === 'home'">
           <h2>{{ t('Survival') }}</h2>
           <p>{{ t('Trade across New York. Pay off the loan shark before your last day ends.') }}</p>
           <div v-if="game.status === 'ready'" class="summary">
             <strong
-              >{{ t(game.city.name) }} · {{ t('Day') }} {{ game.day }} /
-              {{ game.rules.deadline }}</strong
+              >{{ t(game.city.name) }} · {{ t('Day') }} {{ game.day
+              }}{{ game.phase === 'survival' ? ` / ${game.rules.deadline}` : '' }}</strong
             >
             <span>{{
               game.phase === 'lost'
                 ? t('Run over')
                 : game.phase === 'building'
-                  ? t('Debt cleared')
+                  ? game.goals.completion
+                    ? t('Chapter I complete')
+                    : t('Debt cleared')
                   : difficulty
                     ? t(difficulty.name)
                     : t('Custom campaign')
@@ -116,8 +125,8 @@ function requestStart() {
           <div class="terms">
             {{
               t('{rate}% daily interest · Weekly payments start at {amount}', {
-                rate: CONFIG.DAILY_INTEREST_PERCENT,
-                amount: money(CONFIG.FIRST_PAYMENT),
+                rate: rulesForDifficulty(selected).interestPercent,
+                amount: money(rulesForDifficulty(selected).firstPayment),
               })
             }}
           </div>
@@ -224,6 +233,42 @@ header {
 }
 .masthead span {
   letter-spacing: 0.12em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .art img {
+    animation: cover-city-drift 16s ease-in-out infinite alternate;
+  }
+  .art::before {
+    animation: cover-character-drift 13s ease-in-out infinite alternate;
+  }
+  .masthead {
+    animation: cover-title 580ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
+  }
+  .choices {
+    animation: cover-choices 280ms ease-out both;
+  }
+  @keyframes cover-city-drift {
+    to {
+      scale: 1.035;
+    }
+  }
+  @keyframes cover-character-drift {
+    to {
+      translate: 3px -3px;
+    }
+  }
+  @keyframes cover-title {
+    from {
+      opacity: 0;
+      translate: -12px 0;
+    }
+  }
+  @keyframes cover-choices {
+    from {
+      opacity: 0;
+      translate: 7px 0;
+    }
+  }
 }
 h1,
 h2 {

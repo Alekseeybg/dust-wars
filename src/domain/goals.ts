@@ -7,6 +7,7 @@ import { record, type CampaignEvent } from './events';
 export function newGoals(legacyTradeCount = 0): PlayerGoals {
   return {
     completed: [],
+    completion: null,
     eventCursor: 0,
     tradeCount: legacyTradeCount,
     soldProducts: [],
@@ -140,6 +141,20 @@ export function updateGoals(state: GameState, announce = true) {
     progress.completed.push(goal.id);
     if (announce) record(state, { type: 'goalCompleted', goal: goal.id });
   }
+  if (
+    !progress.completion &&
+    state.phase === 'building' &&
+    progress.completed.length === GOALS.length
+  ) {
+    progress.completion = {
+      day: state.day,
+      cash: state.cash,
+      bankBalance: state.bank.balance,
+      tradeCount: progress.tradeCount,
+      netProfit: progress.netProfit,
+      acknowledged: false,
+    };
+  }
   progress.eventCursor = state.events.length;
 }
 
@@ -260,6 +275,23 @@ export function validGoals(state: GameState) {
   const progress = state.goals;
   const count = (value: number) => Number.isSafeInteger(value) && value >= 0;
   if (!progress || !Array.isArray(progress.completed) || !Array.isArray(progress.soldProducts))
+    return false;
+  const completion = progress.completion;
+  if (
+    completion !== null &&
+    (!completion ||
+      progress.completed.length !== GOALS.length ||
+      state.phase === 'survival' ||
+      !count(completion.day) ||
+      completion.day < 1 ||
+      completion.day > state.day ||
+      !count(completion.cash) ||
+      !count(completion.bankBalance) ||
+      !count(completion.tradeCount) ||
+      completion.tradeCount > progress.tradeCount ||
+      !Number.isSafeInteger(completion.netProfit) ||
+      typeof completion.acknowledged !== 'boolean')
+  )
     return false;
   return (
     new Set(progress.completed).size === progress.completed.length &&

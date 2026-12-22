@@ -18,7 +18,7 @@ import { SKILLS, MAX_SKILL_EXPERIENCE } from 'data/skills';
 import { availableVendors, newEquipment, validEquipment } from 'domain/equipment';
 import { restoreGoals, updateGoals, validGoals } from 'domain/goals';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 export function supportsSaveVersion(version: number) {
   return (
     version === 3 ||
@@ -30,6 +30,7 @@ export function supportsSaveVersion(version: number) {
     version === 9 ||
     version === 10 ||
     version === 11 ||
+    version === 12 ||
     version === SAVE_VERSION
   );
 }
@@ -60,7 +61,12 @@ export function restoreCampaign(file: CampaignSave & { version: number }): Campa
   }
   if (!Array.isArray(saved.events) || !Array.isArray(previousLog)) return null;
   if (saved.rules !== undefined && !isRecord(saved.rules)) return null;
-  saved.rules = campaignRules(saved.rules);
+  // Saves created before collection terms were persisted used $100 + $50 per week.
+  saved.rules = campaignRules({
+    ...saved.rules,
+    firstPayment: saved.rules?.firstPayment === undefined ? 100 : saved.rules.firstPayment,
+    increase: saved.rules?.increase === undefined ? 50 : saved.rules.increase,
+  });
   saved.districts ??= createDistricts(saved.seed, saved.day, saved.market?.epoch);
   saved.openingPrices ??= null;
   saved.marketHistory ??= {};
@@ -111,8 +117,11 @@ export function restoreCampaign(file: CampaignSave & { version: number }): Campa
     return null;
   if (file.version < 12)
     restoreGoals(saved, previousLog.filter((entry) => logCategory(entry) === 'trade').length);
-  else if (!validGoals(saved)) return null;
-  else updateGoals(saved, false);
+  else {
+    if (file.version === 12 && saved.goals) saved.goals.completion = null;
+    if (!validGoals(saved)) return null;
+    updateGoals(saved, false);
+  }
   if (!validGoals(saved)) return null;
   delete saved.collections.reviewing;
   refreshMarket(saved);

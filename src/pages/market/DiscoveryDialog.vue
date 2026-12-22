@@ -26,6 +26,7 @@ const demand = computed(() =>
   <BaseDialog
     :model-value="true"
     variant="discovery"
+    tone="reward"
     :title="t(game.city.name)"
     @update:model-value="game.dismissDiscovery()"
   >
