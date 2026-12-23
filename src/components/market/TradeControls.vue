@@ -10,6 +10,7 @@ import { useGameStore } from 'stores/game';
 import type { DrugId, TradeDirection } from 'types';
 import { clamp } from 'utils/math';
 import QtyStepper from './QtyStepper.vue';
+import { TUTORIAL_QUANTITY } from 'domain/tutorial';
 
 const props = defineProps<{
   direction: TradeDirection;
@@ -21,18 +22,25 @@ const props = defineProps<{
 const emit = defineEmits<{ trade: [qty: number] }>();
 
 const quantity = ref(1);
+const game = useGameStore();
+const tutorialTrade = computed(() => game.tutorial === props.direction && props.drugId === 'opium');
+const max = computed(() =>
+  tutorialTrade.value ? Math.min(props.max, TUTORIAL_QUANTITY) : props.max,
+);
 const effectiveQuantity = computed(() =>
   Number.isFinite(quantity.value)
-    ? clamp(Math.floor(quantity.value), 1, Math.max(props.max, 1))
+    ? clamp(Math.floor(quantity.value), 1, Math.max(max.value, 1))
     : 1,
 );
-const canTrade = computed(() => props.max >= 1);
+const canTrade = computed(() => max.value >= 1 && (!game.tutorial || tutorialTrade.value));
 const validOrder = computed(() => canTrade.value && quantity.value === effectiveQuantity.value);
-const game = useGameStore();
+const canSubmit = computed(
+  () => validOrder.value && (!tutorialTrade.value || quantity.value === TUTORIAL_QUANTITY),
+);
 const total = computed(
   () => tradeQuote(game, props.drugId, props.direction, effectiveQuantity.value).total,
 );
-const isMaxActive = computed(() => validOrder.value && quantity.value === props.max);
+const isMaxActive = computed(() => validOrder.value && quantity.value === max.value);
 const label = computed(() => (props.direction === 'buy' ? t('Buy') : t('Sell')));
 const exposureHint = computed(() => {
   if (!validOrder.value) return undefined;
@@ -59,20 +67,21 @@ watch(
   },
 );
 
-watch(
-  () => props.max,
-  () => {
-    quantity.value = effectiveQuantity.value;
-  },
-);
+watch(max, () => {
+  quantity.value = effectiveQuantity.value;
+});
 
 function trade() {
-  if (validOrder.value) emit('trade', effectiveQuantity.value);
+  if (canSubmit.value) emit('trade', effectiveQuantity.value);
 }
 </script>
 
 <template>
-  <div class="trade" :class="[`trade--${direction}`, { 'trade--disabled': !canTrade }]">
+  <div
+    class="trade"
+    :data-tutorial-target="`${direction}-${drugId}`"
+    :class="[`trade--${direction}`, { 'trade--disabled': !canTrade }]"
+  >
     <QtyStepper
       v-model="quantity"
       :min="1"
@@ -113,6 +122,7 @@ function trade() {
       <button
         type="button"
         class="chip chip--wide"
+        :data-tutorial-pointer="tutorialTrade && !canSubmit ? '' : undefined"
         :class="{ 'is-active': isMaxActive }"
         :disabled="!canTrade"
         @click="quantity = max"
@@ -122,9 +132,10 @@ function trade() {
     </div>
     <button
       class="btn btn--split btn--lg"
-      :class="`btn--${direction}`"
+      :data-tutorial-pointer="tutorialTrade && canSubmit ? '' : undefined"
+      :class="[`btn--${direction}`, { 'btn--tutorial-wait': tutorialTrade && !canSubmit }]"
       type="button"
-      :disabled="!validOrder"
+      :disabled="!canSubmit"
       :title="exposureHint"
       @click="trade"
     >
@@ -162,6 +173,7 @@ function trade() {
   cursor: not-allowed;
 }
 .trade--disabled .btn,
+.trade .btn--tutorial-wait,
 .trade--disabled :deep(.qty__input) {
   color: var(--muted-2);
   background: transparent;

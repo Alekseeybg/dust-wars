@@ -1,5 +1,5 @@
 import { acceptHMRUpdate, defineStore } from 'pinia';
-import { computed, reactive, ref, toRefs, onScopeDispose } from 'vue';
+import { computed, reactive, ref, toRefs, onScopeDispose, watch } from 'vue';
 import type { CityId, DrugId, TradeDirection, TradeResult } from 'types';
 import type { Arrival, EncounterOutcome } from 'domain/events';
 import { getCity } from 'data/cities';
@@ -20,6 +20,8 @@ import { outcomeMessage } from 'src/presentation/encounters';
 import type { EquipmentId } from 'data/equipment';
 import { equipmentPlan, type EquipmentAction } from 'domain/equipment';
 import { createLogPresenter } from 'src/presentation/log';
+import { allowsTutorialTrade, tutorialDestination, type TutorialStep } from 'domain/tutorial';
+import { planTravel } from 'domain/travel';
 import {
   bankTransferLimit,
   bankWeek,
@@ -31,8 +33,8 @@ import {
 export type Discovery = Arrival & {
   encounter?: { id: EncounterOutcome['id']; message: string };
 };
-function fresh(difficulty: Difficulty, seed = Date.now() >>> 0) {
-  return createGame(seed, rulesForDifficulty(difficulty));
+function fresh(difficulty: Difficulty, seed = Date.now() >>> 0, tutorial = false) {
+  return createGame(seed, rulesForDifficulty(difficulty), tutorial);
 }
 
 export const useGameStore = defineStore('game', () => {
@@ -77,7 +79,7 @@ export const useGameStore = defineStore('game', () => {
   }
   refresh();
 
-  async function openCampaign(difficulty?: Difficulty) {
+  async function openCampaign(difficulty?: Difficulty, tutorial = false) {
     if (playing.value) return true;
     if (
       pending.value ||
@@ -90,7 +92,7 @@ export const useGameStore = defineStore('game', () => {
       problem.value = await slot.claim();
       if (problem.value) return false;
       if (difficulty) {
-        const next = { state: fresh(difficulty), previousLog: [] };
+        const next = { state: fresh(difficulty, undefined, tutorial), previousLog: [] };
         problem.value = slot.write(next);
         if (problem.value) {
           slot.close();
@@ -124,6 +126,19 @@ export const useGameStore = defineStore('game', () => {
     if (playing.value) window.location.reload();
     else refresh();
   }
+  function protectUnsavedProgress(event: BeforeUnloadEvent) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+  // Only install the browser navigation guard while an in-memory write is unsaved.
+  watch(
+    () => playing.value && problem.value === 'failed',
+    (unsaved) => {
+      if (unsaved) window.addEventListener('beforeunload', protectUnsavedProgress);
+      else window.removeEventListener('beforeunload', protectUnsavedProgress);
+    },
+    { flush: 'sync' },
+  );
   window.addEventListener('storage', storageChanged);
   window.addEventListener('pagehide', slot.close);
   window.addEventListener('pageshow', restorePage);
@@ -132,23 +147,63 @@ export const useGameStore = defineStore('game', () => {
     window.removeEventListener('storage', storageChanged);
     window.removeEventListener('pagehide', slot.close);
     window.removeEventListener('pageshow', restorePage);
+    window.removeEventListener('beforeunload', protectUnsavedProgress);
   });
   function requestCollection() {
     if (!weekly.value?.dueNow) return false;
     reviewing.value = false;
     return true;
   }
+  function setTutorialStep(step: TutorialStep | null) {
+    state.tutorial = step;
+    persist();
+  }
+  function skipTutorial() {
+    if (state.tutorial) setTutorialStep(null);
+  }
+  function nextTutorial() {
+    const next: Partial<Record<TutorialStep, TutorialStep | null>> = {
+      cargo: 'openHarlem',
+      profit: 'openManhattan',
+      encounterResult: 'debt',
+      debt: 'status',
+      status: 'news',
+      news: 'finish',
+      finish: null,
+    };
+    if (state.tutorial && Object.hasOwn(next, state.tutorial))
+      setTutorialStep(next[state.tutorial] ?? null);
+  }
+  function tutorialMapOpened() {
+    if (state.tutorial === 'openHarlem') setTutorialStep('selectHarlem');
+    else if (state.tutorial === 'openManhattan') setTutorialStep('selectManhattan');
+  }
+  function selectTutorialDestination(id: CityId) {
+    if (!state.tutorial) return true;
+    if (tutorialDestination(state.tutorial) !== id) return false;
+    if (state.tutorial === 'selectHarlem') setTutorialStep('travelHarlem');
+    else if (state.tutorial === 'selectManhattan') setTutorialStep('travelManhattan');
+    return true;
+  }
   function trade(direction: TradeDirection, id: DrugId, qty: number): TradeResult {
+    if (!allowsTutorialTrade(state.tutorial, direction, id, qty))
+      return { ok: false, reason: 'tutorial' };
     const result = engine.trade(state, direction, id, qty, reviewing.value);
-    if (result.ok) persist();
+    if (result.ok) {
+      if (state.tutorial === 'buy') state.tutorial = 'cargo';
+      else if (state.tutorial === 'sell') state.tutorial = 'profit';
+      persist();
+    }
     return result;
   }
   function payDebt(amount?: number) {
+    if (state.tutorial) return { ok: false as const, reason: 'tutorial' as const };
     const result = engine.payDebt(state, amount);
     if (result.ok) persist();
     return result;
   }
   function resolveCollection(choice: engine.CollectionChoice | 'review') {
+    if (state.tutorial) return;
     if (choice === 'review') {
       reviewing.value = !!weekly.value?.dueNow;
       return;
@@ -159,21 +214,37 @@ export const useGameStore = defineStore('game', () => {
     }
   }
   function finishTurn(arrival?: Arrival) {
-    discovery.value = arrival?.firstVisit ? arrival : null;
+    discovery.value = !state.tutorial && arrival?.firstVisit ? arrival : null;
     reviewing.value = false;
     persist();
   }
   function travel(id: CityId) {
+    if (
+      state.tutorial &&
+      ((state.tutorial !== 'travelHarlem' && state.tutorial !== 'travelManhattan') ||
+        tutorialDestination(state.tutorial) !== id)
+    )
+      return { ...planTravel(state, id), ok: false as const, reason: 'tutorial' as const };
     const result = engine.travel(state, id);
-    if (result.ok) finishTurn(result.arrivalEvent);
-    else requestCollection();
+    if (result.ok) {
+      if (state.tutorial === 'travelHarlem') state.tutorial = 'sell';
+      else if (state.tutorial === 'travelManhattan') state.tutorial = 'encounter';
+      finishTurn(result.arrivalEvent);
+    } else requestCollection();
     return result;
   }
   function advanceDay() {
+    if (state.tutorial) return;
     if (!requestCollection() && engine.advanceDay(state)) finishTurn();
   }
   function recover(method: engine.RecoveryMethod) {
-    if (!playing.value || problem.value || requestCollection() || !engine.recover(state, method))
+    if (
+      state.tutorial ||
+      !playing.value ||
+      problem.value ||
+      requestCollection() ||
+      !engine.recover(state, method)
+    )
       return false;
     finishTurn();
     return true;
@@ -213,22 +284,24 @@ export const useGameStore = defineStore('game', () => {
     persist();
   }
   function chooseEncounter(index: number) {
+    if (state.tutorial && state.tutorial !== 'encounter') return;
     const result = engine.chooseEncounter(state, index);
     if (!result) return;
     const message = outcomeMessage(result);
     if (discovery.value) discovery.value.encounter = { id: result.id, message };
+    if (state.tutorial === 'encounter') state.tutorial = 'encounterResult';
     persist();
     return message;
   }
   function reset() {
-    if (!playing.value) return false;
+    if (!playing.value || state.tutorial) return false;
     const next = { state: fresh(normal), previousLog: [] };
     problem.value = slot.write(next);
     if (!problem.value) install(next);
     return !problem.value;
   }
   function bankTransfer(direction: BankTransfer, amount: number) {
-    if (!playing.value || problem.value || collecting.value) return false;
+    if (state.tutorial || !playing.value || problem.value || collecting.value) return false;
     if (!transferBank(state, direction, amount)) return false;
     persist();
     return true;
@@ -236,6 +309,7 @@ export const useGameStore = defineStore('game', () => {
   function changeEquipment(action: EquipmentAction, id: EquipmentId) {
     if (
       !playing.value ||
+      state.tutorial ||
       problem.value ||
       !engine.changeEquipment(state, action, id, reviewing.value)
     )
@@ -244,7 +318,8 @@ export const useGameStore = defineStore('game', () => {
     return true;
   }
   function requestRumor(city: CityId) {
-    if (!playing.value || problem.value || !engine.requestRumor(state, city)) return false;
+    if (state.tutorial || !playing.value || problem.value || !engine.requestRumor(state, city))
+      return false;
     persist();
     return true;
   }
@@ -261,6 +336,10 @@ export const useGameStore = defineStore('game', () => {
     pending,
     refresh,
     openCampaign,
+    skipTutorial,
+    nextTutorial,
+    tutorialMapOpened,
+    selectTutorialDestination,
     leave,
     retrySave: persist,
     backup: slot.backup,
@@ -292,13 +371,13 @@ export const useGameStore = defineStore('game', () => {
     buy: (id: DrugId, qty: number) => trade('buy', id, qty),
     sell: (id: DrugId, qty: number) => trade('sell', id, qty),
     workStreetJob() {
-      if (engine.workStreetJob(state)) finishTurn();
+      if (!state.tutorial && engine.workStreetJob(state)) finishTurn();
     },
     dismissDiscovery() {
       discovery.value = null;
     },
     debugAddMoney(amount: number) {
-      if (engine.debugAddMoney(state, amount)) persist();
+      if (!state.tutorial && engine.debugAddMoney(state, amount)) persist();
     },
     requestCollection,
     resolveCollection,

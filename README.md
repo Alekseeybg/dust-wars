@@ -10,7 +10,9 @@ See the [development roadmap](ROADMAP.md) for current work, completed features a
 
 Choose a deadline and plan a route across nine neighborhoods. Screenshots include staged campaign states for UI review. Select a screenshot to view it at full size.
 
-[![New Game with five difficulty options and Normal selected](docs/screenshots/new-game.jpg)](docs/screenshots/new-game.jpg)
+[![New Game with five difficulty options, Normal selected and tutorial enabled](docs/screenshots/new-game.jpg)](docs/screenshots/new-game.jpg)
+
+[![Interactive tutorial showing the illustrated guide and highlighted Opium purchase](docs/screenshots/tutorial.jpg)](docs/screenshots/tutorial.jpg)
 
 [![Personal bank account with weekly allowance and transaction ledger](docs/screenshots/bank.jpg)](docs/screenshots/bank.jpg)
 
@@ -49,7 +51,7 @@ Choose a deadline and plan a route across nine neighborhoods. Screenshots includ
 
 ## Playing Survival
 
-Select **New Game**, choose a [difficulty](ROADMAP.md#new-game-and-difficulty) and press **Start game**. Normal starts in the Bronx with $3,000 cash, a 40g cargo hold and a $15,000 loan due by the end of day 60. Use the Debt panel to keep up with weekly collections.
+Select **New Game**, choose a [difficulty](ROADMAP.md#new-game-and-difficulty) and press **Start game**. The optional interactive tutorial guides the first two trips, a profitable trade and a street encounter. Disable it in New Game or skip it during play. Normal starts in the Bronx with $3,000 cash, a 40g cargo hold and a $15,000 loan due by the end of day 60. Use the Debt panel to keep up with weekly collections.
 
 Choose **Continue** to resume a saved campaign. Select the Dust Wars logo during play to return to the menu. Starting over requires confirmation when a save exists. After defeat, **Start new run** returns to difficulty selection.
 
@@ -142,9 +144,10 @@ enforces these boundaries.
 
 Routes are maintained in src/router/routes.ts. The root opens the campaign menu and unknown paths redirect there. The interactive travel screen is at /map. The /bank route shows the account or its unlock requirements. The experimental /lab/territories route is available only in development.
 
-Routing uses HTML5 history. Serve dist/spa over HTTP with a fallback to
+Routing uses HTML5 history. Serve dist/spa over HTTP for local preview and HTTPS in production, with a fallback to
 index.html for application routes. Opening the built index.html directly
-from disk does not work. The project targets a client-side SPA.
+from disk does not work. The project targets a client-side SPA. Secure hosting
+also enables the browser's Web Locks support for exclusive save access where available.
 
 ## Design and status
 

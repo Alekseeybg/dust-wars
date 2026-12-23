@@ -32,6 +32,7 @@ const fields = new Set(['name', 'description', 'tier', 'title', 'story', 'headli
 function collect(value) {
   if (!value) return;
   if (ts.isStringLiteralLike(value)) keys.add(value.text);
+  else if (ts.isArrayLiteralExpression(value)) value.elements.forEach(collect);
   else if (ts.isConditionalExpression(value)) {
     collect(value.whenTrue);
     collect(value.whenFalse);

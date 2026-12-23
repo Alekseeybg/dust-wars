@@ -45,6 +45,21 @@
   max-width: none !important;
 }
 
+/* Reserve space beside the encounter for the independently movable tutorial guide. */
+@media (min-width: 960px) {
+  .q-dialog__inner:has(> .dust-dialog--guided) {
+    padding-right: calc(var(--tutorial-guide-width, 560px) + 32px);
+  }
+}
+@media (max-width: 959px) {
+  .q-dialog__inner:has(> .dust-dialog--guided) {
+    padding: 8px 12px calc(var(--tutorial-guide-height, 200px) + 24px);
+  }
+  .q-dialog__inner > .dust-dialog--guided {
+    max-height: max(160px, calc(100dvh - var(--tutorial-guide-height, 200px) - 36px));
+  }
+}
+
 /* ---- head ------------------------------------------------------- */
 
 .dust-dialog__head {

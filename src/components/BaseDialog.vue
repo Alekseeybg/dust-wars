@@ -58,6 +58,7 @@ defineExpose({ scrollTo, scrollToTop });
         'dust-dialog--window': adjustable,
         'dust-dialog--positioned': positioned,
         'dust-dialog--story': story,
+        'dust-dialog--guided': !!$slots.companion,
       }"
       :data-tone="tone"
       :style="adjustable ? style : undefined"
@@ -116,5 +117,6 @@ defineExpose({ scrollTo, scrollToTop });
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14 14 2M8 14l6-6" /></svg>
       </div>
     </div>
+    <slot name="companion" />
   </QDialog>
 </template>

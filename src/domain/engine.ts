@@ -9,6 +9,8 @@ import { record, type Arrival } from './events';
 import { refreshMarket } from './game';
 import { advanceMarkets } from './markets';
 import { prepareTrade } from './trading';
+import { effectiveFactors } from './pricing';
+import { TUTORIAL_HARLEM_PRICE } from './tutorial';
 import { planTravel, revealedByVisit } from './travel';
 import { advanceBankDay, unlockBank } from './bank';
 import { healthStatus, injuryDamage, recoveryGain, stabilizeHealth } from './health';
@@ -146,6 +148,10 @@ function missCollection(state: GameState) {
 function updateMarkets(state: GameState) {
   const previous = state.market;
   const { changed, stories } = advanceMarkets(state);
+  if (state.tutorial === 'travelHarlem' && state.cityId === 'harlem') {
+    const market = state.districts.harlem;
+    market.factors.opium *= TUTORIAL_HARLEM_PRICE / effectiveFactors(market).opium;
+  }
   refreshMarket(state);
   const cities = changed.filter((id) => id !== state.cityId);
   if (cities.length) record(state, { type: 'remote', cities });
@@ -318,7 +324,12 @@ export function travel(state: GameState, destination: CityId, heatRules = person
   state.market = null;
   tick(state, heatRules);
   recordProgress(state, arrival);
-  if (!resolvePoliceArrival(state, departureHeat, heatRules))
+  if (state.tutorial === 'travelManhattan') {
+    state.pendingEncounter = 'wallet';
+  } else if (
+    state.tutorial !== 'travelHarlem' &&
+    !resolvePoliceArrival(state, departureHeat, heatRules)
+  )
     state.pendingEncounter = rollEncounter(state, departureHeat);
   updateGoals(state);
   return { ...trip, ok: true as const, arrivalEvent: arrival };

@@ -21,24 +21,26 @@ export type Effect = {
   cargo?: { id: DrugId; qty: number; price: number };
   report?: RumorReport;
 };
-export type ChoiceId =
-  | 'askAbout'
-  | 'walkAway'
-  | 'handOverPocketMoney'
-  | 'pushThroughTheCrowd'
-  | 'callForHelp'
-  | 'takeTheBet'
-  | 'takeTheCrate'
-  | 'makeARunForIt'
-  | 'buyTheRemainingStock'
-  | 'getPatchedUp'
-  | 'takeTheShift'
-  | 'returnTheWallet'
-  | 'keepTheCash'
-  | 'orderAHotMeal'
-  | 'keepALowProfile'
-  | 'submitToInspection'
-  | 'cooperate';
+export const encounterChoiceIds = [
+  'askAbout',
+  'walkAway',
+  'handOverPocketMoney',
+  'pushThroughTheCrowd',
+  'callForHelp',
+  'takeTheBet',
+  'takeTheCrate',
+  'makeARunForIt',
+  'buyTheRemainingStock',
+  'getPatchedUp',
+  'takeTheShift',
+  'returnTheWallet',
+  'keepTheCash',
+  'orderAHotMeal',
+  'keepALowProfile',
+  'submitToInspection',
+  'cooperate',
+] as const;
+export type ChoiceId = (typeof encounterChoiceIds)[number];
 type Choice = { label: ChoiceId; effect: Effect; alternate?: Effect };
 
 export function encounterChance(city: CityId, heat: number, reduction = 0) {

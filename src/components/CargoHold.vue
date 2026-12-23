@@ -26,7 +26,7 @@ function openDialog(drugId: DrugId | null = null) {
 </script>
 
 <template>
-  <Panel class="cargo-hold" :title="t('Cargo Hold')" variant="sidebar">
+  <Panel class="cargo-hold" data-tutorial-target="cargo" :title="t('Cargo Hold')" variant="sidebar">
     <template #header>
       <SectionHeading illustration="bag" :title="t('Cargo Hold')" :subtitle="t('Inventory')" />
     </template>

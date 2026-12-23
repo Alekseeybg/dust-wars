@@ -1,18 +1,18 @@
 # Power Above All · Development roadmap
 
-Updated 22 December 2026 · Browser game · Chapter I — Dust Wars
+Updated 23 December 2026 · Browser game · Chapter I — Dust Wars
 
 [Game design](docs/GAME_DESIGN.md) · [Art direction](docs/ART_DIRECTION.md) · [Economy](docs/GAME_ECONOMY.md) · [Decisions](docs/DECISIONS.md) · [Simulation results](docs/SIMULATION_RESULTS.md) · [Playtesting](docs/PLAYTESTING.md) · [Known issues](docs/KNOWN_ISSUES.md)
 
 ## Current status
 
-| Priority          | Status                                                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Current milestone | Balance and playtest the complete Chapter I gameplay loop.                                                                |
-| Just completed    | Chapter I rebalance and automated validation, following the visual animation and effects pass.                            |
-| In progress       | Owner playtesting of the revised balance remains to be done.                                                              |
-| Next step         | Play the revised presets using the [rebalance results](docs/SIMULATION_RESULTS.md#chapter-i-rebalance--22-december-2026). |
-| After that        | Address playtesting findings, then revisit the full-screen interface redesign.                                            |
+| Priority          | Status                                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Current milestone | Balance and playtest the complete Chapter I gameplay loop.                                                                             |
+| Just completed    | Interactive new-game tutorial, save validation and layout reliability fixes, following the Chapter I rebalance.                        |
+| In progress       | Owner playtesting of the revised balance remains to be done.                                                                           |
+| Next step         | Play the tutorial and revised presets using the [rebalance results](docs/SIMULATION_RESULTS.md#chapter-i-rebalance--22-december-2026). |
+| After that        | Address playtesting findings, then revisit the full-screen interface redesign.                                                         |
 
 **Done** means implemented in the browser project. It does not imply a public release. **Planned** indicates an agreed direction. **Proposed** items need a design decision. **Prototype** means isolated experimental work.
 
@@ -38,6 +38,7 @@ The presets come from section 4 of the [design baseline](docs/Power_Above_All_Ga
 - [x] Confirm before replacing a save. Make restarting after defeat follow the same difficulty flow.
 - [x] Inspect the day counter, final weekly collection, last-day warning and defeat screen for all three deadlines in staged Chrome sessions.
 - [x] Review English and Bulgarian layouts on desktop and mobile.
+- [x] Offer an optional illustrated interactive tutorial, with a guided profitable trade and an encounter.
 - [ ] Play through representative runs with human players.
 
 ## Chapter I — What works today
@@ -45,6 +46,7 @@ The presets come from section 4 of the [design baseline](docs/Power_Above_All_Ga
 | Area                   | Implemented                                                                                                                                                                                                                         |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Trading                | Ten products, single-price orders, selling spread, supply pressure, price history and quantity controls.                                                                                                                            |
+| Tutorial               | Optional guided first trade in the Bronx and Harlem, second trip to Manhattan with an encounter, illustrated instructions, restricted actions and saved progress.                                                                   |
 | Cargo                  | Purchase batches with origin and cost, oldest-first sales, seven profit or loss bands and Check All.                                                                                                                                |
 | Travel                 | Nine neighborhoods, Bronx start, progressive discovery, direct trips to revealed destinations, distance fares and one day per trip. Map zoom, pan, route previews and first-visit summaries.                                        |
 | Markets                | Independent neighborhood price cycles, local demand, product-specific pressure and recovery, temporary opportunities, paid rumors and remembered prices marked current or outdated.                                                 |
@@ -102,7 +104,7 @@ The following plans are retained for future consideration. Development currently
 ### Experiments and open decisions
 
 - **Prototype** — The [Brooklyn territory lab](src/pages/territory-lab) explores ten handcrafted territories and ownership visualization. It is development-only. Chapter I keeps neighborhood-level travel and trading.
-- **Proposed** — Tutorials and a possible Survival demo.
+- **Proposed** — A possible Survival demo.
 - **Deferred** — Sound effects, music and ambience. Reconsider a full-screen interface redesign after Chapter I balancing and playtesting. Unity migration timing, the final territory layout, vehicle travel-time effects and release dates also remain open.
 
 ## Development history
@@ -123,6 +125,7 @@ The following plans are retained for future consideration. Development currently
 | Campaign goals                   | Added twenty campaign milestones, permanent completion tracking, Profile checklist and progress on repayment results.                                                                                                             |
 | Chapter I completion             | Added an illustrated 100% completion result, saved completion-day statistics, Profile result review and continued sandbox play.                                                                                                   |
 | Visual animation and effects     | Added responsive animated finances, trade and capacity feedback, movement and day cues, illustrated travel progress, encounter reactions, milestone stamps and subtle artwork motion.                                             |
+| Interactive tutorial             | Added illustrated guidance, moving arrows, a guaranteed first profitable trade, a guided encounter and explanations of debt, risk and progression.                                                                                |
 
 ## Keeping this document current
 

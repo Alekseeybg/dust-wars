@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { t } from 'src/presentation/i18n';
 
-import { computed } from 'vue';
+import { computed, onMounted, onBeforeUnmount, useTemplateRef } from 'vue';
 import { storeToRefs } from 'pinia';
-import { QHeader, QResizeObserver } from 'quasar';
 import { useGameStore } from 'stores/game';
 import { CONFIG } from 'data/config';
 import { money } from 'src/presentation/format';
@@ -34,15 +33,33 @@ const cashLabel = computed(() => money(cash.value));
 const debtLabel = computed(() => money(debt.value));
 const rankName = computed(() => reputationName(reputationRank(reputation.value.points).id));
 
-function updateHeight({ height }: { height: number }) {
+const header = useTemplateRef<HTMLElement>('header');
+let observer: ResizeObserver | undefined;
+let frame = 0;
+let lastHeight = 0;
+function updateHeight() {
+  const height = header.value?.offsetHeight ?? 0;
+  if (height === lastHeight) return;
+  lastHeight = height;
   emit('resize', height);
 }
+onMounted(() => {
+  if (!header.value) return;
+  updateHeight();
+  observer = new ResizeObserver(() => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(updateHeight);
+  });
+  observer.observe(header.value, { box: 'border-box' });
+});
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  cancelAnimationFrame(frame);
+});
 </script>
 
 <template>
-  <QHeader class="topbar">
-    <QResizeObserver @resize="updateHeight" />
-
+  <header ref="header" class="topbar">
     <div class="topbar__frame">
       <div class="topbar__inner">
         <router-link
@@ -60,8 +77,8 @@ function updateHeight({ height }: { height: number }) {
           </span>
         </router-link>
 
-        <dl class="topbar__stats">
-          <div class="stat stat--finances">
+        <dl class="topbar__stats" data-tutorial-target="status">
+          <div class="stat stat--finances" data-tutorial-target="profit">
             <dt class="stat__label">
               <svg class="stat__icon" aria-hidden="true" viewBox="0 0 32 32">
                 <path d="M3 9 25 4l4 16-22 5zM4 13l-2 2 4 13 21-4" />
@@ -167,7 +184,12 @@ function updateHeight({ height }: { height: number }) {
           <router-link to="/market" class="nav-item" exact-active-class="is-active">{{
             t('Market')
           }}</router-link>
-          <router-link to="/map" class="nav-item" exact-active-class="is-active">
+          <router-link
+            to="/map"
+            class="nav-item"
+            exact-active-class="is-active"
+            data-tutorial-target="travel"
+          >
             {{ t('Travel') }}
           </router-link>
           <router-link
@@ -185,11 +207,14 @@ function updateHeight({ height }: { height: number }) {
         </nav>
       </div>
     </div>
-  </QHeader>
+  </header>
 </template>
 
 <style lang="scss" scoped>
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2000;
   --header-text: #eee9df;
   --header-muted: #c3bdb3;
   --header-amber: #efb34f;

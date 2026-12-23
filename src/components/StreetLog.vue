@@ -24,7 +24,12 @@ const fullFilter = computed({
 <template>
   <Panel class="street-log" :title="t('Street Log')">
     <template #header>
-      <SectionHeading illustration="log" :title="t('Street Log')" :subtitle="t('Latest activity')">
+      <SectionHeading
+        data-tutorial-target="news"
+        illustration="log"
+        :title="t('Street Log')"
+        :subtitle="t('Latest activity')"
+      >
         <template #action>
           <button
             class="section-action section-action--responsive"

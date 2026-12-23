@@ -161,6 +161,7 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
             top: ((city.y + frame.top) / frame.height) * 100 + '%',
           }"
           :data-city="city.id"
+          :data-tutorial-target="city.id"
           :data-status="status(city.id)"
           :aria-label="markerLabel(city)"
           :aria-current="city.id === origin.id ? 'location' : undefined"
@@ -171,8 +172,8 @@ function liftLabel(city: ReturnType<typeof mapMarker>) {
           @focus="hovered = city.id"
           @blur="hovered = undefined"
         >
-          <span class="dot"></span>
-          <span class="label">
+          <span class="dot" data-tutorial-pointer></span>
+          <span class="label" data-tutorial-label>
             <span class="label-copy">
               <small v-if="city.id === origin.id">{{ t('You are here') }}</small>
               <span>{{ t(city.name) }}</span>

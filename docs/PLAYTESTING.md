@@ -57,11 +57,15 @@ One fresh Normal campaign, seed `2658383023`, using the actual browser controls 
 
 A separate staged disposable campaign began day 61 with debt and cash at zero, no cargo or savings and 8/50 health. Rest advanced to day 62 and restored health to 13; the street job then became available. Working advanced to day 63, increased cash to $100, and reduced health to 10. Buying 1 g of Weed for $21 and traveling to Harlem for $20 succeeded, leaving $59 on day 64. The earlier unpaid deadline did not block recovery. Bulgarian market copy was also inspected at 390 × 844; the document width matched the viewport. The previously documented ResizeObserver warning recurred during Chrome navigation, but the actions completed. This is agent-assisted interaction evidence, and owner enjoyment and balance feedback are still needed.
 
+### PT09 — Agent-assisted tutorial walkthrough, 23 December 2026
+
+Completed the full guided tutorial in disposable Normal and Hardcore campaigns using the browser controls. Buying 10 g of Opium cost $300 in the Bronx, and selling it in Harlem earned $900, for $580 after the $20 fare. The second trip cost $25 and produced the Lost Wallet encounter on day 3. Both encounter choices were exercised across the two campaigns. Finishing restored unrestricted gameplay at the original selected difficulty. The cargo step, selected destination and resolved encounter survived page reload. Attempting to load Profile directly during the first step returned to the tutorial market. Skipping with cargo and during travel preserved committed progress, and disabling the tutorial started the normal seeded market with ordinary available actions. English and Bulgarian were inspected on desktop and at 390 × 844, with static arrows under reduced motion. A further Normal walkthrough completed in Bulgarian in the production build. The existing ResizeObserver diagnostic recurred during development viewport changes. First-time player comprehension and actual tutorial duration still need owner or human feedback.
+
 ## Next session — Survival
 
 Start a fresh campaign in an isolated browser profile. Capture the build, rules, language and viewport. Keep the existing save safe. Do not use debug cash for balance observations. Label any deliberately staged scenario separately.
 
-1. Ask a first-time player to describe the objective, next collection and available destinations without coaching.
+1. Observe the first-time tutorial without coaching. After completion, ask the player to describe the objective, next collection and available destinations. Record any confusing arrow, instruction or required action.
 2. Observe one purchase, a first visit, a partial sale and a return trip. Ask which prices the player trusts and why.
 3. At the first collection, record whether the player noticed weekly credit, understood the effect of selling first and could predict tomorrow's interest.
 4. After discovery, record which routes get repeated and why. Note repeated encounters the player welcomes or dismisses immediately.

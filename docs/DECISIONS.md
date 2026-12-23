@@ -58,6 +58,8 @@ Reviewed 19 December 2026. This record explains why a choice was made and when t
 
 - **D34 · Chapter I rebalance (implemented 22 December 2026).** Approved after the baseline review. Enable debt-free street jobs and working-capital warnings, strengthen demand and volatility for less expensive products, reduce premium demand and apply bulk-sale price pressure. Scale collection terms by difficulty; retain daily interest, starting debt, deadlines, reputation and skills. Increase intermediate police odds and selected encounter costs, lower selected equipment prices and shorten the financial goals. Candidate-wide margin reductions and higher interest disproportionately harmed viable higher-difficulty routes. See the [final simulation results](SIMULATION_RESULTS.md#chapter-i-rebalance--22-december-2026) for the comparison and remaining policy-dependent risks.
 
+- **D35 · Interactive tutorial (implemented 23 December 2026).** Teach trading and travel through a guaranteed profitable opening deal, followed by a guided encounter in Manhattan and short explanations of the remaining systems. Use the actual campaign commands so progress carries into the game. Keep the tutorial optional at New Game and skippable at each step. Persist the step and restrict available actions during guidance. The special opening market conditions and scripted arrival outcomes apply only to the guided scenario.
+
 ## Approved direction on hold
 
 - **D12 · Progression.** The first Building milestone is delegated income from a useful asset and an employee. The path into Empire should depend on organizational growth. Revisit chapter boundaries after the first management loop is playable.

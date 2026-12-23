@@ -14,6 +14,12 @@ Use the [roadmap](../ROADMAP.md) for delivery status, [economy](GAME_ECONOMY.md)
 
 The main menu offers New Game and, when a campaign exists, Continue or View results. The [difficulty selector](../ROADMAP.md#new-game-and-difficulty) defaults to Normal and previews the debt and deadline. It creates a save only on Start game. Replacing an existing save requires confirmation. The logo returns to the menu. After defeat, Start new run opens the same selector.
 
+### Interactive tutorial
+
+New Game enables the tutorial by default. A street contact guides the player through buying 10 g of Opium in the Bronx, reviewing cargo, traveling to Harlem and selling the entire holding at a guaranteed profit after the fare. A second trip to newly accessible Manhattan triggers the Lost Wallet encounter with its normal choices and consequences. The remaining lessons explain the debt, weekly collections, health, Heat, reputation, Street Log, banking, skills, equipment and campaign goals.
+
+Only the current tutorial actions are available until the player finishes or selects Skip tutorial. The guide moves beside the current action and can be repositioned by dragging its portrait or progress strip. Double-click the drag handle to restore its automatic position. The game preserves the actual trades, travel costs, interest, encounter outcomes and progression. A completed tutorial leaves the player in Manhattan on day 3. Skipping keeps committed actions and resumes ordinary gameplay. Disabling the checkbox starts a regular campaign with seeded market prices and normal encounter chances. Continue resumes a saved tutorial at its current step. Existing campaigns begin without a tutorial.
+
 ### A day in Survival
 
 1. Read the local market, remaining cash, cargo, collection target and deadline. Review the Street Log for news from other neighborhoods.

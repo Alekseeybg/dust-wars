@@ -28,12 +28,24 @@ import { headline } from 'src/presentation/markets';
 import { rumorMessage } from 'src/presentation/encounters';
 import type { CityId, MarketEvent } from 'types';
 import { reducedMotion } from 'src/presentation/feedback';
+import { tutorialDestination } from 'domain/tutorial';
 
 const game = useGameStore();
 const router = useRouter();
 const route = useRoute();
 const initial = route.query.destination as CityId;
-const selected = ref(CITY_BY_ID.has(initial) ? initial : game.cityId);
+const selected = ref(
+  game.tutorial === 'travelHarlem' || game.tutorial === 'travelManhattan'
+    ? tutorialDestination(game.tutorial)!
+    : game.tutorial
+      ? game.cityId
+      : CITY_BY_ID.has(initial)
+        ? initial
+        : game.cityId,
+);
+function selectDestination(id: CityId) {
+  if (game.selectTutorialDestination(id)) selected.value = id;
+}
 const destination = computed(() => getCity(selected.value));
 const marketNews = computed(() => {
   const news: Partial<Record<CityId, MarketEvent>> = {};
@@ -76,14 +88,18 @@ const finalArrival = computed(() =>
 );
 const arrivalPoliceRisk = computed(() => (finalArrival.value ? null : policeRisk(game.heat)));
 const arrivalChance = computed(() =>
-  finalArrival.value
+  game.tutorial === 'travelHarlem'
     ? 0
-    : Number(
-        (
-          encounterChance(selected.value, game.heat, encounterReduction(game)) *
-          (1 - (arrivalPoliceRisk.value?.chance ?? 0) / 100)
-        ).toFixed(1),
-      ),
+    : game.tutorial === 'travelManhattan'
+      ? 100
+      : finalArrival.value
+        ? 0
+        : Number(
+            (
+              encounterChance(selected.value, game.heat, encounterReduction(game)) *
+              (1 - (arrivalPoliceRisk.value?.chance ?? 0) / 100)
+            ).toFixed(1),
+          ),
 );
 const newRoutes = computed(() =>
   revealedByVisit(game.visitedCities, selected.value).map((id) => t(getCity(id).name)),
@@ -163,7 +179,7 @@ function commitTravel(target: CityId) {
         :origin="game.city"
         :destination="destination"
         :market-news="marketNews"
-        @select="selected = $event"
+        @select="selectDestination"
       />
     </Panel>
     <Panel :title="t('Destination')" variant="sidebar" class="destination">
@@ -304,7 +320,14 @@ function commitTravel(target: CityId) {
         >
           {{ t('Return to Market') }}
         </button>
-        <button v-else type="button" class="go" :disabled="travelling || !trip.ok" @click="travel">
+        <button
+          v-else
+          type="button"
+          class="go"
+          data-tutorial-target="go"
+          :disabled="travelling || !trip.ok"
+          @click="travel"
+        >
           {{
             trip.status === 'locked'
               ? t('Destination locked')

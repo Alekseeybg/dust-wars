@@ -87,7 +87,7 @@ function payDebt() {
 }
 </script>
 <template>
-  <Panel :title="t('Debt')" variant="sidebar">
+  <Panel :title="t('Debt')" variant="sidebar" data-tutorial-target="debt">
     <template #header
       ><SectionHeading
         illustration="collector"

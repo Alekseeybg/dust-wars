@@ -1,14 +1,16 @@
 ﻿<script setup lang="ts">
 import { t } from 'src/presentation/i18n';
 
-import { computed, ref, nextTick, useTemplateRef } from 'vue';
+import { computed, ref, nextTick, useTemplateRef, watch } from 'vue';
 import { useGameStore } from 'stores/game';
 import { ENCOUNTERS, type EncounterId } from 'data/encounters';
-import { presentChoices } from 'src/presentation/encounters';
+import { outcomeMessage, presentChoices } from 'src/presentation/encounters';
 import { money } from 'src/presentation/format';
 import BaseDialog from './BaseDialog.vue';
 import SectionHeading from './SectionHeading.vue';
 import { vFeedback } from 'src/presentation/feedback';
+import TutorialSpotlight from './TutorialSpotlight.vue';
+import TutorialArrow from './TutorialArrow.vue';
 
 import robbery from 'src/assets/events/robbery.jpg';
 import stranger from 'src/assets/events/stranger.jpg';
@@ -34,11 +36,24 @@ const illustrations = {
   diner,
 } satisfies Record<EncounterId, string>;
 const game = useGameStore();
-const result = ref<{
+const guided = computed(() => game.tutorial === 'encounter' || game.tutorial === 'encounterResult');
+const localResult = ref<{
   id: EncounterId;
   message: string;
   tone: 'neutral' | 'danger' | 'reward';
 } | null>(null);
+const result = computed(() => {
+  if (localResult.value) return localResult.value;
+  if (game.tutorial !== 'encounterResult') return null;
+  const encounter = game.events.findLast((event) => event.type === 'encounter');
+  return encounter?.type === 'encounter'
+    ? {
+        id: encounter.outcome.id,
+        message: outcomeMessage(encounter.outcome),
+        tone: 'neutral' as const,
+      }
+    : null;
+});
 const scene = computed(() => {
   if (game.phase === 'lost') return null;
   const id = game.pendingEncounter ?? result.value?.id;
@@ -68,7 +83,7 @@ async function choose(index: number) {
   const encounter = game.events.findLast((event) => event.type === 'encounter');
   const gainedInformation = !!encounter?.outcome.effect.report;
   const cashLoss = game.cash < before.cash && !reward && !gainedInformation;
-  result.value = {
+  localResult.value = {
     id,
     message,
     tone: danger || cashLoss ? 'danger' : reward || gainedInformation ? 'reward' : 'neutral',
@@ -76,6 +91,16 @@ async function choose(index: number) {
   await nextTick();
   continueButton.value?.focus();
 }
+function continueEncounter() {
+  localResult.value = null;
+  if (game.tutorial === 'encounterResult') game.nextTutorial();
+}
+watch(
+  () => game.tutorial,
+  (step, previous) => {
+    if (!step && previous === 'encounterResult') localResult.value = null;
+  },
+);
 </script>
 
 <template>
@@ -95,7 +120,11 @@ async function choose(index: number) {
         :subtitle="t('{city} · Day {day}', { city: t(game.city.name), day: game.day })"
       />
     </template>
-    <div class="scene" :style="{ '--scene': 'url(' + scene.art + ')' }"></div>
+    <div
+      class="scene"
+      :class="{ 'scene--tutorial': guided }"
+      :style="{ '--scene': 'url(' + scene.art + ')' }"
+    ></div>
     <div class="encounter">
       <dl class="event-stats">
         <div>
@@ -117,17 +146,23 @@ async function choose(index: number) {
       </dl>
       <template v-if="result">
         <p role="status" class="encounter-outcome" :data-tone="result.tone">{{ result.message }}</p>
+        <div v-if="game.tutorial === 'encounterResult'" class="encounter-tutorial-pointer">
+          <TutorialArrow />
+        </div>
         <button
           ref="continueButton"
           type="button"
           class="section-action section-action--block section-action--accent"
-          @click="result = null"
+          @click="continueEncounter"
         >
           {{ t('Continue') }}
         </button>
       </template>
       <template v-else>
         <p>{{ t(scene.story) }}</p>
+        <div v-if="game.tutorial === 'encounter'" class="encounter-tutorial-pointer">
+          <TutorialArrow />
+        </div>
         <button
           v-for="(choice, i) in choices"
           :key="choice.label"
@@ -141,11 +176,23 @@ async function choose(index: number) {
         </button>
       </template>
     </div>
+    <template v-if="guided" #companion>
+      <TutorialSpotlight encounter />
+    </template>
   </BaseDialog>
   <slot v-else />
 </template>
 
 <style scoped lang="scss">
+.encounter-tutorial-pointer {
+  display: flex;
+  justify-content: center;
+  height: 26px;
+  align-items: center;
+}
+.encounter-tutorial-pointer :deep(.tutorial-arrow) {
+  transform: scale(0.75);
+}
 .scene {
   flex: none;
   aspect-ratio: 2/1;
@@ -154,6 +201,11 @@ async function choose(index: number) {
     var(--print-grain),
     var(--scene) center / cover no-repeat;
   box-shadow: inset 0 -12px 22px -12px #000;
+}
+@media (max-width: 959px) {
+  .scene--tutorial {
+    aspect-ratio: 3.3/1;
+  }
 }
 .encounter {
   display: grid;

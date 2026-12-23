@@ -2,6 +2,7 @@ import type { FailureCode } from 'types';
 import { money } from 'src/presentation/format';
 import { t } from './i18n';
 const messages: Record<FailureCode, string> = {
+  tutorial: 'Follow the tutorial instructions first.',
   deadline: 'Travel takes a day. Clear your debt before leaving.',
   sameCity: 'You are already here.',
   lockedRoute: 'Visit a neighboring district to open this route.',

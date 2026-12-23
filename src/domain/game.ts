@@ -13,12 +13,18 @@ import { createDistricts } from './markets';
 import { calculateMarket, emptySupply } from './pricing';
 import { recordPricePoints } from './history';
 import { campaignRules, type CampaignRules } from './rules';
+import { TUTORIAL_BUY_PRICE } from './tutorial';
 
-export function createGame(seed: number, overrides: Partial<CampaignRules> = {}): GameState {
+export function createGame(
+  seed: number,
+  overrides: Partial<CampaignRules> = {},
+  tutorial = false,
+): GameState {
   const rules = campaignRules(overrides);
   const city = getCity(CONFIG.START_CITY);
 
   const state: GameState = {
+    tutorial: tutorial ? 'buy' : null,
     seed,
     day: 1,
     collections: newCollections(),
@@ -59,6 +65,7 @@ export function createGame(seed: number, overrides: Partial<CampaignRules> = {})
     districts: createDistricts(seed, 1),
   };
 
+  if (tutorial) state.districts.bronx.factors.opium = TUTORIAL_BUY_PRICE;
   refreshMarket(state);
   updateGoals(state);
   return state;

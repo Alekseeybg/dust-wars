@@ -2,6 +2,8 @@
 import { computed, onMounted, onUnmounted } from 'vue';
 import { QDialog } from 'quasar';
 import { t } from 'src/presentation/i18n';
+import { useGameStore } from 'stores/game';
+const game = useGameStore();
 
 import type { CityId } from 'types';
 import CityArtwork from './CityArtwork.vue';
@@ -48,6 +50,15 @@ onUnmounted(() => window.clearTimeout(timer));
       <strong>{{ t('Travelling') }}</strong>
       <div class="route">{{ origin }} <span aria-hidden="true">→</span> {{ destination }}</div>
       <div class="track" :style="{ '--journey-duration': duration + 'ms' }"><div /></div>
+      <button
+        v-if="game.tutorial"
+        type="button"
+        class="section-action section-action--block"
+        data-tutorial-skip
+        @click="game.skipTutorial()"
+      >
+        {{ t('Skip tutorial') }}
+      </button>
     </div>
   </QDialog>
 </template>

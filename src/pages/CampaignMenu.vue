@@ -22,6 +22,7 @@ const RunConfirmation = defineAsyncComponent(() => import('components/RunConfirm
 const game = useGameStore();
 const router = useRouter();
 const selected = ref<Difficulty>(normal);
+const tutorialEnabled = ref(true);
 const confirming = ref(false);
 onBeforeRouteUpdate(() => {
   confirming.value = false;
@@ -30,7 +31,8 @@ onBeforeRouteUpdate(() => {
 const difficulty = computed(() => difficultyFor(game.rules));
 const blocked = computed(() => game.pending || !!game.problem || game.status === 'unavailable');
 async function start() {
-  if (!blocked.value && (await game.openCampaign(selected.value))) await router.replace('/market');
+  if (!blocked.value && (await game.openCampaign(selected.value, tutorialEnabled.value)))
+    await router.replace('/market');
 }
 function requestStart() {
   if (game.status === 'empty') void start();
@@ -130,6 +132,10 @@ function requestStart() {
               })
             }}
           </div>
+          <label class="tutorial-option">
+            <input v-model="tutorialEnabled" type="checkbox" />
+            <span>{{ t('Enable interactive tutorial') }}</span>
+          </label>
           <SaveNotice />
           <div class="actions">
             <router-link class="section-action section-action--block" to="/">{{
@@ -157,6 +163,19 @@ function requestStart() {
   </main>
 </template>
 <style scoped lang="scss">
+.tutorial-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #625138;
+  color: var(--gold-soft);
+  background: #171717;
+  cursor: pointer;
+}
+.tutorial-option input {
+  accent-color: #efb34f;
+}
 .cover {
   max-width: 1320px;
   margin: auto;

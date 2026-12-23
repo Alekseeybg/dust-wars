@@ -17,8 +17,11 @@ import { restoreSkills } from 'domain/skills';
 import { SKILLS, MAX_SKILL_EXPERIENCE } from 'data/skills';
 import { availableVendors, newEquipment, validEquipment } from 'domain/equipment';
 import { restoreGoals, updateGoals, validGoals } from 'domain/goals';
+import { validTutorial } from 'domain/tutorial';
+import { validCampaignHistory, validConfiscatedCargo } from './campaignHistory';
+import { isRecord, nonnegative, positive } from './saveValues';
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 export function supportsSaveVersion(version: number) {
   return (
     version === 3 ||
@@ -31,6 +34,7 @@ export function supportsSaveVersion(version: number) {
     version === 10 ||
     version === 11 ||
     version === 12 ||
+    version === 13 ||
     version === SAVE_VERSION
   );
 }
@@ -45,12 +49,8 @@ type LegacyState = GameState & {
   collections: GameState['collections'] & { reviewing?: boolean };
 };
 
-function isRecord(value: unknown) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
 export function restoreCampaign(file: CampaignSave & { version: number }): CampaignSave | null {
-  if (!supportsSaveVersion(file.version)) return null;
+  if (!file || !supportsSaveVersion(file.version)) return null;
   const saved: LegacyState = file.state;
   if (!saved || !Number.isSafeInteger(saved.day) || !Number.isSafeInteger(saved.seed)) return null;
   const previousLog = file.version === 3 ? (saved.log ?? []) : (file.previousLog ?? []);
@@ -59,7 +59,7 @@ export function restoreCampaign(file: CampaignSave & { version: number }): Campa
     delete saved.log;
     delete saved.discovery;
   }
-  if (!Array.isArray(saved.events) || !Array.isArray(previousLog)) return null;
+  if (!validCampaignHistory(saved.events, previousLog, saved.day)) return null;
   if (saved.rules !== undefined && !isRecord(saved.rules)) return null;
   // Saves created before collection terms were persisted used $100 + $50 per week.
   saved.rules = campaignRules({
@@ -98,6 +98,7 @@ export function restoreCampaign(file: CampaignSave & { version: number }): Campa
   if (saved.visitedCities !== undefined && !Array.isArray(saved.visitedCities)) return null;
   saved.visitedCities = restoreVisits(saved);
   saved.cargoLots = saved.cargoLots ?? {};
+  if (file.version < 14) saved.tutorial = null;
   if (saved.phase === 'survival' && saved.debt === 0) saved.phase = 'building';
   if (file.version < 9) saved.reputation = restoreReputation(saved);
   if (file.version < 10) saved.skills = restoreSkills(saved);
@@ -106,15 +107,7 @@ export function restoreCampaign(file: CampaignSave & { version: number }): Campa
     saved.equipment.vendors = availableVendors(saved);
   }
 
-  if (
-    !validCampaign(saved) ||
-    !previousLog.every(
-      (entry) =>
-        Array.isArray(entry.segments) &&
-        entry.segments.every((segment) => typeof segment.text === 'string'),
-    )
-  )
-    return null;
+  if (!validCampaign(saved)) return null;
   if (file.version < 12)
     restoreGoals(saved, previousLog.filter((entry) => logCategory(entry) === 'trade').length);
   else {
@@ -122,16 +115,18 @@ export function restoreCampaign(file: CampaignSave & { version: number }): Campa
     if (!validGoals(saved)) return null;
     updateGoals(saved, false);
   }
-  if (!validGoals(saved)) return null;
+  if (!validGoals(saved) || !validTutorial(saved)) return null;
   delete saved.collections.reviewing;
   refreshMarket(saved);
   return { state: saved, previousLog };
 }
 
-const nonnegative = (n: number) => Number.isSafeInteger(n) && n >= 0;
-const positive = (n: number) => nonnegative(n) && n > 0;
 const validPrices = (prices: Record<DrugId, number>) =>
-  DRUGS.every(({ id }) => Number.isFinite(prices[id]) && prices[id] > 0);
+  isRecord(prices) &&
+  DRUGS.every(
+    ({ id }) =>
+      Number.isFinite(prices[id]) && prices[id] > 0 && prices[id] <= Number.MAX_SAFE_INTEGER,
+  );
 
 function validCampaign(s: GameState) {
   const { health, collections, reputation } = s;
@@ -163,6 +158,7 @@ function validCampaign(s: GameState) {
     !positive(s.capacity) ||
     !nonnegative(s.cash) ||
     !nonnegative(s.debt) ||
+    (s.phase === 'building' && s.debt !== 0) ||
     !nonnegative(s.heat) ||
     s.heat > CONFIG.HEAT_MAX ||
     !positive(health?.max) ||
@@ -215,14 +211,22 @@ function validCampaign(s: GameState) {
       !Array.isArray(lots) ||
       !lots.every(
         (lot) =>
+          !!lot &&
           positive(lot.qty) &&
           nonnegative(lot.price) &&
           positive(lot.day) &&
+          lot.day <= s.day &&
           (!lot.cityId || CITY_BY_ID.has(lot.cityId)),
       )
     )
       return false;
   }
+  if (
+    [s.supply, s.marketHistory, s.districts].some((map) =>
+      Object.keys(map).some((id) => !CITIES.some((city) => city.id === id)),
+    )
+  )
+    return false;
   for (const { id } of CITIES) {
     if (
       (s.supply[id] !== undefined && !isRecord(s.supply[id])) ||
@@ -235,6 +239,9 @@ function validCampaign(s: GameState) {
       !nonnegative(district.cycle) ||
       !positive(district.nextRefresh) ||
       !positive(district.changedDay) ||
+      district.changedDay > s.day ||
+      (district.observedDay !== null &&
+        (!positive(district.observedDay) || district.observedDay > s.day)) ||
       !validPrices(district.factors) ||
       (district.previous !== null && !validPrices(district.previous))
     )
@@ -244,22 +251,38 @@ function validCampaign(s: GameState) {
       event &&
       (!positive(event.duration) ||
         !positive(event.remaining) ||
+        event.remaining > event.duration ||
         !Array.isArray(event.products) ||
+        event.products.length === 0 ||
         !Object.hasOwn(MARKET_STORIES, event.id) ||
         !event.products.every((product) => DRUG_BY_ID.has(product)))
     )
       return false;
-    if (!Object.values(s.supply[id] ?? {}).every((value) => Number.isFinite(value) && value > 0))
+    if (
+      !Object.entries(s.supply[id] ?? {}).every(
+        ([drug, value]) =>
+          DRUGS.some((item) => item.id === drug) && Number.isFinite(value) && value > 0,
+      )
+    )
       return false;
-    for (const points of Object.values(s.marketHistory[id] ?? {})) {
+    for (const [drug, points] of Object.entries(s.marketHistory[id] ?? {})) {
       if (
+        !DRUGS.some((item) => item.id === drug) ||
         !Array.isArray(points) ||
-        !points.every((point) => positive(point.day) && positive(point.price))
+        !points.every(
+          (point) =>
+            !!point &&
+            positive(point.day) &&
+            point.day <= s.day &&
+            positive(point.price) &&
+            nonnegative(point.epoch) &&
+            point.epoch <= point.day,
+        )
       )
         return false;
     }
   }
-  return validEquipment(s) && s.events.every((e) => positive(e.day) && typeof e.type === 'string');
+  return validEquipment(s);
 }
 
 function validPoliceNotice(state: GameState) {
@@ -272,7 +295,5 @@ function validPoliceNotice(state: GameState) {
       : notice.kind !== 'stop' || notice.custodyRemaining !== 0
   )
     return false;
-  return notice.cargo.every(
-    (lot) => DRUG_BY_ID.has(lot.id) && positive(lot.qty) && nonnegative(lot.cost),
-  );
+  return notice.cargo.every(validConfiscatedCargo);
 }

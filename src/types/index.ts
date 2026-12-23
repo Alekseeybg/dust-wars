@@ -1,5 +1,6 @@
 import type { CampaignRules } from 'domain/rules';
 import type { CampaignEvent } from 'domain/events';
+import type { TutorialStep } from 'domain/tutorial';
 // -----------------------------------------------------------------------------
 // Domain type definitions.
 // -----------------------------------------------------------------------------
@@ -239,6 +240,7 @@ export interface HeatActivity {
 }
 
 export interface GameState {
+  tutorial: TutorialStep | null;
   collections: CollectionHistory;
   bank: BankAccount;
   heatActivity: HeatActivity;
@@ -280,6 +282,7 @@ export interface GameState {
 }
 
 export type FailureCode =
+  | 'tutorial'
   | 'deadline'
   | 'sameCity'
   | 'lockedRoute'

@@ -24,6 +24,7 @@ import { notify } from 'src/presentation/notify';
 import { getCity } from 'data/cities';
 import { EQUIPMENT_VENDORS } from 'data/equipment';
 import { GOALS, getGoal } from 'data/goals';
+import TutorialSpotlight from 'components/TutorialSpotlight.vue';
 
 const game = useGameStore();
 const route = useRoute();
@@ -110,96 +111,109 @@ watch(
 </script>
 
 <template>
-  <q-layout view="hHh lpR fFf">
+  <div class="game-layout">
     <SurvivalResult @visibility="resultVisible = $event" />
     <EncounterDialog>
-      <PoliceDialog v-if="game.heatActivity.policeNotice && game.phase !== 'lost'" />
-      <EmergencyTreatmentDialog
-        v-else-if="game.health.emergencyNotice !== null && game.phase !== 'lost'"
-      />
-      <CollectionDialog
-        v-else-if="game.collecting && (!game.discovery || $route.name !== 'market') && game.weekly"
-        :invoice="game.weekly"
-      />
-      <PoliceDialog
-        v-else-if="
-          game.heatActivity.warningPending &&
-          (!game.discovery || $route.name !== 'market') &&
-          !game.collecting &&
-          !game.problem &&
-          game.phase !== 'lost'
-        "
-      />
-      <BankUnlockDialog
-        v-else-if="
-          game.bank.unlockNoticePending &&
-          (!game.discovery || $route.name !== 'market') &&
-          !game.collecting &&
-          !game.problem &&
-          game.phase !== 'lost'
-        "
-      />
-      <ReputationPromotionDialog
-        v-else-if="
-          game.reputation.pendingRank &&
-          !resultVisible &&
-          (!game.discovery || $route.name !== 'market') &&
-          !game.collecting &&
-          !game.problem &&
-          game.phase !== 'lost'
-        "
-      />
-      <ChapterCompletionDialog
-        v-else-if="
-          game.goals.completion &&
-          (!game.goals.completion.acknowledged || reviewingCompletion) &&
-          game.phase === 'building' &&
-          !resultVisible &&
-          !game.discovery &&
-          !game.collecting &&
-          !game.problem
-        "
-        :completion="game.goals.completion"
-        @close="closeChapterCompletion"
-      />
+      <template v-if="!game.tutorial">
+        <PoliceDialog v-if="game.heatActivity.policeNotice && game.phase !== 'lost'" />
+        <EmergencyTreatmentDialog
+          v-else-if="game.health.emergencyNotice !== null && game.phase !== 'lost'"
+        />
+        <CollectionDialog
+          v-else-if="
+            game.collecting && (!game.discovery || $route.name !== 'market') && game.weekly
+          "
+          :invoice="game.weekly"
+        />
+        <PoliceDialog
+          v-else-if="
+            game.heatActivity.warningPending &&
+            (!game.discovery || $route.name !== 'market') &&
+            !game.collecting &&
+            !game.problem &&
+            game.phase !== 'lost'
+          "
+        />
+        <BankUnlockDialog
+          v-else-if="
+            game.bank.unlockNoticePending &&
+            (!game.discovery || $route.name !== 'market') &&
+            !game.collecting &&
+            !game.problem &&
+            game.phase !== 'lost'
+          "
+        />
+        <ReputationPromotionDialog
+          v-else-if="
+            game.reputation.pendingRank &&
+            !resultVisible &&
+            (!game.discovery || $route.name !== 'market') &&
+            !game.collecting &&
+            !game.problem &&
+            game.phase !== 'lost'
+          "
+        />
+        <ChapterCompletionDialog
+          v-else-if="
+            game.goals.completion &&
+            (!game.goals.completion.acknowledged || reviewingCompletion) &&
+            game.phase === 'building' &&
+            !resultVisible &&
+            !game.discovery &&
+            !game.collecting &&
+            !game.problem
+          "
+          :completion="game.goals.completion"
+          @close="closeChapterCompletion"
+        />
+      </template>
     </EncounterDialog>
     <TopBar @resize="updateHeaderHeight" />
     <CampaignFeedback />
 
-    <q-page-container>
-      <div
-        class="shell"
-        :class="{
-          'shell--bank': $route.name === 'bank',
-          'shell--profile': $route.name === 'profile',
-        }"
-      >
-        <main class="shell__main">
-          <router-view>
-            <template #default="{ Component }">
-              <div
-                :key="route.name"
-                class="scene-page"
-                :style="{ '--scene-offset': `${sceneDirection * 14}px` }"
-              >
-                <component :is="Component" />
-              </div>
-            </template>
-          </router-view>
-        </main>
-        <aside v-if="$route.name !== 'map'" class="shell__sidebar">
-          <ActionsBox />
-          <CargoHold />
-          <DebtBox />
-          <DebugPanel v-if="development" />
-        </aside>
-      </div>
-    </q-page-container>
-  </q-layout>
+    <div
+      class="shell"
+      :class="{
+        'shell--bank': $route.name === 'bank',
+        'shell--profile': $route.name === 'profile',
+      }"
+    >
+      <main class="shell__main">
+        <router-view>
+          <template #default="{ Component }">
+            <div
+              :key="route.name"
+              class="scene-page"
+              :style="{ '--scene-offset': `${sceneDirection * 14}px` }"
+            >
+              <component :is="Component" />
+            </div>
+          </template>
+        </router-view>
+      </main>
+      <aside v-if="$route.name !== 'map'" class="shell__sidebar">
+        <ActionsBox />
+        <CargoHold />
+        <DebtBox />
+        <DebugPanel v-if="development" />
+      </aside>
+    </div>
+    <TutorialSpotlight
+      v-if="
+        game.tutorial &&
+        game.tutorial !== 'encounter' &&
+        game.tutorial !== 'encounterResult' &&
+        !game.problem
+      "
+    />
+  </div>
 </template>
 
 <style lang="scss" scoped>
 @use '../css/components/ink-frame';
+.game-layout {
+  min-height: 100vh;
+}
 .shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(
