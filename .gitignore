@@ -11,6 +11,14 @@ node_modules
 /.tmp
 /quasar.config.*.temporary.compiled*
 
+# Local exports, browser save backups and development artifacts
+/*.zip
+/*.tar.gz
+/codex-session-*.md
+/dust-wars-backup*.json
+/coverage/
+/.cache/
+
 # Cordova related directories and files
 /src-cordova/node_modules
 /src-cordova/platforms

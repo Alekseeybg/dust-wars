@@ -1,4 +1,4 @@
-import { globSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, globSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { parse, compileScript } from 'vue/compiler-sfc';
 import ts from 'typescript';
 
@@ -21,10 +21,13 @@ const keys = new Set([
   'Rival B',
   'Your organization',
 ]);
-const brooklyn = JSON.parse(readFileSync('src/pages/territory-lab/brooklyn.json', 'utf8'));
-for (const territory of brooklyn.territories) {
-  keys.add(territory.name);
-  keys.add(territory.kind);
+const territoryData = 'src/pages/territory-lab/brooklyn.json';
+if (existsSync(territoryData)) {
+  const brooklyn = JSON.parse(readFileSync(territoryData, 'utf8'));
+  for (const territory of brooklyn.territories) {
+    keys.add(territory.name);
+    keys.add(territory.kind);
+  }
 }
 const tables = new Set(['warnings', 'messages', 'labels', 'outcomes']);
 const fields = new Set(['name', 'description', 'tier', 'title', 'story', 'headline']);

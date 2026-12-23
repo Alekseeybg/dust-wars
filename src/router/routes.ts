@@ -1,4 +1,4 @@
-import type { RouteRecordRaw } from 'vue-router';
+import type { RouteComponent, RouteRecordRaw } from 'vue-router';
 import CampaignMenu from 'pages/CampaignMenu.vue';
 
 const routes: RouteRecordRaw[] = [
@@ -23,10 +23,11 @@ const routes: RouteRecordRaw[] = [
 ];
 
 if (import.meta.env.DEV) {
-  routes.unshift({
-    path: '/lab/territories',
-    component: () => import('pages/territory-lab/index.vue'),
-  });
+  // The full checkout includes the prototype. The lightweight source ZIP omits it.
+  const territoryLab = import.meta.glob<RouteComponent>('../pages/territory-lab/index.vue', {
+    import: 'default',
+  })['../pages/territory-lab/index.vue'];
+  if (territoryLab) routes.unshift({ path: '/lab/territories', component: territoryLab });
 }
 
 export default routes;

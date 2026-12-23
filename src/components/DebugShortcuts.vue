@@ -1,16 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { money } from 'src/presentation/format';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { t } from 'src/presentation/i18n';
-
-import { notify } from 'src/presentation/notify';
 import { useGameStore } from 'stores/game';
-import RunConfirmation from './RunConfirmation.vue';
-import Panel from './Panel.vue';
 
 const game = useGameStore();
 
-const taunt = ref<{ id: number; text: string; x: number; y: number; below: boolean } | null>(null);
+const taunt = ref<{ id: number; text: string } | null>(null);
 let clicks = 0;
 let lastClick = -Infinity;
 let previous = '';
@@ -36,7 +31,18 @@ function pickTaunt(count: number) {
   return choices[Math.floor(Math.random() * choices.length)]!;
 }
 
-function addMoney(event: MouseEvent) {
+function onKeydown(event: KeyboardEvent) {
+  if (
+    !event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    event.metaKey ||
+    event.key.toLowerCase() !== 'k'
+  )
+    return;
+  event.preventDefault();
+  if (event.repeat || !game.playing || game.problem || game.tutorial) return;
+
   const before = game.cash;
   game.debugAddMoney(2000);
   if (game.cash === before) return;
@@ -44,60 +50,25 @@ function addMoney(event: MouseEvent) {
   const now = performance.now();
   clicks = now - lastClick < 3000 ? clicks + 1 : 1;
   lastClick = now;
-  const button = (event.currentTarget as HTMLElement).getBoundingClientRect();
-  const below = button.top < 200;
   previous = pickTaunt(clicks);
   taunt.value = {
     id: ++sequence,
     text: previous,
-    x: button.left + button.width / 2,
-    y: below ? button.bottom + 22 : button.top - 22,
-    below,
   };
 }
 
-const confirmingReset = ref(false);
-function reset() {
-  if (!game.reset()) return;
-  clicks = sequence = 0;
-  previous = '';
-  taunt.value = null;
-  notify({ type: 'warning', message: t('Game reset.') });
-}
+onMounted(() => window.addEventListener('keydown', onKeydown));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
 <template>
-  <Panel :title="t('Debug')">
-    <div class="debug">
-      <button class="btn btn--block btn--lg" type="button" @click="addMoney">
-        <span>+{{ money(2000) }}</span>
-        <span class="btn__value mono">$</span>
-      </button>
-      <button
-        class="btn btn--block btn--lg btn--danger"
-        type="button"
-        @click="confirmingReset = true"
-      >
-        <span>{{ t('Reset Game') }}</span>
-        <span class="btn__value mono">↻</span>
-      </button>
-    </div>
-  </Panel>
-  <RunConfirmation
-    v-model="confirmingReset"
-    :title="t('Reset Game')"
-    :message="t('Reset the game? This wipes the save and starts a new run.')"
-    :action="t('Start new run')"
-    @confirm="reset"
-  />
   <Teleport to="body">
     <div
       v-if="taunt"
       :key="taunt.id"
       class="taunt"
       role="status"
-      :class="{ below: taunt.below, alternate: taunt.id % 2 === 0 }"
-      :style="{ '--x': taunt.x + 'px', top: taunt.y + 'px' }"
+      :class="{ alternate: taunt.id % 2 === 0 }"
       @animationend="taunt = null"
     >
       {{ taunt.text }}
@@ -106,20 +77,16 @@ function reset() {
 </template>
 
 <style lang="scss" scoped>
-.debug {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
 .taunt {
   --half: min(215px, 42vw);
-  --start: -100%;
+  --start: 48px;
   position: fixed;
   z-index: 9999;
   pointer-events: none;
   user-select: none;
   width: calc(2 * var(--half));
-  left: clamp(calc(var(--half) + 18px), var(--x), calc(100% - var(--half) - 18px));
+  top: calc(var(--app-header-height, 0px) + 22px);
+  left: 50%;
   translate: -50% var(--start);
   rotate: -7deg;
   text-align: center;
@@ -134,9 +101,6 @@ function reset() {
   animation: taunt-pop 4.4s linear both;
   &.alternate {
     rotate: 6deg;
-  }
-  &.below {
-    --start: 48px;
   }
 }
 @keyframes taunt-pop {

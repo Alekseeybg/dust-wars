@@ -11,7 +11,7 @@ import TopBar from 'components/TopBar.vue';
 import CargoHold from 'components/CargoHold.vue';
 import DebtBox from 'components/DebtBox.vue';
 import ActionsBox from 'components/ActionsBox.vue';
-import DebugPanel from 'components/DebugPanel.vue';
+import DebugShortcuts from 'components/DebugShortcuts.vue';
 import BankUnlockDialog from 'components/BankUnlockDialog.vue';
 import PoliceDialog from 'components/PoliceDialog.vue';
 import EmergencyTreatmentDialog from 'components/EmergencyTreatmentDialog.vue';
@@ -195,9 +195,9 @@ watch(
         <ActionsBox />
         <CargoHold />
         <DebtBox />
-        <DebugPanel v-if="development" />
       </aside>
     </div>
+    <DebugShortcuts v-if="development" />
     <TutorialSpotlight
       v-if="
         game.tutorial &&

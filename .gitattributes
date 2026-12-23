@@ -1,1 +1,33 @@
 *.pdf binary
+
+# Keep the downloadable source archive focused on the playable game.
+# Full-resolution artwork and design references remain in the Git repository.
+/docs/screenshots export-ignore
+/docs/*.pdf export-ignore
+/.vscode export-ignore
+/*.zip export-ignore
+
+/src/assets/destinations/*.jpg export-ignore
+/src/assets/market/*.jpg export-ignore
+/src/assets/market/protagonist.png export-ignore
+/src/assets/events/checkpoint.jpg export-ignore
+/src/assets/events/collector.jpg export-ignore
+/src/assets/events/wallet.jpg export-ignore
+/src/assets/equipment/items.png export-ignore
+/src/assets/profile/masthead.png export-ignore
+/src/assets/map/illustrated-city.png export-ignore
+/src/assets/tutorial/contact.png export-ignore
+/src/assets/tutorial/contact.webp export-ignore
+/src/assets/tutorial/contact-v2.png export-ignore
+/src/assets/dust-wars-mark.png export-ignore
+
+# Historical artwork and the optional development-only territory prototype.
+/src/assets/collector.png export-ignore
+/src/assets/districts.png export-ignore
+/src/assets/encounters.png export-ignore
+/src/assets/skylines.png export-ignore
+/src/assets/quasar-logo-vertical.svg export-ignore
+/src/assets/map/print.png export-ignore
+/src/assets/map/print.webp export-ignore
+/src/assets/map/water.png export-ignore
+/src/pages/territory-lab export-ignore

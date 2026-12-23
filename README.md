@@ -80,6 +80,11 @@ The game serves Inter, Barlow Condensed and Oswald locally. Gameplay and persist
 
 ## Setup
 
+The GitHub source ZIP contains the playable game and its build tooling. It omits
+full-resolution artwork masters, historical artwork, documentation screenshots,
+the design PDF, and the optional territory lab. Clone the repository to obtain the
+complete development assets and the territory prototype.
+
 Node.js 24 is recommended (verified locally with 24.21.0). The declared Node
 22 minimum is 22.15 because the test runner uses Node module hooks. Other
 supported versions are listed in package.json.
@@ -206,7 +211,7 @@ An unresolved encounter is saved on arrival. Choices and outcomes survive a
 reload, and the Street Log records each resolution. Encounter cargo uses
 the actual purchase price (zero for recovered goods) in the FIFO ledger.
 
-The Profile screen shows the character illustration, health, reputation, skills and run statistics. Equipment remains planned. The Debug panel is available only in development builds.
-Its cash button adds $2,000 directly to the saved campaign. Avoid it during balance playthroughs.
+The Profile screen shows the character illustration, health, reputation, skills and run statistics. Equipment remains planned. In development builds, press Ctrl+K during normal gameplay to add $2,000.
+The shortcut updates the saved campaign. Avoid it during balance playthroughs.
 
 The [refactor review](docs/refactor-review.md) and [UI review](docs/ui-review.md) are historical snapshots. See [known issues](docs/KNOWN_ISSUES.md) for current risks.
